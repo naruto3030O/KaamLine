@@ -56,3 +56,20 @@ def test_login_is_rate_limited(client):
 def test_signup_cannot_make_admin(client):
     r = client.post("/api/employer/signup", json={**SIGNUP, "role": "admin", "verification": "verified"})
     assert r.json()["employer"]["role"] == "employer" and r.json()["employer"]["verification"] == "pending"
+
+
+# ---- AUTH-01: bcrypt cannot hash more than 72 bytes; that used to crash signup with a 500 ----
+def test_overlong_passwords_are_refused_cleanly(client):
+    for pw in ("a" * 65, "a" * 100, "पासवर्ड" * 4):          # the Hindi one is 28 characters but 84 bytes
+        r = client.post("/api/employer/signup", json={**SIGNUP, "password": pw})
+        assert r.status_code == 422 and r.json()["error"]["code"] == "VALIDATION", pw
+    assert client.post("/api/employer/signup", json={**SIGNUP, "password": "a" * 64}).status_code == 200
+    r = client.post("/api/employer/login", json={"email": SIGNUP["email"], "password": "b" * 200})
+    assert r.status_code == 401 and r.json()["error"]["code"] == "INVALID_CREDENTIALS"
+
+
+# ---- SEC-01: the business name goes into worker SMS, so it cannot carry scam text ----
+def test_business_name_cannot_carry_contact_details_or_fees(client):
+    for name in ("Call 9876543210 Builders", "www.fastjobs.com", "Pay Rs 500 fee Works"):
+        r = client.post("/api/employer/signup", json={**SIGNUP, "business_name": name})
+        assert r.status_code == 422 and r.json()["error"]["code"] == "VALIDATION", name

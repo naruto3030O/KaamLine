@@ -18,14 +18,15 @@ function ApplicantCard({ a }: { a: Applicant }) {
   const [wage, setWage] = useState(String(a.job_daily_wage))
   const refresh = () => { setPanel(null); qc.invalidateQueries({ queryKey: ['applications'] }); qc.invalidateQueries({ queryKey: ['jobs'] }) }
   const act = (path: string, json?: unknown) => () => api(`/applications/${a.id}/${path}`, { method: 'POST', json })
-  const invite = useMutation({ mutationFn: () => act('screening', { screening_at: new Date(when).toISOString(), place })(), onSuccess: refresh })
+  const invite = useMutation({ mutationFn: () => act('screening', { screening_at: `${when}:00+05:30`, place })(), onSuccess: refresh })
   const hire = useMutation({ mutationFn: () => act('hire', { agreed_daily_wage: Number(wage) })(), onSuccess: refresh })
   const reject = useMutation({ mutationFn: act('reject'), onSuccess: refresh })
   const end = useMutation({ mutationFn: (leftEarly: boolean) => act('end', { left_early: leftEarly })(), onSuccess: refresh })
   const error = [invite, hire, reject, end].map((m) => m.error).find(Boolean)
   const busy = invite.isPending || hire.isPending || reject.isPending || end.isPending
   const s = APP_STATUS[a.status as AppStatus]
-  const minWhen = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16)
+  // "Now" in India time, as the value a datetime-local field expects (the field shows India time, not browser time)
+  const minWhen = new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 16)
 
   return (
     <Card>

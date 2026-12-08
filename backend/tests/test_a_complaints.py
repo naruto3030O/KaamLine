@@ -231,3 +231,42 @@ def test_admin_complaint_endpoints_are_admin_only_and_show_context(client, db, w
     client.post(f"{ADM}/complaints/{c['id']}/dismiss", headers=world.admin)
     r = client.post(f"{ADM}/complaints/{c['id']}/resolve", headers=world.admin)
     assert r.status_code == 409 and r.json()["error"]["code"] == "COMPLAINT_NOT_OPEN"
+
+
+# ---- CMP-03: only a worker who was hired can report on the work ----
+@pytest.mark.parametrize("status", ["applied", "screening", "rejected", "withdrawn"])
+def test_workers_who_never_worked_cannot_complain(db, test_db, world, status):
+    test_db.execute("UPDATE applications SET status=%s WHERE id=%s", (status, world.apps[0]))
+    before = trust(test_db, world)
+    for call in (lambda: complaints.record_outcome(db, world.apps[0], "day3", "not_paid", None),
+                 lambda: complaints.file_complaint(db, world.apps[0], "asked_money")):
+        with pytest.raises(ApiError) as e:
+            call()
+        assert e.value.detail["error"]["code"] == "NOT_HIRED"
+    assert test_db.execute("SELECT count(*) FROM complaints").fetchone()[0] == 0
+    assert trust(test_db, world) == before
+
+
+# ---- CMP-02: restoring a suspended employer reopens the jobs the suspension closed ----
+def test_restore_reopens_only_the_jobs_the_suspension_closed(client, db, test_db, world):
+    closed_by_owner = draft(client, world.h, title="Closed earlier", description="An older job that the owner closed first.")
+    submit(client, world.h, closed_by_owner)
+    client.post(f"{EMP}/jobs/{closed_by_owner}/close", headers=world.h)
+    expired = draft(client, world.h, title="Ends soon", description="A short job that will be over by the restore.")
+    submit(client, world.h, expired)
+    complaints.record_outcome(db, world.apps[0], "day3", "not_paid", None)
+    complaints.record_outcome(db, world.apps[1], "day3", "not_paid", None)
+    assert status(test_db, world) == "suspended"
+    test_db.execute("UPDATE jobs SET end_date = current_date - 1, start_date = current_date - 3 WHERE id=%s", (expired,))
+    r = client.post(f"{ADM}/employers/{world.emp_id}/verify", headers=world.admin)
+    assert r.status_code == 200 and r.json()["verification"] == "verified" and r.json()["jobs_reopened"] == 1
+    st = dict(test_db.execute("SELECT id, status FROM jobs WHERE employer_id=%s", (world.emp_id,)).fetchall())
+    assert st[world.jid] == "published"            # closed by the suspension, reopened
+    assert st[closed_by_owner] == "closed"         # the owner's own decision stands
+    assert st[expired] == "closed"                 # past its end date: not reopened
+
+
+def test_verifying_a_pending_employer_reopens_nothing(client, test_db, world):
+    test_db.execute("UPDATE employers SET verification='pending' WHERE id=%s", (world.emp_id,))
+    r = client.post(f"{ADM}/employers/{world.emp_id}/verify", headers=world.admin)
+    assert r.json()["jobs_reopened"] == 0 and r.json()["trust_score"] == 70

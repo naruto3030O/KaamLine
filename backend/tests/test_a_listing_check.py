@@ -148,3 +148,28 @@ def test_llm_reasons_are_sanitised():
     long = "x" * 500
     r = run(llm=lambda t: '{"risk": 40, "reasons": ["' + long + '", 5, "ok reason"]}')
     assert all(isinstance(x, str) and len(x) <= 160 for x in r.reasons) and "ok reason" in r.reasons
+
+
+# ---- false positives found while writing docs/edgecases.md (LST-01, LST-02, LST-03) ----
+@pytest.mark.parametrize("text", [
+    "Minor repair work on a house, paid weekly.", "Small minor plastering jobs in the village.",
+    "The house is 12 years old and needs painting.", "Repair a 15 years old tractor shed.",
+    "Deposit cement bags at the site daily.", "Workers will deposit bricks near the gate.",
+    "ईंटें जमा करनी हैं", "सामान गोदाम में जमा करना",
+])
+def test_ordinary_words_are_not_mistaken_for_fees_or_minors(text):
+    r = run(description=text)
+    assert (r.decision, r.score) == ("publish", 0), r.reasons
+
+
+@pytest.mark.parametrize("text", ["Minor boys needed for loading", "A minor can work here", "We hire minors", "minor workers allowed",
+                                  "Workers 15 years old can apply", "16 years old boys welcome"])
+def test_minors_still_rejected_when_the_text_is_about_people(text):
+    assert run(description=text).decision == "reject"
+
+
+@pytest.mark.parametrize("text", ["Deposit ₹500 before joining", "Refundable deposit of Rs 1000", "deposit 2000 rupees at the office",
+                                  "500 रुपये जमा करें", "₹300 जमा करना होगा"])
+def test_deposits_of_money_are_still_caught(text):
+    r = run(description=text)
+    assert r.score >= 70 and r.decision == "reject"

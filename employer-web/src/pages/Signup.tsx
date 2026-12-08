@@ -15,7 +15,8 @@ const schema = z.object({
   contact_name: z.string().trim().min(1, 'Enter the contact person’s name'),
   phone: z.string().regex(/^(\+?91[\s-]?)?0?[6-9]\d{4}[\s-]?\d{5}$/, 'Enter a valid 10-digit mobile number'),
   email: z.string().trim().email('Enter a valid email address'),
-  password: z.string().min(8, 'Use at least 8 characters'),
+  password: z.string().min(8, 'Use at least 8 characters').max(64, 'Use at most 64 characters')
+    .refine((p) => new TextEncoder().encode(p).length <= 72, 'Too long. Use fewer Hindi letters'),
   udyam_or_gst: z.string().optional(),
 })
 type Form = z.infer<typeof schema>
@@ -54,7 +55,7 @@ export default function Signup() {
         <Field id="email" label="Email" error={errors.email?.message}>
           <Input id="email" type="email" autoComplete="email" aria-invalid={!!errors.email} {...register('email')} />
         </Field>
-        <Field id="password" label="Password" hint="At least 8 characters." error={errors.password?.message}>
+        <Field id="password" label="Password" hint="8 to 64 characters." error={errors.password?.message}>
           <Input id="password" type="password" autoComplete="new-password" aria-invalid={!!errors.password} {...register('password')} />
         </Field>
         <Field id="udyam_or_gst" label="Udyam or GST number" optional hint="Adding it helps us verify your business faster.">

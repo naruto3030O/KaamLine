@@ -9,9 +9,11 @@ from sqlalchemy.orm import Session
 
 from app.core.auth import ApiError, current_employer
 from app.core.db import get_db
+from app.core.events import log_event
 from app.models import Application, Employer, Job, JobAlert, Pincode
 from app.routers.employer.ratelimit import submit_limiter
 from app.routers.employer.sms_preview import render_job_alert_preview
+from app.services import applications as app_svc
 from app.services.listing_check import check_job
 from app.services.matching import alert_job
 
@@ -233,3 +235,19 @@ def submit_job(job_id: int, db: Session = Depends(get_db), emp: Employer = Depen
     alerts = alert_job(db, job.id) if job.status == "published" else 0
     return {"status": job.status, "risk_score": job.risk_score, "risk_reasons": job.risk_reasons,
             "alerts_sent": alerts, "job": job_out(db, job)}
+
+
+@router.post("/jobs/{job_id}/close")
+def close_job(job_id: int, db: Session = Depends(get_db), emp: Employer = Depends(current_employer)):
+    """Stop the job. Workers still waiting (applied or invited) are told by SMS; hired workers are not affected."""
+    job = own_job(db, emp, job_id)
+    if job.status != "published":
+        raise ApiError("JOB_NOT_OPEN", "Only a published job can be closed.", 409)
+    job.status = "closed"
+    log_event(db, "matching", "job_closed", {"by_employer": emp.id}, job_id=job.id)
+    db.commit()
+    waiting = db.scalars(select(Application).where(Application.job_id == job.id,
+                                                   Application.status.in_(("applied", "screening")))).all()
+    for application in waiting:
+        app_svc.reject(db, application, job)          # sends the "rejected" SMS
+    return {**job_out(db, job), "applicants_notified": len(waiting)}

@@ -289,3 +289,39 @@ def test_sms_failure_does_not_undo_a_status_change(client, db, world, monkeypatc
         raise RuntimeError("SMS provider down")
     monkeypatch.setattr(sms, "send_sms", down)
     assert invite(client, world, aid).json()["status"] == "screening"
+
+
+# ---- SEC-01: the screening place goes straight into the worker's SMS ----
+def test_screening_place_cannot_carry_contact_details_or_fees(client, db, world):
+    apply(db, world, 0)
+    aid = list_apps(client, world.h)[0]["id"]
+    for place in ("Call 9876543210 first", "Pay Rs 200 fee at the gate", "see bit.ly/abc", "WhatsApp me for the address"):
+        r = invite(client, world, aid, place=place)
+        assert r.status_code == 422 and r.json()["error"]["code"] == "VALIDATION", place
+    assert list_apps(client, world.h)[0]["status"] == "applied"
+    assert invite(client, world, aid, place="Site office near the Rampur temple").status_code == 200
+
+
+# ---- JOB-08: employers can close a job; waiting applicants are told, hired workers are not touched ----
+def test_close_job_notifies_waiting_applicants_and_stops_the_job(client, db, test_db, world):
+    hired = to_screening(client, db, world, 0)
+    assert hire(client, world, hired, 500).status_code == 200
+    invited = to_screening(client, db, world, 1)
+    apply(db, world, 2)
+    before = len(world.calls)
+    r = client.post(f"{EMP}/jobs/{world.jid}/close", headers=world.h)
+    assert r.status_code == 200 and r.json()["status"] == "closed" and r.json()["applicants_notified"] == 2
+    statuses = {a["id"]: a["status"] for a in list_apps(client, world.h)}
+    assert statuses[hired] == "hired" and statuses[invited] == "rejected"
+    assert sorted(a["status"] for a in list_apps(client, world.h)) == ["hired", "rejected", "rejected"]
+    assert [c["template"] for c in world.calls[before:]] == ["rejected", "rejected"]
+    assert matching.alert_job(db, world.jid) == 0
+    r = client.post(f"{EMP}/jobs/{world.jid}/close", headers=world.h)
+    assert r.status_code == 409 and r.json()["error"]["code"] == "JOB_NOT_OPEN"
+
+
+def test_only_the_owner_can_close_and_only_published_jobs(client, world):
+    other = signup_token(client, "other@test.example", "9876543299")
+    assert client.post(f"{EMP}/jobs/{world.jid}/close", headers=other).status_code == 404
+    d = draft(client, world.h)
+    assert client.post(f"{EMP}/jobs/{d}/close", headers=world.h).status_code == 409

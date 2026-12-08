@@ -8,6 +8,7 @@ from app.core.auth import ApiError, current_employer
 from app.core.db import get_db
 from app.models import Application, Employer, Job, JobAlert, Pincode, Worker
 from app.services import applications as svc
+from app.services.listing_check import short_text_problems
 
 router = APIRouter()
 STATUSES = ("applied", "screening", "hired", "rejected", "withdrawn", "completed", "left_early")
@@ -90,6 +91,8 @@ def invite(app_id: int, body: dict = Body(...), db: Session = Depends(get_db), e
     place = str(body.get("place") or "").strip()
     if not 3 <= len(place) <= 200:
         raise ApiError("VALIDATION", "Enter the place for the screening (3 to 200 characters).", 422)
+    if short_text_problems(place):   # the place goes straight into the worker's SMS
+        raise ApiError("VALIDATION", "The place cannot contain phone numbers, links or requests for money.", 422)
     svc.invite_to_screening(db, app, job, emp, when, place)
     return _one(db, app_id, emp)
 

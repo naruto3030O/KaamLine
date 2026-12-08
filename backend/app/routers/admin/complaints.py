@@ -6,6 +6,7 @@ from app.core.auth import ApiError, current_admin
 from app.core.db import get_db
 from app.models import Application, Complaint, Employer, Job, Worker
 from app.services import complaints as svc
+from app.services.matching import alert_job
 
 router = APIRouter()
 
@@ -53,11 +54,13 @@ def _emp_out(e: Employer) -> dict:
 
 @router.post("/employers/{employer_id}/verify")
 def verify(employer_id: int, db: Session = Depends(get_db), admin: Employer = Depends(current_admin)):
-    """Mark verified. On a suspended employer this restores the account."""
+    """Mark verified. On a suspended employer this restores the account and reopens the jobs the suspension closed."""
     emp = _employer(db, employer_id)
-    svc.restore_employer(db, emp, admin.id)
+    reopened = svc.restore_employer(db, emp, admin.id)
     db.commit()
-    return _emp_out(emp)
+    for job_id in reopened:          # workers who appeared since the job was closed may now be alerted
+        alert_job(db, job_id)
+    return {**_emp_out(emp), "jobs_reopened": len(reopened)}
 
 
 @router.post("/employers/{employer_id}/suspend")

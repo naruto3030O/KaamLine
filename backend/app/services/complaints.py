@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.core.auth import ApiError
 from app.core.events import log_event
-from app.models import Application, Complaint, Employer, FollowUp, Job
+from app.models import AgentEvent, Application, Complaint, Employer, FollowUp, Job
 
 log = logging.getLogger(__name__)
 
@@ -26,6 +26,7 @@ SUSPEND_AT_DISTINCT_WORKERS = 2
 FOLLOWUP_KINDS = ("day3", "day30", "job_end")
 OUTCOMES = ("all_good", "paid_less", "not_paid", "unsafe", "left", "other")
 OUTCOME_TO_COMPLAINT = {"paid_less": "paid_less", "not_paid": "not_paid", "unsafe": "unsafe", "other": "other"}
+WORKED_STATUSES = ("hired", "completed", "left_early")
 
 
 def _bad(message: str) -> ApiError:
@@ -65,25 +66,42 @@ def distinct_money_complainants(db: Session, employer_id: int) -> int:
 def suspend_employer(db: Session, employer: Employer, reason: str, actor_admin_id: int | None = None) -> None:
     """Suspend, close published jobs, take unfinished reviews off the queue. Caller commits."""
     employer.verification = "suspended"
-    closed = rejected = 0
+    closed_ids: list[int] = []
+    rejected = 0
     for job in db.scalars(select(Job).where(Job.employer_id == employer.id, Job.status.in_(("published", "in_review")))):
         if job.status == "published":
-            job.status, closed = "closed", closed + 1
+            job.status = "closed"
+            closed_ids.append(job.id)
         else:
             job.status, rejected = "rejected", rejected + 1
             job.risk_reasons = [*job.risk_reasons, "Employer account suspended."]
     refresh_trust(db, employer)
+    # closed_job_ids lets a later restore reopen exactly these jobs, and no others.
     log_event(db, "followup", "employer_suspended",
-              {"employer_id": employer.id, "reason": reason, "jobs_closed": closed, "reviews_rejected": rejected,
-               "by_admin": actor_admin_id, "needs_admin_attention": actor_admin_id is None})
+              {"employer_id": employer.id, "reason": reason, "jobs_closed": len(closed_ids), "closed_job_ids": closed_ids,
+               "reviews_rejected": rejected, "by_admin": actor_admin_id, "needs_admin_attention": actor_admin_id is None})
 
 
-def restore_employer(db: Session, employer: Employer, admin_id: int) -> None:
-    """Admin marks the employer verified again (this also restores a suspended account). Caller commits."""
+def restore_employer(db: Session, employer: Employer, admin_id: int) -> list[int]:
+    """Admin marks the employer verified. If they were suspended, reopen the jobs that the suspension closed
+    (only those still closed and not past their end date). Returns the reopened job ids. Caller commits."""
     was = employer.verification
     employer.verification = "verified"
+    reopened: list[int] = []
+    if was == "suspended":
+        last = db.scalar(select(AgentEvent).where(AgentEvent.action == "employer_suspended",
+                                                  AgentEvent.detail["employer_id"].astext == str(employer.id))
+                         .order_by(AgentEvent.id.desc()).limit(1))
+        today = datetime.now(timezone.utc).date()
+        for job_id in (last.detail.get("closed_job_ids", []) if last else []):
+            job = db.get(Job, job_id)
+            if job is not None and job.status == "closed" and (job.end_date is None or job.end_date >= today):
+                job.status = "published"
+                reopened.append(job.id)
     refresh_trust(db, employer)
-    log_event(db, "followup", "employer_verified", {"employer_id": employer.id, "was": was, "by_admin": admin_id})
+    log_event(db, "followup", "employer_verified",
+              {"employer_id": employer.id, "was": was, "by_admin": admin_id, "reopened_job_ids": reopened})
+    return reopened
 
 
 def check_auto_suspend(db: Session, employer: Employer) -> bool:
@@ -97,11 +115,17 @@ def check_auto_suspend(db: Session, employer: Employer) -> bool:
 
 # ------------------------------------------------------------------ filing complaints and recording outcomes
 def _application_and_employer(db: Session, application_id: int) -> tuple[Application, Job, Employer]:
-    app = db.get(Application, application_id)
+    app = db.get(Application, application_id, populate_existing=True)
     if app is None:
         raise ApiError("APPLICATION_NOT_FOUND", "Application not found.", 404)
     job = db.get(Job, app.job_id)
     return app, job, db.get(Employer, job.employer_id)
+
+
+def _must_have_worked(app: Application) -> None:
+    """Only a worker who was actually hired can report on the work (stops cheap fake complaints)."""
+    if app.status not in WORKED_STATUSES:
+        raise ApiError("NOT_HIRED", "Only a worker who was hired for this job can report on it.", 409)
 
 
 def _file(db: Session, app: Application, job: Job, kind: str, note: str | None) -> Complaint | None:
@@ -120,6 +144,7 @@ def file_complaint(db: Session, application_id: int, kind: str, note: str | None
     if kind not in COMPLAINT_PENALTY:
         raise _bad("Unknown complaint kind.")
     app, job, employer = _application_and_employer(db, application_id)
+    _must_have_worked(app)
     c = _file(db, app, job, kind, note)
     refresh_trust(db, employer)
     check_auto_suspend(db, employer)
@@ -134,6 +159,7 @@ def record_outcome(db: Session, application_id: int, kind: str, outcome: str, no
     if outcome not in OUTCOMES:
         raise _bad("Unknown outcome.")
     app, job, employer = _application_and_employer(db, application_id)
+    _must_have_worked(app)
     fu = db.scalar(select(FollowUp).where(FollowUp.application_id == application_id, FollowUp.kind == kind))
     now = datetime.now(timezone.utc)
     if fu is None:

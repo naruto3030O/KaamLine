@@ -15,8 +15,8 @@ from sqlalchemy.orm import Session
 
 from app.core.events import log_event
 from app.models import Employer, Job
-from app.services.listing_config import (MAX_SCORE, POINTS, PUBLISH_BELOW, REJECT_AT, USUAL_DAILY_WAGE,
-                                         WAGE_MULTIPLIER_LIMIT)
+from app.services.listing_config import (DUPLICATE_MIN_CHARS, MAX_SCORE, POINTS, PUBLISH_BELOW, REJECT_AT,
+                                         USUAL_DAILY_WAGE, WAGE_MULTIPLIER_LIMIT)
 
 log = logging.getLogger(__name__)
 
@@ -42,8 +42,13 @@ _NEGATED = re.compile(
 _MONEY = [
     re.compile(r"\b(?:registration|joining|processing|security|booking|training|admission|application|uniform|kit)\s+"
                r"(?:fee|fees|charge|charges|deposit|money|amount)\b"),
-    re.compile(r"\b(?:fee|fees|deposit)\b"),
-    re.compile(r"फीस|जमा|शुल्क|रजिस्ट्रेशन|पंजीकरण|सिक्योरिटी"),
+    re.compile(r"\b(?:fee|fees)\b"),
+    # "deposit" and "जमा" are also ordinary words ("deposit bricks", "ईंटें जमा करना"): money only when money is nearby
+    re.compile(rf"\bdeposit\b[^.\n]{{0,25}}(?:{_CUR}|\d|\brupees?\b|\bmoney\b|\bamount\b)"),
+    re.compile(rf"(?:{_CUR}\s*\d|\d[\d,]*\s*(?:rupees?|rs\b))[^.\n]{{0,20}}\bdeposit\b"),
+    re.compile(r"\b(?:refundable|advance)\s+deposit\b"),
+    re.compile(r"फीस|शुल्क|रजिस्ट्रेशन|पंजीकरण|सिक्योरिटी"),
+    re.compile(r"(?:₹|रु\.?|रुपये|रुपए|पैसे|\d)[^.\n।]{0,15}जमा|जमा[^.\n।]{0,15}(?:₹|रु\.?|रुपये|रुपए|पैसे|\d)"),
     re.compile(rf"\bsend\s*{_CUR}\s*\d"),
 ]
 _PAY = re.compile(rf"\bpay\s*{_CUR}\s*\d")
@@ -65,11 +70,17 @@ _DISCRIM = [
 ]
 _CASTE_WORD = re.compile(r"\b(?:caste|jati)\b")
 _CASTE_OK = re.compile(r"no caste (?:bar|barrier|discrimination)|caste[- ]?(?:free|blind)|irrespective of caste|any caste|all castes")
+_PERSON = r"(?:boys?|girls?|workers?|child(?:ren)?|kids?|candidates?|helpers?|youths?|teens?|person|people|someone|anyone|students?)"
 _MINORS = [
     re.compile(r"\b(?:age|aged|ages)\b\D{0,10}\b(1[0-7])\b"),
-    re.compile(r"\b1[0-7]\s*(?:years?|yrs?)\s+old\b"),
+    # "12 years old" is about a person only when a person is nearby (not "the house is 12 years old")
+    re.compile(rf"\b{_PERSON}\b[^.\n]{{0,20}}\b1[0-7]\s*(?:years?|yrs?)\s+old\b"),
+    re.compile(rf"\b1[0-7]\s*(?:years?|yrs?)\s+old\s+(?:{_PERSON}|can|may|are|allowed|welcome)\b"),
     re.compile(r"\b(?:below|under|less than)\s+18\b"),
-    re.compile(r"\b(?:minors?|teenagers?)\b"),
+    # "minor repair" is not a child; "minors", "minor boys", "hire a minor" are
+    re.compile(r"\b(?:minors|teenagers?)\b"),
+    re.compile(rf"\bminor\s+(?:{_PERSON}|labou?r|can|may|are|is|allowed|welcome|also)\b"),
+    re.compile(r"\b(?:hire|hiring|employ|employing|accept|accepting|allow|allowing|take|taking)\s+(?:a\s+)?minors?\b"),
     re.compile(r"\b(?:children|child|kids)\s+(?:can|may|also|are welcome|welcome|preferred|needed|wanted)\b"),
     re.compile(r"नाबालिग"),
 ]
@@ -190,6 +201,14 @@ def _has_contact(text: str) -> bool:
     return any(p.search(text) for p in _CONTACT)
 
 
+def short_text_problems(text: str) -> list[str]:
+    """For short fields that reach worker SMS without the full check (business name, screening place).
+
+    Returns plain reasons; empty means the text is fine."""
+    t = unicodedata.normalize("NFKC", text or "").lower()
+    return [REASON[k] for k, hit in (("money", _asks_money(t)), ("contact", _has_contact(t))) if hit]
+
+
 def _normalise_for_compare(col):
     return func.lower(func.regexp_replace(func.trim(col), r"\s+", " ", "g"))
 
@@ -197,7 +216,7 @@ def _normalise_for_compare(col):
 def check_job(db: Session, job: Job, employer: Employer, llm: Callable[[str], str | None] | None = None) -> CheckResult:
     """Run the check on a saved job, log the decision. The caller applies the result and commits."""
     norm = " ".join(job.description.lower().split())
-    duplicate = db.scalar(
+    duplicate = len(norm) >= DUPLICATE_MIN_CHARS and db.scalar(
         select(Job.id).where(Job.employer_id != employer.id, Job.status != "draft",
                              _normalise_for_compare(Job.description) == norm).limit(1)) is not None
     result = evaluate(title=job.title, description=job.description, category=job.category, daily_wage=job.daily_wage,

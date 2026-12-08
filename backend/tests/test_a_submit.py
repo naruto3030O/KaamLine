@@ -62,13 +62,24 @@ def test_discriminatory_job_is_rejected(client):
     assert d["status"] == "rejected" and d["risk_score"] == 100 and "Discriminatory" in d["risk_reasons"][0]
 
 
-def test_same_text_from_another_employer_is_flagged(client, test_db):
+LONG = "Help our masons build a two-storey house near the temple road. Bricks, cement mixing and carrying."
+
+
+def test_short_common_sentences_are_not_called_duplicates(client):
     a = signup_token(client, "a@test.example", "9876543210")
     b = signup_token(client, "b@test.example", "9876543211")
     assert submit(client, a, draft(client, a)).json()["risk_score"] == 10
+    assert submit(client, b, draft(client, b)).json()["risk_score"] == 10     # JOB's short text: no duplicate penalty
+
+
+def test_same_text_from_another_employer_is_flagged(client, test_db):
+    a = signup_token(client, "a@test.example", "9876543210")
+    b = signup_token(client, "b@test.example", "9876543211")
+    a_draft = lambda: draft(client, a, description=LONG)
+    assert submit(client, a, a_draft()).json()["risk_score"] == 10
     # an employer's own repeat post is not "another employer"
-    assert submit(client, a, draft(client, a)).json()["risk_score"] == 10
-    d = submit(client, b, draft(client, b)).json()
+    assert submit(client, a, a_draft()).json()["risk_score"] == 10
+    d = submit(client, b, draft(client, b, description=LONG)).json()
     assert d["risk_score"] == 35 and d["status"] == "in_review"
     assert any("same text" in x for x in d["risk_reasons"])
 

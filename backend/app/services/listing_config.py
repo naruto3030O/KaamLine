@@ -11,3 +11,5 @@ POINTS = {"money": 70, "contact": 30, "wage": 30, "vague": 20, "unverified": 10,
 PUBLISH_BELOW = 30                 # score under this: publish
 REJECT_AT = 60                     # score at or above this: reject; in between: admin review
 MAX_SCORE = 100
+# Short, common sentences ("Help masons on a house build.") are not evidence of copying. Only longer texts count.
+DUPLICATE_MIN_CHARS = 60

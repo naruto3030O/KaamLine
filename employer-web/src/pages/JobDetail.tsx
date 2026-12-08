@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { CheckResult } from '@/components/check-result'
 import { Funnel } from '@/components/funnel'
@@ -6,12 +7,17 @@ import { PinMap } from '@/components/pin-map'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { api, ApiError } from '@/lib/api'
-import { benefitLabel, categoryLabel, fetchJob, payCycleLabel, STATUS_LABEL, type SubmitResult } from '@/lib/jobs'
+import { benefitLabel, categoryLabel, fetchJob, payCycleLabel, STATUS_LABEL, type Job, type SubmitResult } from '@/lib/jobs'
 
 export default function JobDetail() {
   const { id = '' } = useParams()
   const qc = useQueryClient()
   const { data: j, isPending, error } = useQuery({ queryKey: ['jobs', id], queryFn: () => fetchJob(id), retry: false })
+  const [confirmClose, setConfirmClose] = useState(false)
+  const close = useMutation({
+    mutationFn: () => api<Job & { applicants_notified: number }>(`/jobs/${id}/close`, { method: 'POST' }),
+    onSuccess: (res) => { setConfirmClose(false); qc.setQueryData(['jobs', id], res); qc.invalidateQueries({ queryKey: ['jobs'] }); qc.invalidateQueries({ queryKey: ['applications'] }) },
+  })
   const submit = useMutation({
     mutationFn: () => api<SubmitResult>(`/jobs/${id}/submit`, { method: 'POST' }),
     onSuccess: (res) => { qc.setQueryData(['jobs', id], res.job); qc.invalidateQueries({ queryKey: ['jobs'] }) },
@@ -48,6 +54,19 @@ export default function JobDetail() {
         </Card>
       )}
       <CheckResult job={j} />
+      {j.status === 'published' && (
+        <Card>
+          <h2 className="font-semibold">Close this job</h2>
+          <p className="mt-1 text-sm text-muted">Stops new alerts. Workers who applied or were invited and are still waiting get an SMS that the job is closed. Hired workers are not affected.</p>
+          {close.isError && <p role="alert" className="mt-2 text-sm text-danger">{close.error instanceof ApiError ? close.error.message : 'Something went wrong. Please try again.'}</p>}
+          {confirmClose ? (
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button onClick={() => close.mutate()} disabled={close.isPending}>{close.isPending ? 'Closing…' : 'Yes, close the job'}</Button>
+              <Button variant="outline" onClick={() => setConfirmClose(false)}>Cancel</Button>
+            </div>
+          ) : <Button variant="outline" className="mt-3" onClick={() => setConfirmClose(true)}>Close job</Button>}
+        </Card>
+      )}
       {j.status === 'published' && <Card><h2 className="font-semibold">Hiring funnel</h2><Funnel funnel={j.funnel} /><Button asChild variant="outline" className="mt-3"><Link to="/applicants">See applicants</Link></Button></Card>}
       <Card>
         <dl className="grid gap-x-4 gap-y-2 sm:grid-cols-[10rem_1fr]">

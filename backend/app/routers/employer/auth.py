@@ -9,6 +9,7 @@ from app.core.auth import (ApiError, create_token, current_employer, hash_passwo
 from app.core.db import get_db
 from app.models import Employer
 from app.routers.employer.ratelimit import login_limiter, signup_limiter
+from app.services.listing_check import short_text_problems
 
 router = APIRouter()
 
@@ -57,8 +58,13 @@ def signup(body: SignupIn, db: Session = Depends(get_db)):
         raise ApiError("VALIDATION", "Enter a valid email address.", 422)
     if phone is None:
         raise ApiError("VALIDATION", "Enter a valid 10-digit Indian mobile number.", 422)
-    if len(body.password) < 8:
-        raise ApiError("VALIDATION", "Password must be at least 8 characters.", 422)
+    # bcrypt cannot hash more than 72 bytes (a Hindi letter takes 3), so cap the length instead of failing with a 500.
+    if not 8 <= len(body.password) <= 64 or len(body.password.encode()) > 72:
+        raise ApiError("VALIDATION", "Use 8 to 64 characters for the password (fewer if it has Hindi letters).", 422)
+    # The business name goes into worker SMS ("applied", "hired" receipts), so it gets the same scam check as a job.
+    for label, value in (("Business name", business), ("Contact name", contact)):
+        if short_text_problems(value):
+            raise ApiError("VALIDATION", f"{label} cannot contain phone numbers, links or requests for money.", 422)
     if db.scalar(select(Employer.id).where(Employer.email == email)):
         raise ApiError("EMAIL_TAKEN", "An account with this email already exists.", 409)
     if db.scalar(select(Employer.id).where(Employer.phone == phone)):
@@ -74,8 +80,9 @@ def signup(body: SignupIn, db: Session = Depends(get_db)):
 @router.post("/login", dependencies=[Depends(login_limiter)])
 def login(body: LoginIn, db: Session = Depends(get_db)):
     emp = db.scalar(select(Employer).where(Employer.email == body.email.strip().lower()))
-    # Same message for unknown email and wrong password.
-    if emp is None or not verify_password(body.password, emp.password_hash):
+    # Same message for unknown email and wrong password. Over-long passwords can never match (and bcrypt would raise).
+    too_long = len(body.password.encode()) > 72
+    if emp is None or too_long or not verify_password(body.password, emp.password_hash):
         raise ApiError("INVALID_CREDENTIALS", "Email or password is incorrect.", 401)
     return {"token": create_token(emp.id, emp.role), "employer": employer_out(emp)}
 
