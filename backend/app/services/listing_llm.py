@@ -17,6 +17,7 @@ log = logging.getLogger(__name__)
 
 SARVAM_CHAT_URL = "https://api.sarvam.ai/v1/chat/completions"
 TIMEOUT_SECONDS = 20
+MAX_TOKENS = 4096
 
 SYSTEM = ("You are a strict safety reviewer for job listings shown to poor rural workers in India. "
           "Listings may be in any Indian language. Answer with one JSON object only.")
@@ -36,7 +37,8 @@ def sarvam_second_opinion(prompt: str, *, client: httpx.Client | None = None) ->
     key = settings.SARVAM_API_KEY.strip()
     if not key:
         return None
-    body = {"model": settings.SARVAM_LLM_MODEL, "temperature": 0, "max_tokens": 1500,
+    # sarvam-105b reasons before it answers (about 800 to 1,500 tokens for one listing); 1,500 was too few.
+    body = {"model": settings.SARVAM_LLM_MODEL, "temperature": 0, "max_tokens": MAX_TOKENS,
             "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}]}
     try:
         c = client or httpx.Client(timeout=TIMEOUT_SECONDS)
@@ -48,7 +50,10 @@ def sarvam_second_opinion(prompt: str, *, client: httpx.Client | None = None) ->
         if r.status_code != 200:
             log.warning("Sarvam second opinion: HTTP %s", r.status_code)   # never log the key or the body
             return None
-        content = r.json()["choices"][0]["message"].get("content")
+        choice = r.json()["choices"][0]
+        if choice.get("finish_reason") == "length":
+            log.warning("Sarvam second opinion ran out of tokens before answering (max_tokens=%s)", MAX_TOKENS)
+        content = choice["message"].get("content")
         out = extract_json_object(content)
         json.loads(out) if out else None          # make sure it is JSON before handing it on
         return out

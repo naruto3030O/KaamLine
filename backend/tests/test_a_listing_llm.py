@@ -90,3 +90,19 @@ def test_submit_without_a_working_llm_still_decides_by_rules(client, test_db, mo
     monkeypatch.setattr(listing_check, "llm_provider", lambda: (lambda prompt: None))     # Sarvam down
     d = submit(client, h, draft(client, h, description="Pay ₹500 registration fee to join")).json()
     assert d["status"] == "rejected" and d["risk_score"] >= 70
+
+
+def test_running_out_of_tokens_is_logged_and_falls_back(key, caplog):
+    """sarvam-105b can spend its whole budget reasoning and return empty content (seen live with max_tokens=1500)."""
+    out_of_room = lambda r: httpx.Response(200, json={"choices": [{"finish_reason": "length", "message": {"content": "\n"}}]})
+    assert listing_llm.sarvam_second_opinion("p", client=fake_client(out_of_room)) is None
+    assert "ran out of tokens" in caplog.text
+
+
+def test_enough_room_to_reason_and_answer(key):
+    seen = {}
+    def handler(request):
+        seen["max_tokens"] = json.loads(request.content)["max_tokens"]
+        return reply('{"risk": 0, "reasons": []}')(request)
+    listing_llm.sarvam_second_opinion("p", client=fake_client(handler))
+    assert seen["max_tokens"] >= 4096

@@ -173,3 +173,17 @@ def test_minors_still_rejected_when_the_text_is_about_people(text):
 def test_deposits_of_money_are_still_caught(text):
     r = run(description=text)
     assert r.score >= 70 and r.decision == "reject"
+
+
+def test_low_llm_risk_raises_the_score_but_does_not_add_reassuring_notes():
+    """Seen live: Sarvam gives an honest job risk 10 with reasons like 'No fees are demanded'. Those are not problems."""
+    r = run(llm=lambda t: '{"risk": 10, "reasons": ["No fees are demanded from applicants."]}')
+    assert (r.decision, r.score, r.reasons, r.llm_used) == ("publish", 10, [], True)
+    assert ("llm", 10) in r.signals
+
+
+def test_prompt_tells_the_llm_what_the_form_already_captured():
+    """Seen live: without this, Sarvam penalised an honest job for 'omitting wage details' (the wage is a form field)."""
+    seen = {}
+    run(llm=lambda p: seen.setdefault("p", p) and '{"risk": 0, "reasons": []}')
+    assert "daily wage Rs 500" in seen["p"] and "work type construction" in seen["p"] and "do not penalise" in seen["p"]
