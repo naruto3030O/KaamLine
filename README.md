@@ -35,4 +35,4 @@ python e2e/run.py --runs 2      # starts the API and website if needed; runs the
 
 ## Sarvam (listing check second opinion)
 Set `SARVAM_API_KEY` in `.env` to let Sarvam's LLM review each listing in any Indian language. Without it the rules decide alone.
-`python -m pytest tests/test_a_sarvam_live.py -v -s` (from `backend/`) checks the live API with Bengali and Tamil examples.
+`SARVAM_LIVE=1 python -m pytest tests/test_a_sarvam_live.py -v -s` (from `backend/`; PowerShell: `$env:SARVAM_LIVE=1` first) checks the live API with Bengali and Tamil examples. It is skipped otherwise, so normal test runs spend no credits.

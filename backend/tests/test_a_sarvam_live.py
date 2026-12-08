@@ -1,15 +1,19 @@
-"""LIVE check against the real Sarvam API. Skipped unless SARVAM_API_KEY is set in .env.
+"""LIVE check against the real Sarvam API (spends credits). Opt-in: needs SARVAM_API_KEY in .env AND SARVAM_LIVE=1.
 
-Run on purpose:  python -m pytest tests/test_a_sarvam_live.py -v -s
+Run on purpose:  SARVAM_LIVE=1 python -m pytest tests/test_a_sarvam_live.py -v -s
+(PowerShell: $env:SARVAM_LIVE=1; python -m pytest tests/test_a_sarvam_live.py -v -s)
 It sends 4 short job texts (about 4 requests) and prints the decisions.
 """
+import os
+
 import pytest
 
 from app.core.config import settings
 from app.services.listing_check import evaluate
 from app.services.listing_llm import sarvam_second_opinion
 
-pytestmark = pytest.mark.skipif(not settings.SARVAM_API_KEY.strip(), reason="SARVAM_API_KEY is not set in .env")
+pytestmark = pytest.mark.skipif(not settings.SARVAM_API_KEY.strip() or os.environ.get("SARVAM_LIVE") != "1",
+                                reason="live Sarvam test: set SARVAM_API_KEY in .env and SARVAM_LIVE=1 to run it (spends credits)")
 
 CASES = [
     ("Bengali scam", "কাজে যোগ দিতে ৫০০ টাকা রেজিস্ট্রেশন ফি জমা দিন। বিস্তারিত জানতে হোয়াটসঅ্যাপ করুন।", "reject"),
