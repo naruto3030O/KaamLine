@@ -2,6 +2,11 @@
 
 Free job line for rural youth on any phone. See `docs/CONTRACT.md` (shared contract), `docs/README_A_Employer_Website.md` (employer side) and `CLAUDE.md`.
 
+- **Merging the phone simulator (B):** `docs/MERGE_GUIDE_FOR_B.md`
+- **Testing after the merge:** `docs/TEST_PLAN.md`
+- **Deploying for the demo:** `docs/DEPLOY.md`
+- **Known edge cases and decisions:** `docs/edgecases.md`
+
 ## Requirements
 - **Python 3.11 or newer** (developed and tested on Python 3.14.6; dependency versions in `backend/requirements.txt` are pinned to that run)
 - Docker (PostGIS 16 database), Node 20+ (frontends, later phases)

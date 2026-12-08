@@ -1,6 +1,8 @@
 """Put the demo database back to a known starting state, so the demo runs the same way every time.
 
-    python reset_demo.py --yes
+    python reset_demo.py --yes                    # local demo database
+    python reset_demo.py --yes --create-schema    # a brand-new database (for example on Supabase): creates the tables first
+    python reset_demo.py --yes --remote ...       # needed when DATABASE_URL is not on this machine
 
 Empties every table, reloads db/seed.sql (PIN codes) and runs seed_demo.py (start dates relative to today).
 Refuses unless DEMO_MODE is true and the database is on this machine. ALL DATA IN THAT DATABASE IS DELETED.
@@ -31,6 +33,13 @@ def main(argv: list[str]) -> int:
         print("This deletes ALL data in the demo database. Run again with --yes to continue.")
         return 1
     with engine.begin() as conn:
+        exists = conn.execute(text("SELECT to_regclass('public.employers') IS NOT NULL")).scalar()
+        if not exists:
+            if "--create-schema" not in argv:
+                print("The tables do not exist yet. Add --create-schema to create them from db/schema.sql.")
+                return 2
+            conn.exec_driver_sql((ROOT / "db" / "schema.sql").read_text(encoding="utf-8"))
+            print("Created the tables from db/schema.sql.")
         conn.execute(text(f"TRUNCATE {', '.join(TABLES)} RESTART IDENTITY CASCADE"))
         conn.exec_driver_sql((ROOT / "db" / "seed.sql").read_text(encoding="utf-8"))
     import seed_demo
