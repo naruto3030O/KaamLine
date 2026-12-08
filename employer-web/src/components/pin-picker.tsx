@@ -2,9 +2,11 @@ import { useQuery } from '@tanstack/react-query'
 import { MapPin } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Input } from '@/components/ui/input'
+import { useI18n } from '@/lib/i18n'
 import { searchPins, type PinResult } from '@/lib/jobs'
 
 export function PinPicker({ selected, onSelect, invalid }: { selected: PinResult | null; onSelect: (p: PinResult) => void; invalid?: boolean }) {
+  const { t } = useI18n()
   const [text, setText] = useState('')
   const [q, setQ] = useState('')
   useEffect(() => { const t = setTimeout(() => setQ(text), 250); return () => clearTimeout(t) }, [text])
@@ -14,13 +16,13 @@ export function PinPicker({ selected, onSelect, invalid }: { selected: PinResult
     <div>
       <Input
         id="pin_search" type="search" inputMode="search" autoComplete="off" value={text} aria-invalid={invalid}
-        aria-describedby="pin_search-hint" placeholder="Type a PIN code or village name"
+        aria-describedby="pin_search-hint" placeholder={t('pinPlaceholder')}
         onChange={(e) => setText(e.target.value)}
       />
-      <p id="pin_search-hint" className="mt-1 text-sm text-muted">Demo PIN codes: 999001 to 999004.</p>
-      <ul className="mt-2 space-y-1" aria-label="Matching locations" aria-busy={isFetching}>
-        {isError && <li className="text-sm text-danger" role="alert">Could not load locations. Try again.</li>}
-        {!isError && data?.length === 0 && <li className="text-sm text-muted">No location found for “{text}”.</li>}
+      <p id="pin_search-hint" className="mt-1 text-sm text-muted">{t('pinDemo')}</p>
+      <ul className="mt-2 space-y-1" aria-label={t('pinMatches')} aria-busy={isFetching}>
+        {isError && <li className="text-sm text-danger" role="alert">{t('pinLoadError')}</li>}
+        {!isError && data?.length === 0 && <li className="text-sm text-muted">{t('pinNone', { q: text })}</li>}
         {data?.map((p) => (
           <li key={p.pincode}>
             <button

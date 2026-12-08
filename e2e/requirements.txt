@@ -1,0 +1,4 @@
+# End-to-end test (A's happy path). Install into the backend venv:  pip install -r e2e/requirements.txt
+# then once:  python -m playwright install chromium
+playwright==1.65.3
+pytest==9.2.0

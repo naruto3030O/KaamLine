@@ -28,9 +28,14 @@ def client(test_db):
             s.close()
 
     app.dependency_overrides[get_db] = override
+    # Never call the real Sarvam API from tests, even when SARVAM_API_KEY is set in .env
+    from app.services import listing_check
+    real_provider = listing_check.llm_provider
+    listing_check.llm_provider = lambda: None
     login_limiter.reset(); signup_limiter.reset(); submit_limiter.reset()
     yield TestClient(app)
     app.dependency_overrides.clear()
+    listing_check.llm_provider = real_provider
     engine.dispose()
 
 
