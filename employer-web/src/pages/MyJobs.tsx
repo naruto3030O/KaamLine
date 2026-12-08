@@ -32,7 +32,7 @@ export default function MyJobs() {
                   <h2 className="font-semibold">{j.title}</h2>
                   <span className={`rounded-full px-3 py-0.5 text-xs font-semibold ${s.tone}`}>{s.label}</span>
                 </div>
-                <p className="mt-1 text-sm text-muted">{categoryLabel(j.category)} · ₹{j.daily_wage}/day · {j.village} · Job {j.job_code}</p>
+                <p className="mt-1 text-sm text-muted">{categoryLabel(j.category)} · ₹{j.daily_wage}/day · {j.village} · Job {j.job_code}{j.status === 'published' && <> · <strong>{j.alerts_sent}</strong> {j.alerts_sent === 1 ? 'worker' : 'workers'} alerted</>}</p>
               </Link>
             </li>
           )

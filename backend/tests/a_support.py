@@ -16,7 +16,7 @@ SIGNUP = {"business_name": "Test Works", "contact_name": "Tara", "phone": "98765
 
 @pytest.fixture()
 def client(test_db):
-    test_db.execute("TRUNCATE employers RESTART IDENTITY CASCADE")
+    test_db.execute("TRUNCATE employers, workers RESTART IDENTITY CASCADE")
     engine = create_engine(make_url(settings.DATABASE_URL).set(database=TEST_DB))
     Session = sessionmaker(bind=engine, expire_on_commit=False)
 
@@ -40,3 +40,16 @@ def signup_token(client, email="owner@test.example", phone="9876543210"):
     r = client.post("/api/employer/signup", json={**SIGNUP, "email": email, "phone": phone})
     assert r.status_code == 200, r.text
     return {"Authorization": "Bearer " + r.json()["token"]}
+
+
+import pytest as _pytest  # noqa: E402
+
+
+@_pytest.fixture()
+def db(test_db):
+    """A SQLAlchemy session on the throwaway test database."""
+    engine = create_engine(make_url(settings.DATABASE_URL).set(database=TEST_DB))
+    s = sessionmaker(bind=engine, expire_on_commit=False)()
+    yield s
+    s.close()
+    engine.dispose()

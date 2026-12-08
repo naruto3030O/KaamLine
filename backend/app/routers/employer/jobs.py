@@ -13,6 +13,7 @@ from app.models import Employer, Job, JobAlert, Pincode
 from app.routers.employer.ratelimit import submit_limiter
 from app.routers.employer.sms_preview import render_job_alert_preview
 from app.services.listing_check import check_job
+from app.services.matching import alert_job
 
 router = APIRouter()
 
@@ -208,7 +209,7 @@ def patch_job(job_id: int, body: dict = Body(...), db: Session = Depends(get_db)
 
 @router.post("/jobs/{job_id}/submit", dependencies=[Depends(submit_limiter)])
 def submit_job(job_id: int, db: Session = Depends(get_db), emp: Employer = Depends(current_employer)):
-    """Listing check, then publish / send to admin review / reject. Matching and alerts arrive in milestone A4."""
+    """Listing check, then publish and match / send to admin review / reject."""
     job = own_job(db, emp, job_id)
     if job.status != "draft":
         raise ApiError("JOB_NOT_DRAFT", "Only a draft job can be submitted.", 409)
@@ -220,5 +221,6 @@ def submit_job(job_id: int, db: Session = Depends(get_db), emp: Employer = Depen
     if job.status == "published":
         job.published_at = datetime.now(timezone.utc)
     db.commit()
+    alerts = alert_job(db, job.id) if job.status == "published" else 0
     return {"status": job.status, "risk_score": job.risk_score, "risk_reasons": job.risk_reasons,
-            "alerts_sent": 0, "job": job_out(db, job)}
+            "alerts_sent": alerts, "job": job_out(db, job)}

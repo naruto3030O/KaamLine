@@ -1,7 +1,9 @@
+import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/lib/auth'
+import { fetchJobs } from '@/lib/jobs'
 
 const verificationText = {
   pending: { label: 'Verification pending', body: 'An admin will check your business. You can post jobs meanwhile; unverified employers get a stricter scam check.', tone: 'bg-warn-soft text-warn' },
@@ -11,12 +13,14 @@ const verificationText = {
 
 export default function Dashboard() {
   const { employer } = useAuth()
+  const jobs = useQuery({ queryKey: ['jobs'], queryFn: fetchJobs, enabled: !!employer })
   if (!employer) return null
+  const openJobs = jobs.data?.filter((j) => j.status === 'published').length
   const v = verificationText[employer.verification]
 
-  // Job, applicant and complaint counts arrive with milestones A2 to A6. Until then they show a dash, not an invented zero.
-  const stats = [
-    { label: 'Open jobs', note: 'Shown once you post a job' },
+  // Applicant, screening and complaint counts arrive with milestones A5 and A6. Until then they show a dash, not an invented zero.
+  const stats: { label: string; note: string; value?: number }[] = [
+    { label: 'Open jobs', note: 'Published and alerting workers', value: openJobs },
     { label: 'New applicants', note: 'Workers who said yes to your job' },
     { label: 'Screenings this week', note: 'Workers you invited' },
     { label: 'Open complaints', note: 'Reports from workers' },
@@ -33,7 +37,7 @@ export default function Dashboard() {
         {stats.map((s) => (
           <Card key={s.label}>
             <p className="text-sm text-muted">{s.label}</p>
-            <p className="mt-1 text-3xl font-bold" aria-label="No data yet">—</p>
+            <p className="mt-1 text-3xl font-bold" aria-label={s.value === undefined ? 'No data yet' : undefined}>{s.value ?? '—'}</p>
             <p className="mt-1 text-xs text-muted">{s.note}</p>
           </Card>
         ))}
@@ -55,11 +59,11 @@ export default function Dashboard() {
         </Card>
       </div>
 
-      <Card className="text-center">
+      {jobs.data && jobs.data.length === 0 && <Card className="text-center">
         <h2 className="text-lg font-semibold">No jobs yet</h2>
         <p className="mx-auto mt-1 max-w-md text-muted">Post your first job and we will alert matching workers near you.</p>
         <Button asChild className="mt-4"><Link to="/jobs/new">Post a job</Link></Button>
-      </Card>
+      </Card>}
     </div>
   )
 }

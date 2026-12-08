@@ -9,6 +9,7 @@ from app.core.db import get_db
 from app.core.events import log_event
 from app.models import Employer, Job
 from app.routers.employer.jobs import job_out
+from app.services.matching import alert_job
 
 router = APIRouter()
 
@@ -38,7 +39,8 @@ def approve(job_id: int, db: Session = Depends(get_db), admin: Employer = Depend
     job = _in_review_job(db, job_id)
     job.status, job.published_at = "published", datetime.now(timezone.utc)
     log_event(db, "listing_check", "admin_approved", {"admin_id": admin.id}, job_id=job.id)
-    db.commit()  # matching and alerts for newly published jobs arrive in milestone A4
+    db.commit()
+    alert_job(db, job.id)
     return job_out(db, job)
 
 
