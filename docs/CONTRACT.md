@@ -305,7 +305,15 @@ followup.on_job_ended(db, application_id) -> None           # sends feedback SMS
 # written by A, also callable by B
 complaints.file_complaint(db, application_id, kind, note=None) -> Complaint | None   # e.g. kind="asked_money"; None if already open
 matching.alert_job(db, job_id) -> int        # used by A when a job is published; alerts up to 50 matching workers
+listing_check.scan_text(text, language=None, *, use_llm=True) -> dict   # scam check for any text, e.g. a call transcript
 ```
+
+`scan_text` returns `{"level": "safe" | "caution" | "danger", "score": 0-100, "flags": [...], "reasons": [...], "llm_used": bool}`.
+- Use it after each Sarvam speech-to-text result: the scam-call demo, a job posted by phone, a problem reported by voice.
+- `danger` means asking for money, an OTP or bank details, discrimination or under-18 work; `caution` means outside contact details (a phone number, WhatsApp, a link) or vague promises.
+- **Warn the worker, never block the call**, for example by speaking "Kaam Line never asks for money. Press 0 to report this." on `danger`.
+- It is pure: no database writes and no logging. B logs it, for example `log_event(db, "fraud_shield", "transcript_scanned", {"level": ..., "flags": ...})`.
+- With `SARVAM_API_KEY` set it adds Sarvam's red flags (any Indian language), which takes about 2 to 4 s. Pass `use_llm=False` for an instant rules-only check (English and Hindi only).
 
 - **Errors are raised as `ApiError`** (an `HTTPException` from `app/core/auth.py`). Read the code from `err.detail["error"]["code"]`.
 - `apply` can also raise `WORKER_NOT_ACTIVE` (the worker is paused, registering or deleted).
