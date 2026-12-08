@@ -1,14 +1,20 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
+import { CheckResult } from '@/components/check-result'
 import { PinMap } from '@/components/pin-map'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { ApiError } from '@/lib/api'
-import { benefitLabel, categoryLabel, fetchJob, payCycleLabel, STATUS_LABEL } from '@/lib/jobs'
+import { api, ApiError } from '@/lib/api'
+import { benefitLabel, categoryLabel, fetchJob, payCycleLabel, STATUS_LABEL, type SubmitResult } from '@/lib/jobs'
 
 export default function JobDetail() {
   const { id = '' } = useParams()
+  const qc = useQueryClient()
   const { data: j, isPending, error } = useQuery({ queryKey: ['jobs', id], queryFn: () => fetchJob(id), retry: false })
+  const submit = useMutation({
+    mutationFn: () => api<SubmitResult>(`/jobs/${id}/submit`, { method: 'POST' }),
+    onSuccess: (res) => { qc.setQueryData(['jobs', id], res.job); qc.invalidateQueries({ queryKey: ['jobs'] }) },
+  })
 
   if (isPending) return <p className="text-muted" role="status">Loading job…</p>
   if (error || !j) {
@@ -34,18 +40,25 @@ export default function JobDetail() {
         <span className={`rounded-full px-3 py-0.5 text-sm font-semibold ${s.tone}`}>{s.label}</span>
       </div>
       {j.status === 'draft' && (
-        <p className="rounded-lg bg-accent-soft p-3 text-sm" role="status">Saved as a draft. Workers are not alerted yet. Checking and publishing arrives in the next milestone.</p>
+        <Card className="bg-accent-soft">
+          <p>This is a draft. Workers are not alerted until you check and publish it.</p>
+          {submit.isError && <p role="alert" className="mt-2 text-sm text-danger">{submit.error instanceof ApiError ? submit.error.message : 'Something went wrong. Please try again.'}</p>}
+          <Button className="mt-3" onClick={() => submit.mutate()} disabled={submit.isPending}>{submit.isPending ? 'Checking…' : 'Check and publish'}</Button>
+        </Card>
       )}
+      <CheckResult job={j} />
       <Card>
         <dl className="grid gap-x-4 gap-y-2 sm:grid-cols-[10rem_1fr]">
           {rows.map(([k, v]) => (<div key={k} className="contents"><dt className="text-sm text-muted">{k}</dt><dd>{v}</dd></div>))}
         </dl>
         <p className="mt-4 whitespace-pre-wrap border-t border-border pt-3">{j.description}</p>
       </Card>
+      {j.status !== 'rejected' && (
       <Card>
         <h2 className="font-semibold">SMS workers will receive (job code {j.job_code})</h2>
         <p className="mt-2 rounded-lg bg-background p-3 font-mono text-sm leading-relaxed" data-testid="sms-preview">{j.sms_preview}</p>
       </Card>
+      )}
       <PinMap lat={j.lat} lng={j.lng} label={`${j.village}, ${j.district}`} />
       <Button asChild variant="outline"><Link to="/jobs">Back to my jobs</Link></Button>
     </div>

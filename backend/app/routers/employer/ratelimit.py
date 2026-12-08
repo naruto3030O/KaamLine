@@ -28,3 +28,4 @@ class RateLimiter:
 
 login_limiter = RateLimiter(10, 60)
 signup_limiter = RateLimiter(10, 60)
+submit_limiter = RateLimiter(10, 60)

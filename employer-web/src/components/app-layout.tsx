@@ -1,4 +1,4 @@
-import { Briefcase, ClipboardList, LayoutDashboard, LogOut, Menu, MessageSquareWarning, PlusCircle, Users, X } from 'lucide-react'
+import { Briefcase, ClipboardList, LayoutDashboard, LogOut, Menu, MessageSquareWarning, PlusCircle, ShieldCheck, Users, X } from 'lucide-react'
 import { useState } from 'react'
 import { Navigate, NavLink, Outlet } from 'react-router-dom'
 import { Logo } from '@/components/auth-shell'
@@ -21,9 +21,10 @@ export default function AppLayout() {
   if (loading) return <div className="grid min-h-screen place-items-center text-muted" role="status">Loading your account…</div>
   if (!employer) return <Navigate to="/login" replace />
 
+  const items = employer.role === 'admin' ? [...nav, { to: '/admin', label: 'Review queue', icon: ShieldCheck }] : nav
   const links = (
     <ul className="space-y-1">
-      {nav.map((n) => (
+      {items.map((n) => (
         <li key={n.to}>
           <NavLink
             to={n.to}

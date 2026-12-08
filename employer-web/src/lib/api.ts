@@ -29,14 +29,14 @@ export type Employer = {
   trust_score: number
 }
 
-export async function api<T>(path: string, init: RequestInit & { json?: unknown } = {}): Promise<T> {
+export async function api<T>(path: string, init: RequestInit & { json?: unknown; prefix?: 'employer' | 'admin' } = {}): Promise<T> {
   const headers = new Headers(init.headers)
   const token = tokenStore.get()
   if (token) headers.set('Authorization', `Bearer ${token}`)
   if (init.json !== undefined) headers.set('Content-Type', 'application/json')
   let res: Response
   try {
-    res = await fetch(`${BASE}/api/employer${path}`, {
+    res = await fetch(`${BASE}/api/${init.prefix ?? 'employer'}${path}`, {
       ...init,
       headers,
       body: init.json !== undefined ? JSON.stringify(init.json) : init.body,

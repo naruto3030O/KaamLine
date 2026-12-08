@@ -1,16 +1,18 @@
 import random
 import re
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 from fastapi import APIRouter, Body, Depends, Query
-from sqlalchemy import select, text
+from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.auth import ApiError, current_employer
 from app.core.db import get_db
-from app.models import Employer, Job, Pincode
+from app.models import Employer, Job, JobAlert, Pincode
+from app.routers.employer.ratelimit import submit_limiter
 from app.routers.employer.sms_preview import render_job_alert_preview
+from app.services.listing_check import check_job
 
 router = APIRouter()
 
@@ -122,6 +124,7 @@ def job_out(db: Session, j: Job) -> dict:
         "lat": pin["lat"], "lng": pin["lng"], "benefits": j.benefits, "status": j.status,
         "risk_score": j.risk_score, "risk_reasons": j.risk_reasons, "created_at": j.created_at.isoformat(),
         "published_at": j.published_at.isoformat() if j.published_at else None,
+        "alerts_sent": db.scalar(select(func.count()).select_from(JobAlert).where(JobAlert.job_id == j.id)) or 0,
         "sms_preview": render_job_alert_preview(j.job_code, j.title, j.daily_wage, j.hours_per_day,
                                                 j.days_per_week, pin["village"]),
     }
@@ -201,3 +204,21 @@ def patch_job(job_id: int, body: dict = Body(...), db: Session = Depends(get_db)
         raise _err("End date cannot be before the start date.")
     db.commit()
     return job_out(db, job)
+
+
+@router.post("/jobs/{job_id}/submit", dependencies=[Depends(submit_limiter)])
+def submit_job(job_id: int, db: Session = Depends(get_db), emp: Employer = Depends(current_employer)):
+    """Listing check, then publish / send to admin review / reject. Matching and alerts arrive in milestone A4."""
+    job = own_job(db, emp, job_id)
+    if job.status != "draft":
+        raise ApiError("JOB_NOT_DRAFT", "Only a draft job can be submitted.", 409)
+    if emp.verification == "suspended":
+        raise ApiError("EMPLOYER_SUSPENDED", "Your account is suspended and cannot post jobs.", 403)
+    result = check_job(db, job, emp)
+    job.risk_score, job.risk_reasons = result.score, result.reasons
+    job.status = {"publish": "published", "review": "in_review", "reject": "rejected"}[result.decision]
+    if job.status == "published":
+        job.published_at = datetime.now(timezone.utc)
+    db.commit()
+    return {"status": job.status, "risk_score": job.risk_score, "risk_reasons": job.risk_reasons,
+            "alerts_sent": 0, "job": job_out(db, job)}

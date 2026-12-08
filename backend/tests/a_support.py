@@ -7,7 +7,7 @@ from sqlalchemy.orm import sessionmaker
 from app.core.config import settings
 from app.core.db import get_db
 from app.main import app
-from app.routers.employer.ratelimit import login_limiter, signup_limiter
+from app.routers.employer.ratelimit import login_limiter, signup_limiter, submit_limiter
 from tests.conftest import TEST_DB
 
 SIGNUP = {"business_name": "Test Works", "contact_name": "Tara", "phone": "98765 43210",
@@ -28,7 +28,7 @@ def client(test_db):
             s.close()
 
     app.dependency_overrides[get_db] = override
-    login_limiter.reset(); signup_limiter.reset()
+    login_limiter.reset(); signup_limiter.reset(); submit_limiter.reset()
     yield TestClient(app)
     app.dependency_overrides.clear()
     engine.dispose()

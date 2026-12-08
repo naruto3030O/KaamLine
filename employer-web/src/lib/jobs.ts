@@ -8,6 +8,7 @@ export type Job = {
   benefits: string[]; status: 'draft' | 'in_review' | 'published' | 'rejected' | 'closed'
   risk_score: number; risk_reasons: string[]; created_at: string; published_at: string | null
   sms_preview: string
+  alerts_sent: number
 }
 
 export type PinResult = { pincode: string; village: string; district: string; state: string; lat: number; lng: number }
@@ -36,3 +37,6 @@ export const STATUS_LABEL: Record<Job['status'], { label: string; tone: string }
 export const fetchJobs = () => api<Job[]>('/jobs')
 export const fetchJob = (id: string) => api<Job>(`/jobs/${id}`)
 export const searchPins = (q: string) => api<PinResult[]>(`/pincodes?q=${encodeURIComponent(q)}`)
+
+export type SubmitResult = { status: Job['status']; risk_score: number; risk_reasons: string[]; alerts_sent: number; job: Job }
+export type ReviewJob = Job & { employer: { id: number; business_name: string; verification: string; trust_score: number } }
