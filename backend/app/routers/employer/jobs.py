@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.core.auth import ApiError, current_employer
 from app.core.db import get_db
-from app.models import Employer, Job, JobAlert, Pincode
+from app.models import Application, Employer, Job, JobAlert, Pincode
 from app.routers.employer.ratelimit import submit_limiter
 from app.routers.employer.sms_preview import render_job_alert_preview
 from app.services.listing_check import check_job
@@ -126,9 +126,18 @@ def job_out(db: Session, j: Job) -> dict:
         "risk_score": j.risk_score, "risk_reasons": j.risk_reasons, "created_at": j.created_at.isoformat(),
         "published_at": j.published_at.isoformat() if j.published_at else None,
         "alerts_sent": db.scalar(select(func.count()).select_from(JobAlert).where(JobAlert.job_id == j.id)) or 0,
+        "funnel": _funnel(db, j),
         "sms_preview": render_job_alert_preview(j.job_code, j.title, j.daily_wage, j.hours_per_day,
                                                 j.days_per_week, pin["village"]),
     }
+
+
+def _funnel(db: Session, j: Job) -> dict:
+    """alerts sent -> applied -> screening -> hired (people who reached each step, even if they later left)."""
+    c = db.execute(select(func.count(Application.id), func.count(Application.screening_at), func.count(Application.hired_at))
+                   .where(Application.job_id == j.id)).one()
+    alerts = db.scalar(select(func.count()).select_from(JobAlert).where(JobAlert.job_id == j.id)) or 0
+    return {"alerts": alerts, "applied": c[0], "screening": c[1], "hired": c[2]}
 
 
 def own_job(db: Session, emp: Employer, job_id: int) -> Job:

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/lib/auth'
+import { fetchApplicants } from '@/lib/applicants'
 import { fetchJobs } from '@/lib/jobs'
 
 const verificationText = {
@@ -14,15 +15,19 @@ const verificationText = {
 export default function Dashboard() {
   const { employer } = useAuth()
   const jobs = useQuery({ queryKey: ['jobs'], queryFn: fetchJobs, enabled: !!employer })
+  const apps = useQuery({ queryKey: ['applications', '', ''], queryFn: () => fetchApplicants(), enabled: !!employer })
   if (!employer) return null
+  const startOfToday = new Date().setHours(0, 0, 0, 0)
+  const newApplicants = apps.data?.filter((a) => a.status === 'applied').length
+  const screenings = apps.data?.filter((a) => a.status === 'screening' && a.screening_at && new Date(a.screening_at).getTime() >= startOfToday && new Date(a.screening_at).getTime() < startOfToday + 7 * 864e5).length
   const openJobs = jobs.data?.filter((j) => j.status === 'published').length
   const v = verificationText[employer.verification]
 
-  // Applicant, screening and complaint counts arrive with milestones A5 and A6. Until then they show a dash, not an invented zero.
+  // Complaint counts arrive with milestone A6. Until then they show a dash, not an invented zero.
   const stats: { label: string; note: string; value?: number }[] = [
     { label: 'Open jobs', note: 'Published and alerting workers', value: openJobs },
-    { label: 'New applicants', note: 'Workers who said yes to your job' },
-    { label: 'Screenings this week', note: 'Workers you invited' },
+    { label: 'New applicants', note: 'Workers who said yes to your job', value: newApplicants },
+    { label: 'Screenings this week', note: 'Workers you invited, next 7 days', value: screenings },
     { label: 'Open complaints', note: 'Reports from workers' },
   ]
 

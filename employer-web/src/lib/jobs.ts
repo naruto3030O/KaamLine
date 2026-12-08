@@ -9,6 +9,7 @@ export type Job = {
   risk_score: number; risk_reasons: string[]; created_at: string; published_at: string | null
   sms_preview: string
   alerts_sent: number
+  funnel: { alerts: number; applied: number; screening: number; hired: number }
 }
 
 export type PinResult = { pincode: string; village: string; district: string; state: string; lat: number; lng: number }

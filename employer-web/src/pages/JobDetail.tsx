@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
 import { CheckResult } from '@/components/check-result'
+import { Funnel } from '@/components/funnel'
 import { PinMap } from '@/components/pin-map'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -47,6 +48,7 @@ export default function JobDetail() {
         </Card>
       )}
       <CheckResult job={j} />
+      {j.status === 'published' && <Card><h2 className="font-semibold">Hiring funnel</h2><Funnel funnel={j.funnel} /><Button asChild variant="outline" className="mt-3"><Link to="/applicants">See applicants</Link></Button></Card>}
       <Card>
         <dl className="grid gap-x-4 gap-y-2 sm:grid-cols-[10rem_1fr]">
           {rows.map(([k, v]) => (<div key={k} className="contents"><dt className="text-sm text-muted">{k}</dt><dd>{v}</dd></div>))}

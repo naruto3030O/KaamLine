@@ -24,7 +24,7 @@ def fake_sms(monkeypatch):
         CALLS.append({"phone": phone, "template": template, "lang": lang, "params": params, "job_id": job_id})
         return db.execute(text("INSERT INTO messages (phone,direction,sender,body,language,template,job_id) VALUES "
                                "(:p,'out','VM-KAAMLN-S',:b,:l,:t,:j) RETURNING id"),
-                          {"p": phone, "b": f"job_alert {params['job_code']}", "l": lang, "t": template, "j": job_id}).scalar_one()
+                          {"p": phone, "b": f"{template} {params.get('job_code', '')}".strip(), "l": lang, "t": template, "j": job_id}).scalar_one()
 
     monkeypatch.setattr(sms, "send_sms", fake)
     fake.fail_for = fail_for

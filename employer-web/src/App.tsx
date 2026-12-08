@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import AppLayout from '@/components/app-layout'
+import Applicants from '@/pages/Applicants'
 import AdminReview from '@/pages/AdminReview'
 import JobDetail from '@/pages/JobDetail'
 import MyJobs from '@/pages/MyJobs'
@@ -22,7 +23,7 @@ export default function App() {
         <Route path="/jobs" element={<MyJobs />} />
         <Route path="/jobs/:id" element={<JobDetail />} />
         <Route path="/admin" element={<AdminReview />} />
-        <Route path="/applicants" element={<ComingSoon title="Applicants" milestone="A5" />} />
+        <Route path="/applicants" element={<Applicants />} />
         <Route path="/complaints" element={<ComingSoon title="Complaints" milestone="A6" />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
