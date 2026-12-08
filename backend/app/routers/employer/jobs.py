@@ -1,0 +1,203 @@
+import random
+import re
+from datetime import date, timedelta
+
+from fastapi import APIRouter, Body, Depends, Query
+from sqlalchemy import select, text
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.core.auth import ApiError, current_employer
+from app.core.db import get_db
+from app.models import Employer, Job, Pincode
+from app.routers.employer.sms_preview import render_job_alert_preview
+
+router = APIRouter()
+
+CATEGORIES = ["farm", "construction", "factory", "shop", "delivery", "driving", "electrical", "plumbing",
+              "tailoring", "domestic", "other"]
+PAY_CYCLES = ["daily", "weekly", "monthly"]
+BENEFITS = ["food", "stay", "transport"]
+EDITABLE = {"category", "title", "description", "openings", "daily_wage", "pay_cycle", "hours_per_day",
+            "days_per_week", "start_date", "end_date", "pincode", "benefits"}
+REQUIRED = EDITABLE - {"end_date", "benefits"}
+
+
+def _err(msg: str):
+    return ApiError("VALIDATION", msg, 422)
+
+
+def _int(data: dict, key: str, label: str, lo: int, hi: int | None = None) -> int:
+    v = data[key]
+    if isinstance(v, bool) or not isinstance(v, (int, str, float)):
+        raise _err(f"{label} must be a whole number.")
+    try:
+        f = float(v)
+    except ValueError:
+        raise _err(f"{label} must be a whole number.")
+    if f != int(f):
+        raise _err(f"{label} must be a whole number.")
+    n = int(f)
+    if n < lo or (hi is not None and n > hi):
+        raise _err(f"{label} must be between {lo} and {hi}." if hi is not None else f"{label} must be at least {lo}.")
+    return n
+
+
+def _date(data: dict, key: str, label: str) -> date:
+    try:
+        return date.fromisoformat(str(data[key]))
+    except ValueError:
+        raise _err(f"{label} must be a valid date (YYYY-MM-DD).")
+
+
+def clean_job_fields(db: Session, data: dict, partial: bool) -> dict:
+    """Validate and normalise job input. Unknown keys are ignored, so clients cannot set status or risk_score."""
+    data = {k: v for k, v in data.items() if k in EDITABLE}
+    if not partial:
+        missing = [k for k in REQUIRED if data.get(k) in (None, "")]
+        if missing:
+            raise _err("Missing required fields: " + ", ".join(sorted(missing)) + ".")
+    out: dict = {}
+    if "category" in data:
+        if data["category"] not in CATEGORIES:
+            raise _err("Choose a valid type of work.")
+        out["category"] = data["category"]
+    if "title" in data:
+        t = str(data["title"]).strip()
+        if not 3 <= len(t) <= 80:
+            raise _err("Job title must be 3 to 80 characters.")
+        out["title"] = t
+    if "description" in data:
+        d = str(data["description"]).strip()
+        if not 10 <= len(d) <= 1000:
+            raise _err("Description must be 10 to 1000 characters.")
+        out["description"] = d
+    if "openings" in data:
+        out["openings"] = _int(data, "openings", "Openings", 1, 500)
+    if "daily_wage" in data:
+        out["daily_wage"] = _int(data, "daily_wage", "Daily wage", 1, 100000)
+    if "pay_cycle" in data:
+        if data["pay_cycle"] not in PAY_CYCLES:
+            raise _err("Choose how often workers are paid.")
+        out["pay_cycle"] = data["pay_cycle"]
+    if "hours_per_day" in data:
+        try:
+            h = round(float(data["hours_per_day"]), 1)
+        except (TypeError, ValueError):
+            raise _err("Hours per day must be a number.")
+        if not 0 < h <= 12:
+            raise _err("Hours per day must be more than 0 and at most 12.")
+        out["hours_per_day"] = h
+    if "days_per_week" in data:
+        out["days_per_week"] = _int(data, "days_per_week", "Days per week", 1, 6)
+    if "start_date" in data:
+        sd = _date(data, "start_date", "Start date")
+        if sd < date.today() - timedelta(days=1):  # one day of slack for timezones
+            raise _err("Start date cannot be in the past.")
+        out["start_date"] = sd
+    if "end_date" in data:
+        out["end_date"] = _date(data, "end_date", "End date") if data["end_date"] not in (None, "") else None
+    if "benefits" in data:
+        b = data["benefits"]
+        if not isinstance(b, list) or any(x not in BENEFITS for x in b):
+            raise _err("Benefits can only be food, stay or transport.")
+        out["benefits"] = sorted(set(b))
+    if "pincode" in data:
+        pin = str(data["pincode"]).strip()
+        if not re.fullmatch(r"\d{6}", pin) or db.get(Pincode, pin) is None:
+            raise _err("Choose a work location from the PIN list.")
+        out["pincode"] = pin
+    return out
+
+
+def job_out(db: Session, j: Job) -> dict:
+    pin = db.execute(text("SELECT village, district, state, ST_Y(geo::geometry) AS lat, ST_X(geo::geometry) AS lng "
+                          "FROM pincodes WHERE pincode = :p"), {"p": j.pincode}).mappings().one()
+    return {
+        "id": j.id, "job_code": j.job_code, "title": j.title, "category": j.category, "description": j.description,
+        "daily_wage": j.daily_wage, "pay_cycle": j.pay_cycle, "hours_per_day": float(j.hours_per_day),
+        "days_per_week": j.days_per_week, "start_date": j.start_date.isoformat(),
+        "end_date": j.end_date.isoformat() if j.end_date else None, "openings": j.openings, "pincode": j.pincode,
+        "village": pin["village"], "district": pin["district"], "state": pin["state"],
+        "lat": pin["lat"], "lng": pin["lng"], "benefits": j.benefits, "status": j.status,
+        "risk_score": j.risk_score, "risk_reasons": j.risk_reasons, "created_at": j.created_at.isoformat(),
+        "published_at": j.published_at.isoformat() if j.published_at else None,
+        "sms_preview": render_job_alert_preview(j.job_code, j.title, j.daily_wage, j.hours_per_day,
+                                                j.days_per_week, pin["village"]),
+    }
+
+
+def own_job(db: Session, emp: Employer, job_id: int) -> Job:
+    """Every employer query filters by the logged-in employer's id. Someone else's job looks like 'not found'."""
+    j = db.scalar(select(Job).where(Job.id == job_id, Job.employer_id == emp.id))
+    if j is None:
+        raise ApiError("JOB_NOT_FOUND", "Job not found.", 404)
+    return j
+
+
+@router.get("/pincodes")
+def search_pincodes(q: str = Query(default="", max_length=60), db: Session = Depends(get_db),
+                    _: Employer = Depends(current_employer)):
+    q = q.strip()
+    esc = re.sub(r"([\\%_])", r"\\\1", q)
+    rows = db.execute(text(
+        "SELECT pincode, village, district, state, ST_Y(geo::geometry) AS lat, ST_X(geo::geometry) AS lng "
+        "FROM pincodes WHERE pincode LIKE :p OR village ILIKE :v OR district ILIKE :v ORDER BY pincode LIMIT 10"),
+        {"p": esc + "%", "v": "%" + esc + "%"}).mappings().all()
+    return [dict(r) for r in rows]
+
+
+@router.post("/jobs/sms-preview")
+def sms_preview(body: dict = Body(...), db: Session = Depends(get_db), _: Employer = Depends(current_employer)):
+    """Preview before saving. The real job code is assigned on save, so a placeholder is shown here."""
+    f = clean_job_fields(db, body, partial=False)
+    village = db.get(Pincode, f["pincode"]).village
+    return {"sms_preview": render_job_alert_preview("0000", f["title"], f["daily_wage"], f["hours_per_day"],
+                                                    f["days_per_week"], village),
+            "job_code_note": "The real 4-digit job code is assigned when you save."}
+
+
+@router.post("/jobs")
+def create_job(body: dict = Body(...), db: Session = Depends(get_db), emp: Employer = Depends(current_employer)):
+    if emp.verification == "suspended":
+        raise ApiError("EMPLOYER_SUSPENDED", "Your account is suspended and cannot post jobs.", 403)
+    f = clean_job_fields(db, body, partial=False)
+    if f.get("end_date") and f["end_date"] < f["start_date"]:
+        raise _err("End date cannot be before the start date.")
+    for _ in range(20):
+        job = Job(employer_id=emp.id, job_code=f"{random.randint(1000, 9999)}", status="draft", **f)
+        db.add(job)
+        try:
+            db.commit()
+            return job_out(db, job)
+        except IntegrityError:  # job_code collision: try another code
+            db.rollback()
+    raise ApiError("CODE_EXHAUSTED", "Could not assign a job code. Please try again.", 503)
+
+
+@router.get("/jobs")
+def list_jobs(status: str | None = None, db: Session = Depends(get_db), emp: Employer = Depends(current_employer)):
+    stmt = select(Job).where(Job.employer_id == emp.id).order_by(Job.created_at.desc(), Job.id.desc())
+    if status:
+        stmt = stmt.where(Job.status == status)
+    return [job_out(db, j) for j in db.scalars(stmt)]
+
+
+@router.get("/jobs/{job_id}")
+def get_job(job_id: int, db: Session = Depends(get_db), emp: Employer = Depends(current_employer)):
+    return job_out(db, own_job(db, emp, job_id))
+
+
+@router.patch("/jobs/{job_id}")
+def patch_job(job_id: int, body: dict = Body(...), db: Session = Depends(get_db),
+              emp: Employer = Depends(current_employer)):
+    job = own_job(db, emp, job_id)
+    if job.status != "draft":
+        raise ApiError("JOB_NOT_EDITABLE", "Only draft jobs can be edited.", 409)
+    for k, v in clean_job_fields(db, body, partial=True).items():
+        setattr(job, k, v)
+    if job.end_date and job.end_date < job.start_date:
+        db.rollback()
+        raise _err("End date cannot be before the start date.")
+    db.commit()
+    return job_out(db, job)
