@@ -38,7 +38,7 @@ Where B's side is described, it follows `docs/CONTRACT.md`. If B built something
 |---|---|---|
 | 1.1 | `cd backend && .venv\Scripts\python -m pytest -q` | Everything passes (A had 243 before the merge, plus B's tests). 4 Sarvam live tests are skipped on purpose. |
 | 1.2 | `grep -rn "STUB" backend/app` (Git Bash) | Nothing left. Any line printed is a function that still does nothing: note which one. |
-| 1.3 | From the repo root: `backend\.venv\Scripts\python e2e\run.py --runs 2` | `1 passed` twice. (Stop your own API and website servers first, or it reuses them.) |
+| 1.3 | From the repo root: `backend\.venv\Scripts\python e2e\run.py --runs 2` | `1 passed` twice. It starts the API and website if they are not running (and stops them after), or uses the ones you already started. |
 | 1.4 | `cd backend; $env:SARVAM_LIVE="1"; .\.venv\Scripts\python -m pytest tests/test_a_sarvam_live.py -v -s` | 4 passed: Bengali and Tamil scams rejected, honest Bengali and Tamil jobs published. |
 
 If 1.1 fails after the merge, fix that before anything else: it usually means a shared file (`main.py`, `models.py`, `core/`) was merged wrongly.
@@ -82,7 +82,7 @@ This is section 2.13 of the contract, step by step. Do it slowly the first time 
 
 | Do | Expect |
 |---|---|
-| On Asha's phone, reply `1` to the step 2 alert | An `applied` SMS: "Applied to job XXXX, Sharma Builders (demo)". |
+| On Asha's phone, reply `1` to the step 2 alert | An `applied` SMS naming the job code and Sharma Builders (demo). |
 | C: `select purpose, channel from consent_log order by id desc limit 1` then `select status, channel from applications order by id desc limit 1` | `share_with_employer`, then `applied` with channel `sms`. |
 | Employer, Applicants | Asha appears: Rampur, 0.0 km, skills, "Why matched: 0.0 km away, construction work, pays ₹500 (you asked ₹300+)". **No phone number**, only "Phone number is hidden until you invite this worker for screening." |
 | Reply `1` again on Asha's phone | No second application (A raises `ALREADY_APPLIED`; B should tell her she already applied). |
@@ -113,7 +113,7 @@ This is section 2.13 of the contract, step by step. Do it slowly the first time 
 | Do | Expect |
 |---|---|
 | Employer, Complaints | "Paid less than promised", with Asha's note, **without her name**. A reply box. |
-| Employer, Dashboard | Trust score **70 → 60**, open complaints 1. |
+| Employer, Dashboard (reload the page: the score is cached for a minute) | Trust score **70 → 60**, open complaints 1. |
 | Admin, All complaints | The same complaint, with the worker's name and "1 worker has open money complaints". |
 | Optional: a **second, different** worker who was hired reports "not paid" | Sharma Builders is **suspended**: trust 20, their published jobs show **Closed**, a red banner on their Complaints page. |
 | Admin: dismiss both complaints, then **Restore employer** | Verified again, trust back to 70, and the jobs the suspension closed are **open again**. |
@@ -147,6 +147,8 @@ This is section 2.13 of the contract, step by step. Do it slowly the first time 
 | 3.10 | Keyboard only: Tab through signup and the job form | A visible focus ring on every control; everything reachable. |
 
 ### Listing check: what to type and what to expect (with `SARVAM_API_KEY` set)
+
+Log in as `sharma@demo.example` (a verified employer). A new, unverified employer gets 10 more risk points on every job, so "Easy money" would go to review instead.
 
 | Description | Expect |
 |---|---|
