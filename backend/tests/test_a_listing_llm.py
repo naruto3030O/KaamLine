@@ -75,14 +75,16 @@ def test_submit_uses_the_second_opinion_and_logs_it(client, test_db, monkeypatch
     seen = []
     def fake_llm(prompt):
         seen.append(prompt)
-        return '{"risk": 92, "reasons": ["Asks workers to pay a registration fee"]}'
+        return '{"risk": 92, "flags": ["asks_money"], "reasons": ["Asks workers to pay a registration fee"]}'
     monkeypatch.setattr(listing_check, "llm_provider", lambda: fake_llm)
     jid = draft(client, h, description=BENGALI_FEE)
     d = submit(client, h, jid).json()
-    assert d["status"] == "rejected" and d["risk_score"] == 92 and "Asks workers to pay a registration fee" in d["risk_reasons"]
+    assert d["status"] == "rejected" and d["risk_score"] == 70
+    assert d["risk_reasons"] == ["Asks workers to pay money (a fee, deposit or registration charge). Kaam Line workers never pay."]
     assert BENGALI_FEE in seen[0] and "<job_listing>" in seen[0]
     ev = test_db.execute("SELECT detail FROM agent_events WHERE job_id=%s AND agent='listing_check'", (jid,)).fetchone()[0]
-    assert ev["llm_used"] is True
+    assert ev["llm_used"] is True and ev["llm_risk"] == 92 and ev["llm_reasons"] == ["Asks workers to pay a registration fee"]
+    assert {"rule": "llm:asks_money", "points": 70} in ev["signals"]
 
 
 def test_submit_without_a_working_llm_still_decides_by_rules(client, test_db, monkeypatch):
@@ -106,3 +108,12 @@ def test_enough_room_to_reason_and_answer(key):
         return reply('{"risk": 0, "reasons": []}')(request)
     listing_llm.sarvam_second_opinion("p", client=fake_client(handler))
     assert seen["max_tokens"] >= 4096
+
+
+def test_submit_ignores_a_vague_llm_worry(client, test_db, monkeypatch):
+    """The live case: an honest job, Sarvam worried about a missing wage. It must publish."""
+    h = signup_token(client)
+    test_db.execute("UPDATE employers SET verification='verified'")
+    monkeypatch.setattr(listing_check, "llm_provider", lambda: (lambda p: '{"risk": 60, "flags": [], "reasons": ["The job description omits wage details."]}'))
+    d = submit(client, h, draft(client, h, description="Help our masons build a house near the temple road.")).json()
+    assert (d["status"], d["risk_score"], d["risk_reasons"]) == ("published", 0, [])
