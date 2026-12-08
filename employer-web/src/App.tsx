@@ -1,11 +1,12 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import AppLayout from '@/components/app-layout'
+import AdminComplaints from '@/pages/AdminComplaints'
 import Applicants from '@/pages/Applicants'
 import AdminReview from '@/pages/AdminReview'
 import JobDetail from '@/pages/JobDetail'
 import MyJobs from '@/pages/MyJobs'
 import PostJob from '@/pages/PostJob'
-import ComingSoon from '@/pages/ComingSoon'
+import Complaints from '@/pages/Complaints'
 import Dashboard from '@/pages/Dashboard'
 import Landing from '@/pages/Landing'
 import Login from '@/pages/Login'
@@ -24,7 +25,8 @@ export default function App() {
         <Route path="/jobs/:id" element={<JobDetail />} />
         <Route path="/admin" element={<AdminReview />} />
         <Route path="/applicants" element={<Applicants />} />
-        <Route path="/complaints" element={<ComingSoon title="Complaints" milestone="A6" />} />
+        <Route path="/complaints" element={<Complaints />} />
+        <Route path="/admin/complaints" element={<AdminComplaints />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

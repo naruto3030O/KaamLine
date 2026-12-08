@@ -4,6 +4,7 @@ import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/lib/auth'
 import { fetchApplicants } from '@/lib/applicants'
+import { fetchComplaints } from '@/lib/complaints'
 import { fetchJobs } from '@/lib/jobs'
 
 const verificationText = {
@@ -16,19 +17,21 @@ export default function Dashboard() {
   const { employer } = useAuth()
   const jobs = useQuery({ queryKey: ['jobs'], queryFn: fetchJobs, enabled: !!employer })
   const apps = useQuery({ queryKey: ['applications', '', ''], queryFn: () => fetchApplicants(), enabled: !!employer })
+  const complaints = useQuery({ queryKey: ['complaints'], queryFn: fetchComplaints, enabled: !!employer })
   if (!employer) return null
+  const openComplaints = complaints.data?.filter((c) => c.status === 'open').length
   const startOfToday = new Date().setHours(0, 0, 0, 0)
   const newApplicants = apps.data?.filter((a) => a.status === 'applied').length
   const screenings = apps.data?.filter((a) => a.status === 'screening' && a.screening_at && new Date(a.screening_at).getTime() >= startOfToday && new Date(a.screening_at).getTime() < startOfToday + 7 * 864e5).length
   const openJobs = jobs.data?.filter((j) => j.status === 'published').length
   const v = verificationText[employer.verification]
 
-  // Complaint counts arrive with milestone A6. Until then they show a dash, not an invented zero.
+  // A dash means the number has not loaded yet. It is never an invented zero.
   const stats: { label: string; note: string; value?: number }[] = [
     { label: 'Open jobs', note: 'Published and alerting workers', value: openJobs },
     { label: 'New applicants', note: 'Workers who said yes to your job', value: newApplicants },
     { label: 'Screenings this week', note: 'Workers you invited, next 7 days', value: screenings },
-    { label: 'Open complaints', note: 'Reports from workers' },
+    { label: 'Open complaints', note: 'Reports from workers', value: openComplaints },
   ]
 
   return (
@@ -55,7 +58,7 @@ export default function Dashboard() {
           <div className="mt-3 h-2 overflow-hidden rounded-full bg-border" role="progressbar" aria-valuenow={employer.trust_score} aria-valuemin={0} aria-valuemax={100} aria-label="Trust score">
             <div className="h-full bg-accent" style={{ width: `${employer.trust_score}%` }} />
           </div>
-          <p className="mt-3 text-sm text-muted">Starts at 50. Goes up when you are verified and workers report good pay; goes down with complaints.</p>
+          <p className="mt-3 text-sm text-muted">Starts at 50. +20 when verified, +5 for each job finished all good. Open complaints take off 10 (paid less, unsafe) or 20 (not paid, asked for money).</p>
         </Card>
         <Card>
           <h2 className="font-semibold">Verification</h2>

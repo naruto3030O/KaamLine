@@ -21,14 +21,14 @@ export default function AppLayout() {
   if (loading) return <div className="grid min-h-screen place-items-center text-muted" role="status">Loading your account…</div>
   if (!employer) return <Navigate to="/login" replace />
 
-  const items = employer.role === 'admin' ? [...nav, { to: '/admin', label: 'Review queue', icon: ShieldCheck }] : nav
+  const items = employer.role === 'admin' ? [...nav, { to: '/admin', label: 'Review queue', icon: ShieldCheck }, { to: '/admin/complaints', label: 'All complaints', icon: MessageSquareWarning }] : nav
   const links = (
     <ul className="space-y-1">
       {items.map((n) => (
         <li key={n.to}>
           <NavLink
             to={n.to}
-            end={n.to === '/jobs'}
+            end={n.to === '/jobs' || n.to === '/admin'}
             onClick={() => setOpen(false)}
             className={({ isActive }) =>
               cn('flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium hover:bg-accent-soft', isActive && 'bg-accent-soft text-accent')
