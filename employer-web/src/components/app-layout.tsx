@@ -1,4 +1,4 @@
-import { Briefcase, ClipboardList, LayoutDashboard, LogOut, Menu, MessageSquareWarning, PlusCircle, ShieldCheck, Users, X } from 'lucide-react'
+import { Activity, BarChart3, BadgeCheck, Briefcase, Building2, ClipboardList, LayoutDashboard, LogOut, Menu, MessageSquareWarning, PhoneOff, PlusCircle, ShieldCheck, Users, X } from 'lucide-react'
 import { useState } from 'react'
 import { Navigate, NavLink, Outlet } from 'react-router-dom'
 import { Logo } from '@/components/auth-shell'
@@ -14,6 +14,16 @@ const nav = [
   { to: '/complaints', label: 'Complaints', icon: MessageSquareWarning },
 ]
 
+const adminNav = [
+  { to: '/admin/metrics', label: 'Impact', icon: BarChart3 },
+  { to: '/admin/feed', label: 'Live agent feed', icon: Activity },
+  { to: '/admin', label: 'Review queue', icon: ShieldCheck },
+  { to: '/admin/complaints', label: 'All complaints', icon: MessageSquareWarning },
+  { to: '/admin/employers', label: 'Employers', icon: Building2 },
+  { to: '/admin/workers', label: 'Workers (ITI)', icon: BadgeCheck },
+  { to: '/admin/fraud', label: 'Fraud reports', icon: PhoneOff },
+]
+
 export default function AppLayout() {
   const { employer, loading, signOut } = useAuth()
   const [open, setOpen] = useState(false)
@@ -21,8 +31,7 @@ export default function AppLayout() {
   if (loading) return <div className="grid min-h-screen place-items-center text-muted" role="status">Loading your account…</div>
   if (!employer) return <Navigate to="/login" replace />
 
-  const items = employer.role === 'admin' ? [...nav, { to: '/admin', label: 'Review queue', icon: ShieldCheck }, { to: '/admin/complaints', label: 'All complaints', icon: MessageSquareWarning }] : nav
-  const links = (
+  const list = (items: typeof nav) => (
     <ul className="space-y-1">
       {items.map((n) => (
         <li key={n.to}>
@@ -39,6 +48,17 @@ export default function AppLayout() {
         </li>
       ))}
     </ul>
+  )
+  const links = (
+    <>
+      {list(nav)}
+      {employer.role === 'admin' && (
+        <>
+          <p className="mb-1 mt-5 px-3 text-xs font-semibold uppercase tracking-wide text-muted">Admin</p>
+          {list(adminNav)}
+        </>
+      )}
+    </>
   )
 
   return (

@@ -10,6 +10,7 @@
   --color-accent: #0f766e;
   --color-accent-hover: #0b5d57;
   --color-accent-soft: #e3f3f1;
+  --color-chart: #0d9488;          /* data marks: validated (dataviz) for lightness, chroma, contrast on white */
   --color-danger: #b42318;
   --color-danger-soft: #fdecea;
   --color-warn-soft: #fff4d6;
