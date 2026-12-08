@@ -42,7 +42,7 @@ export default function AppLayout() {
 
   return (
     <div className="min-h-screen md:grid md:grid-cols-[16rem_1fr]">
-      <aside className={cn('border-border bg-surface md:block md:border-r', open ? 'block' : 'hidden')} aria-label="Main navigation">
+      <aside className="hidden border-border bg-surface md:block md:border-r" aria-label="Main navigation">
         <div className="hidden p-4 md:block"><Logo /></div>
         <nav className="p-3">{links}</nav>
       </aside>
@@ -60,6 +60,7 @@ export default function AppLayout() {
           </p>
           <Button variant="outline" onClick={signOut}><LogOut size={16} aria-hidden /> Log out</Button>
         </header>
+        {open && <nav className="border-b border-border bg-surface p-3 md:hidden" aria-label="Main navigation">{links}</nav>}
         <main className="mx-auto w-full max-w-5xl flex-1 p-4 sm:p-6"><Outlet /></main>
       </div>
     </div>
