@@ -44,7 +44,7 @@ Work on branches `feat/employer` (A) and `feat/phone` (B). Merge to `main` at ev
 ## 2.3 Environment (`.env.example`)
 
 ```
-DATABASE_URL=postgresql+psycopg://kaam:kaam@localhost:5432/kaamline
+DATABASE_URL=postgresql+psycopg://kaam:kaam@127.0.0.1:5432/kaamline
 JWT_SECRET=change-me
 SARVAM_API_KEY=
 SARVAM_STT_MODEL=saaras:v3

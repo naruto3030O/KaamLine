@@ -5,7 +5,7 @@ Free job line for rural youth on any phone. Workers register by voice; employers
 Team eldenlords, problem 8.2. **A** (Sanjay) = employer website, matching, listing check, admin. **B** = phone simulator, SMS, voice, follow-ups.
 
 ## Source of truth
-`docs/CONTRACT.md` (shared contract), `docs/README_A.md` (A's work). Read both at the start of every session.
+`docs/CONTRACT.md` (shared contract), `docs/README_A_Employer_Website.md` (A's work). Read both at the start of every session.
 
 ## Ownership rules
 - One repo, one backend, one database. Frontends never talk to each other; they only call the backend.
