@@ -1,4 +1,6 @@
 from fastapi import APIRouter
 
+from app.routers.employer.auth import router as auth_router
+
 router = APIRouter(prefix="/api/employer", tags=["employer"])
-# No endpoints yet (Phase 0). See docs/CONTRACT.md section 2.10.
+router.include_router(auth_router)
