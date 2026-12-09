@@ -1,12 +1,223 @@
-import logging
+"""SMS sending, storage, and reply parsing for Kaam Line."""
+from datetime import datetime, timedelta, timezone
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-log = logging.getLogger(__name__)
+from app.core.auth import ApiError
+from app.core.config import settings
+from app.core.events import log_event
+from app.models import Call, Employer, FollowUp, Job, Message, Worker
+from app.services import applications, complaints
+from app.services.templates import normalize_digits, render_template
+
+REPLYABLE_TEMPLATES = {"job_alert", "screening_invite", "followup_check"}
 
 
-def send_sms(db: Session, phone: str, template: str, lang: str, params: dict,
-             job_id: int | None = None, application_id: int | None = None) -> int:
-    """Returns the new message id. STUB: writes nothing, returns 0."""
-    log.info("STUB sms.send_sms phone=%s template=%s lang=%s", phone, template, lang)
-    return 0
+def send_sms(
+    db: Session,
+    phone: str,
+    template: str,
+    lang: str,
+    params: dict,
+    job_id: int | None = None,
+    application_id: int | None = None,
+) -> int:
+    """Render and store an outbound SMS in `messages`. Returns the new message id."""
+    body = render_template(template, lang, params)
+    msg = Message(
+        phone=phone,
+        direction="out",
+        sender=settings.SMS_SENDER_ID,
+        body=body,
+        language=lang,
+        template=template,
+        job_id=job_id,
+        application_id=application_id,
+    )
+    db.add(msg)
+    db.flush()
+    return msg.id
+
+
+def _worker_for_phone(db: Session, phone: str) -> Worker | None:
+    return db.scalar(select(Worker).where(Worker.phone == phone, Worker.status != "deleted"))
+
+
+def _latest_replyable(db: Session, phone: str) -> Message | None:
+    cutoff = datetime.now(timezone.utc) - timedelta(days=7)
+    return db.scalar(
+        select(Message)
+        .where(
+            Message.phone == phone,
+            Message.direction == "out",
+            Message.template.in_(REPLYABLE_TEMPLATES),
+            Message.created_at >= cutoff,
+        )
+        .order_by(Message.created_at.desc(), Message.id.desc())
+        .limit(1)
+    )
+
+
+def _error_code(exc: Exception) -> str:
+    if isinstance(exc, ApiError) and isinstance(exc.detail, dict):
+        return str(exc.detail.get("error", {}).get("code", ""))
+    return str(exc)
+
+
+def _apply_for_job(db: Session, worker: Worker, job: Job, lang: str) -> int:
+    emp = db.get(Employer, job.employer_id)
+    business = emp.business_name if emp else "Employer"
+    try:
+        app_row = applications.apply(db, worker.id, job.id, "sms")
+        app_id = getattr(app_row, "id", None)
+        log_event(
+            db,
+            "consent",
+            "sms_apply",
+            {"job_code": job.job_code},
+            job_id=job.id,
+            worker_id=worker.id,
+        )
+        return send_sms(
+            db,
+            worker.phone,
+            "applied",
+            lang,
+            {"job_code": job.job_code, "business": business},
+            job_id=job.id,
+            application_id=app_id,
+        )
+    except Exception as exc:
+        code = _error_code(exc)
+        if "JOB_CLOSED" in code:
+            return send_sms(db, worker.phone, "job_closed", lang, {"job_code": job.job_code}, job_id=job.id)
+        if "ALREADY_APPLIED" in code:
+            return send_sms(db, worker.phone, "already_applied", lang, {"job_code": job.job_code}, job_id=job.id)
+        return send_sms(db, worker.phone, "unknown_job", lang, {"job_code": job.job_code})
+
+
+def handle_inbound_sms(db: Session, phone: str, raw_body: str) -> tuple[Message, Message | None]:
+    """Store an inbound SMS and process digit replies (`1`, `1 <code>`, `2`, `9`, `0`)."""
+    inbound = Message(
+        phone=phone,
+        direction="in",
+        sender=phone,
+        body=raw_body.strip(),
+        read_at=datetime.now(timezone.utc),
+    )
+    db.add(inbound)
+    db.flush()
+
+    worker = _worker_for_phone(db, phone)
+    lang = worker.language if worker else "hi-IN"
+    norm = normalize_digits(raw_body)
+    parts = norm.split()
+
+    reply_id: int | None = None
+
+    if norm == "9":
+        if worker is not None:
+            worker.status = "paused"
+            log_event(db, "matching", "worker_paused_sms", {"phone": phone}, worker_id=worker.id)
+        reply_id = send_sms(db, phone, "paused", lang, {})
+    elif norm == "0":
+        from app.services import shield
+
+        latest_out = db.scalar(
+            select(Message)
+            .where(Message.phone == phone, Message.direction == "out")
+            .order_by(Message.created_at.desc(), Message.id.desc())
+            .limit(1)
+        )
+        if worker is not None and latest_out is not None and latest_out.sender != settings.SMS_SENDER_ID:
+            shield.report_fraud(db, worker.id, latest_out.sender, "Reported via SMS 0")
+        else:
+            log_event(
+                db,
+                "fraud_shield",
+                "sms_fraud_trigger",
+                {"phone": phone},
+                worker_id=worker.id if worker else None,
+            )
+        reply_id = send_sms(db, phone, "fraud_ack", lang, {})
+    elif len(parts) == 2 and parts[0] == "1" and parts[1].isdigit() and len(parts[1]) == 4:
+        job = db.scalar(select(Job).where(Job.job_code == parts[1]))
+        if worker is None or job is None:
+            reply_id = send_sms(db, phone, "unknown_job", lang, {"job_code": parts[1]})
+        else:
+            reply_id = _apply_for_job(db, worker, job, lang)
+    elif norm in {"1", "2"}:
+        latest = _latest_replyable(db, phone)
+        if latest is None or worker is None:
+            reply_id = send_sms(db, phone, "help", lang, {})
+        elif latest.template == "job_alert" and latest.job_id is not None:
+            job = db.get(Job, latest.job_id)
+            if norm == "1" and job is not None:
+                reply_id = _apply_for_job(db, worker, job, lang)
+            elif norm == "2" and job is not None:
+                applications.decline(db, worker.id, job.id)
+                reply_id = send_sms(db, phone, "declined", lang, {"job_code": job.job_code}, job_id=job.id)
+            else:
+                reply_id = send_sms(db, phone, "help", lang, {})
+        elif latest.template == "screening_invite" and latest.application_id is not None:
+            if norm == "1":
+                applications.confirm_screening(db, latest.application_id)
+                reply_id = send_sms(
+                    db, phone, "screening_confirmed", lang, {"business": "Employer"},
+                    application_id=latest.application_id,
+                )
+            else:
+                reply_id = send_sms(
+                    db, phone, "screening_declined", lang, {"business": "Employer"},
+                    application_id=latest.application_id,
+                )
+        elif latest.template == "followup_check" and latest.application_id is not None:
+            fu = db.scalar(
+                select(FollowUp)
+                .where(FollowUp.application_id == latest.application_id, FollowUp.answered_at.is_(None))
+                .order_by(FollowUp.due_at.asc())
+                .limit(1)
+            )
+            kind = fu.kind if fu else "day3"
+            if norm == "1":
+                complaints.record_outcome(db, latest.application_id, kind, "all_good", "SMS reply 1")
+                if fu is not None:
+                    fu.outcome = "all_good"
+                    fu.answered_at = datetime.now(timezone.utc)
+                reply_id = send_sms(
+                    db, phone, "followup_good", lang, {}, application_id=latest.application_id
+                )
+            else:
+                db.add(
+                    Call(
+                        phone=phone,
+                        direction="out",
+                        purpose="followup",
+                        status="ringing",
+                        step="followup_wage",
+                        context={
+                            "lang": lang,
+                            "application_id": latest.application_id,
+                            "kind": kind,
+                            "wage": "",
+                            "safety_word": worker.safety_word or "",
+                        },
+                    )
+                )
+                reply_id = send_sms(
+                    db, phone, "followup_calling", lang, {}, application_id=latest.application_id
+                )
+        else:
+            log_event(
+                db,
+                "followup",
+                "sms_followup_reply",
+                {"digit": norm, "template": latest.template, "application_id": latest.application_id},
+                worker_id=worker.id,
+            )
+    else:
+        reply_id = send_sms(db, phone, "help", lang, {})
+
+    reply_msg = db.get(Message, reply_id) if reply_id else None
+    return inbound, reply_msg

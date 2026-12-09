@@ -1,1 +1,143 @@
-# STUB: owned by B, built in B's milestones.
+"""SMS templates and local-script digit normalization for Kaam Line."""
+
+# Mapping from Indian-script digits to ASCII 0-9.
+_DIGIT_RANGES = (
+    0x0966,  # Devanagari (hi-IN, mr-IN)
+    0x09E6,  # Bengali (bn-IN)
+    0x0A66,  # Gurmukhi (pa-IN)
+    0x0AE6,  # Gujarati (gu-IN)
+    0x0B66,  # Odia (od-IN)
+    0x0BE6,  # Tamil (ta-IN)
+    0x0C66,  # Telugu (te-IN)
+    0x0CE6,  # Kannada (kn-IN)
+    0x0D66,  # Malayalam (ml-IN)
+)
+
+_DIGIT_TABLE: dict[int, str] = {}
+for _base in _DIGIT_RANGES:
+    for _offset in range(10):
+        _DIGIT_TABLE[_base + _offset] = str(_offset)
+
+
+def normalize_digits(text: str) -> str:
+    """Trim whitespace and convert local-script digits to ASCII 0-9."""
+    return text.strip().translate(_DIGIT_TABLE)
+
+
+TEMPLATES: dict[str, dict[str, str]] = {
+    "registered": {
+        "en-IN": "Welcome {name}! You are registered on Kaam Line. We will SMS matching jobs. Reply 9 to pause.",
+        "hi-IN": "नमस्ते {name}! काम लाइन पर आपका पंजीकरण हो गया। काम के SMS यहीं आएंगे। रोकने के लिए 9 भेजें।",
+        "bn-IN": "স্বাগতম {name}! কাম লাইনে আপনার নাম নথিভুক্ত হয়েছে। কাজের SMS এখানেই আসবে। বন্ধ করতে 9 পাঠান।",
+        "ta-IN": "வணக்கம் {name}! காம் லைனில் பதிவு முடிந்தது. வேலை SMS இங்கே வரும். நிறுத்த 9 அனுப்பவும்.",
+        "te-IN": "స్వాగతం {name}! కామ్ లైన్‌లో మీ నమోదు పూర్తయింది. ఉద్యోగ SMS ఇక్కడ వస్తాయి. ఆపడానికి 9 పంపండి.",
+        "kn-IN": "ಸ್ವಾಗತ {name}! ಕಾಮ್ ಲೈನ್‌ನಲ್ಲಿ ನಿಮ್ಮ ನೋಂದಣಿ ಪೂರ್ಣಗೊಂಡಿದೆ. ಕೆಲಸದ SMS ಇಲ್ಲಿ ಬರುತ್ತವೆ. ನಿಲ್ಲಿಸಲು 9 ಕಳುಹಿಸಿ.",
+        "ml-IN": "സ്വാഗതം {name}! കാം ലൈനിൽ രജിസ്ട്രേഷൻ പൂർത്തിയായി. ജോലി SMS ഇവിടെ വരും. നിർത്താൻ 9 അയയ്ക്കുക.",
+        "mr-IN": "नमस्कार {name}! काम लाइनवर तुमची नोंदणी झाली आहे. कामाचे SMS इथे येतील. थांबवण्यासाठी 9 पाठवा.",
+        "gu-IN": "નમસ્તે {name}! કામ લાઇન પર તમારી નોંધણી થઈ ગઈ છે. કામના SMS અહીં આવશે. રોકવા માટે 9 મોકલો.",
+        "pa-IN": "ਸਤ ਸ੍ਰੀ ਅਕਾਲ {name}! ਕਾਮ ਲਾਈਨ 'ਤੇ ਤੁਹਾਡੀ ਰਜਿਸਟ੍ਰੇਸ਼ਨ ਹੋ ਗਈ ਹੈ। ਕੰਮ ਦੇ SMS ਇੱਥੇ ਆਉਣਗੇ। ਰੋਕਣ ਲਈ 9 ਭੇਜੋ।",
+        "od-IN": "ସ୍ୱାଗତ {name}! କାମ ଲାଇନରେ ଆପଣଙ୍କ ପଞ୍ଜୀକରଣ ହୋଇଗଲା। କାମର SMS ଏଠାକୁ ଆସିବ। ବନ୍ଦ କରିବାକୁ 9 ପଠାନ୍ତୁ।",
+    },
+    "job_alert": {
+        "en-IN": (
+            "Job {job_code}: {title}, Rs {wage}/day, {hours}h x {days}d, {village} ({km} km). "
+            "Reply 1 to apply, 2 to skip. Kaam Line never asks for money."
+        ),
+        "hi-IN": (
+            "काम {job_code}: {title}, ₹{wage}/दिन, {hours}घं x {days}दिन, {village} ({km}km). "
+            "1=आवेदन, 2=नहीं। काम लाइन कभी पैसे नहीं मांगती।"
+        ),
+    },
+    "applied": {
+        "en-IN": "Applied for job {job_code} ({business}). Your details are shared. They will SMS/call for screening.",
+        "hi-IN": "काम {job_code} ({business}) में आवेदन हो गया। आपका विवरण भेजा गया है। आगे की जानकारी यहीं मिलेगी।",
+    },
+    "screening_invite": {
+        "en-IN": (
+            "{business} invites you on {date_time} at {place}. "
+            "Reply 1=I will come, 2=Cannot. Kaam Line never asks for money."
+        ),
+        "hi-IN": (
+            "{business} ने {date_time} को {place} बुलाया है। "
+            "1=आऊंगा/आऊंगी, 2=नहीं। काम लाइन कभी पैसे नहीं मांगती।"
+        ),
+    },
+    "hired_receipt": {
+        "en-IN": "Hired by {business}: Rs {wage}/day, {hours}h/day, {pay_cycle} pay, starts {start_date}. Keep this SMS.",
+        "hi-IN": "{business} में काम पक्का: ₹{wage}/दिन, {hours}घं/दिन, {pay_cycle} भुगतान, शुरू {start_date}। यह SMS संभालकर रखें।",
+    },
+    "rejected": {
+        "en-IN": "Update: Job {job_code} is filled or closed. We will send you new matching jobs soon.",
+        "hi-IN": "सूचना: काम {job_code} भर चुका है। जल्द ही नए काम के SMS भेजेंगे।",
+    },
+    "followup_check": {
+        "en-IN": "Check-in from Kaam Line for {business}: Did you get promised pay? Reply 1=All good, 2=Problem (we will call).",
+        "hi-IN": "{business} में काम कैसा चल रहा है? क्या पूरा वेतन मिला? 1=सब ठीक, 2=समस्या (हम कॉल करेंगे)।",
+    },
+    "fraud_warning": {
+        "en-IN": "Alert: Number ending {suspect_number} was reported for fraud. Kaam Line never asks for money or OTP.",
+        "hi-IN": "सावधान: {suspect_number} पर खत्म होने वाले नंबर की धोखाधड़ी रिपोर्ट हुई है। काम लाइन पैसे/OTP नहीं मांगती।",
+    },
+    "paused": {
+        "en-IN": "Job alerts paused. Call 18000000000 anytime to resume.",
+        "hi-IN": "काम के SMS रोक दिए गए हैं। दोबारा शुरू करने के लिए 18000000000 पर कॉल करें।",
+    },
+    "fraud_ack": {
+        "en-IN": "Fraud report noted. Report suspicious calls on Chakshu (sancharsaathi.gov.in) or 1930 if money was lost.",
+        "hi-IN": "धोखाधड़ी की रिपोर्ट दर्ज हुई। Chakshu (sancharsaathi.gov.in) या पैसे कटने पर 1930 पर भी रिपोर्ट करें।",
+    },
+    "help": {
+        "en-IN": "Kaam Line SMS: Reply 1=Yes/Apply, 2=No, 9=Pause alerts, 0=Report fraud. Or call 18000000000.",
+        "hi-IN": "काम लाइन SMS: 1=हां/आवेदन, 2=नहीं, 9=SMS रोकें, 0=धोखाधड़ी रिपोर्ट। या 18000000000 पर कॉल करें।",
+    },
+    "declined": {
+        "en-IN": "Okay, skipped job {job_code}. We will send other matching jobs.",
+        "hi-IN": "ठीक है, काम {job_code} छोड़ दिया गया। हम अन्य काम भेजेंगे।",
+    },
+    "screening_confirmed": {
+        "en-IN": "Confirmed! {business} knows you are coming for screening.",
+        "hi-IN": "पक्का हो गया! {business} को बता दिया गया है कि आप आएंगे।",
+    },
+    "screening_declined": {
+        "en-IN": "Noted that you cannot attend screening for {business}.",
+        "hi-IN": "सूचना दर्ज हो गई कि आप {business} की जांच में नहीं आ पाएंगे।",
+    },
+    "job_closed": {
+        "en-IN": "Sorry, job {job_code} is already closed.",
+        "hi-IN": "माफ करें, काम {job_code} बंद हो चुका है।",
+    },
+    "already_applied": {
+        "en-IN": "You have already applied for job {job_code}.",
+        "hi-IN": "आपने काम {job_code} के लिए पहले ही आवेदन किया है।",
+    },
+    "unknown_job": {
+        "en-IN": "Job code {job_code} not found. Check the 4-digit code and try again.",
+        "hi-IN": "काम कोड {job_code} नहीं मिला। 4 अंकों का कोड जांचें।",
+    },
+    "followup_good": {
+        "en-IN": "Glad to hear work is going well! Call 18000000000 anytime if you need help.",
+        "hi-IN": "यह जानकर खुशी हुई कि काम ठीक चल रहा है! मदद के लिए 18000000000 पर कॉल करें।",
+    },
+    "followup_calling": {
+        "en-IN": "We are calling you now to record the wage/work issue.",
+        "hi-IN": "समस्या दर्ज करने के लिए हम अभी आपको कॉल कर रहे हैं।",
+    },
+}
+
+
+class _SafeDict(dict):
+    def __missing__(self, key: str) -> str:
+        return ""
+
+
+def render_template(template: str, lang: str, params: dict) -> str:
+    """Render an SMS template in `lang` (falls back to hi-IN, then en-IN)."""
+    if template == "raw":
+        return str(params.get("body", ""))
+
+    variants = TEMPLATES.get(template)
+    if not variants:
+        return str(params.get("body", template))
+
+    fmt = variants.get(lang) or variants.get("hi-IN") or variants.get("en-IN", "")
+    return fmt.format_map(_SafeDict(params))

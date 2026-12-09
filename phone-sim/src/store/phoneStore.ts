@@ -1,0 +1,723 @@
+import { create } from 'zustand';
+import { useShallow } from 'zustand/react/shallow';
+import {
+  answerCall,
+  createCall,
+  fetchMessages,
+  fetchPhoneState,
+  hangupCall,
+  runFollowupsDemo,
+  sendCallInput,
+  sendInboundSms,
+  triggerScamDemo,
+  type ApiPhoneMessage,
+  type IvrStep,
+} from '../api/phoneApi';
+import { playBeep, playClick, playDtmf, startRing, stopRing } from '../audio/sound';
+import { playPromptAudio, stopPromptAudio } from '../audio/voice';
+
+export type PhoneMode = 'keypad' | 'smartphone';
+
+export type KeypadScreen =
+  | 'home'
+  | 'menu'
+  | 'dialer'
+  | 'calling'
+  | 'incoming'
+  | 'in_call'
+  | 'inbox'
+  | 'message'
+  | 'reply';
+
+export type SmartApp = 'home' | 'phone' | 'messages';
+
+export interface SimProfile {
+  phone: string;
+  label: string;
+  note: string;
+}
+
+export const DEMO_SIMS: SimProfile[] = [
+  { phone: '+919100000001', label: 'Asha Kumari', note: '999001 · construction/farm' },
+  { phone: '+919100000002', label: 'Bablu Yadav', note: '999001 · construction' },
+  { phone: '+919100000003', label: 'Chandni Devi', note: '999002 · farm/domestic' },
+  { phone: '+919100000004', label: 'Deepak Verma', note: '999002 · electrical/const' },
+  { phone: '+919100000005', label: 'Farhan Ali', note: '999003 · factory/tailoring (en-IN)' },
+  { phone: '+919100000006', label: 'Geeta Rani', note: '999004 · farm' },
+  { phone: '+919876543210', label: 'New Worker', note: 'Unregistered number' },
+];
+
+export const KAAMLINE_NUMBER = '18000000000';
+
+export type PhoneMessage = ApiPhoneMessage;
+
+export interface CallState {
+  callId: number | null;
+  status: 'idle' | 'dialing' | 'incoming' | 'active';
+  remoteNumber: string;
+  step: string;
+  promptText: string;
+  expect: 'dtmf' | 'speech' | 'none';
+  maxDigits: number;
+  dtmfBuffer: string;
+  ended: boolean;
+}
+
+export interface TranscriptEntry {
+  id: string;
+  who: 'system' | 'agent' | 'worker';
+  text: string;
+  time: string;
+}
+
+interface PhoneStore {
+  mode: PhoneMode;
+  simPhone: string;
+  soundEnabled: boolean;
+  dialed: string;
+  registered: boolean;
+  backendOnline: boolean;
+
+  keypadScreen: KeypadScreen;
+  menuIndex: number;
+  inboxIndex: number;
+  replyText: string;
+
+  smartApp: SmartApp;
+
+  messages: PhoneMessage[];
+  messagesLoading: boolean;
+  unreadCount: number;
+  call: CallState;
+  transcript: TranscriptEntry[];
+
+  setMode: (mode: PhoneMode) => void;
+  setSimPhone: (phone: string) => void;
+  setSoundEnabled: (enabled: boolean) => void;
+  pressDigit: (digit: string) => void;
+  backspaceDialed: () => void;
+  clearDialed: () => void;
+  navigateKeypad: (dir: 'up' | 'down' | 'select') => void;
+  pressLeftSoft: () => void;
+  pressRightSoft: () => void;
+  pressCall: () => Promise<void>;
+  pressEnd: () => Promise<void>;
+  openSmartApp: (app: SmartApp) => void;
+  addTranscript: (who: TranscriptEntry['who'], text: string) => void;
+  clearTranscript: () => void;
+  setReplyText: (text: string) => void;
+  pollState: () => Promise<void>;
+  loadMessages: () => Promise<void>;
+  sendSmsReply: (body: string) => Promise<void>;
+  submitSpeechText: (text: string) => Promise<void>;
+  submitSpeechAudio: (audio: Blob) => Promise<void>;
+  submitDtmfBuffer: () => Promise<void>;
+  triggerFollowupsDemo: () => Promise<void>;
+  triggerScam: (type: 'sms' | 'call') => Promise<void>;
+}
+
+const IDLE_CALL: CallState = {
+  callId: null,
+  status: 'idle',
+  remoteNumber: '',
+  step: 'idle',
+  promptText: '',
+  expect: 'none',
+  maxDigits: 0,
+  dtmfBuffer: '',
+  ended: false,
+};
+
+function nowTime(): string {
+  return new Date().toLocaleTimeString('en-IN', {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  });
+}
+
+function applyStep(
+  step: IvrStep,
+  set: (fn: (s: PhoneStore) => Partial<PhoneStore>) => void,
+  get: () => PhoneStore
+) {
+  const { soundEnabled } = get();
+  playPromptAudio(step.audio_url, step.prompt_text, 'hi-IN', soundEnabled).then(() => {
+    if (step.expect === 'speech' && !step.ended) {
+      playBeep(soundEnabled);
+    }
+  });
+  set((s) => {
+    const entries = [...s.transcript];
+    if (step.transcript) {
+      entries.push({
+        id: `${Date.now()}-w`,
+        who: 'worker',
+        text: step.step === 'safety_word_confirm' ? '[safety word spoken]' : step.transcript,
+        time: nowTime(),
+      });
+    }
+    const safePrompt =
+      step.step === 'safety_word_confirm'
+        ? '[Secret safety word confirmation prompt]'
+        : step.step === 'followup_wage'
+          ? '[Safety word spoken] Did you get the promised daily wage?'
+          : step.prompt_text;
+    entries.push({
+      id: `${Date.now()}-a`,
+      who: 'agent',
+      text: `[${step.step}] ${safePrompt}`,
+      time: nowTime(),
+    });
+    return {
+      keypadScreen: 'in_call',
+      call: {
+        ...s.call,
+        callId: step.call_id,
+        status: 'active',
+        step: step.step,
+        promptText: step.prompt_text,
+        expect: step.expect,
+        maxDigits: step.max_digits,
+        dtmfBuffer: '',
+        ended: step.ended,
+      },
+      transcript: entries,
+      backendOnline: true,
+    };
+  });
+
+  if (step.ended) {
+    get().pollState();
+  }
+}
+
+export const usePhoneStore = create<PhoneStore>((set, get) => ({
+  mode: 'keypad',
+  simPhone: DEMO_SIMS[6].phone, // Default to New Worker for quick registration testing
+  soundEnabled: true,
+  dialed: '',
+  registered: false,
+  backendOnline: true,
+
+  keypadScreen: 'home',
+  menuIndex: 0,
+  inboxIndex: 0,
+  replyText: '',
+
+  smartApp: 'home',
+
+  messages: [],
+  messagesLoading: false,
+  unreadCount: 0,
+  call: { ...IDLE_CALL },
+  transcript: [
+    {
+      id: 'init',
+      who: 'system',
+      text: `Ready. Dial ${KAAMLINE_NUMBER} to test missed-call registration.`,
+      time: nowTime(),
+    },
+  ],
+
+  setMode: (mode) => set({ mode }),
+
+  setSimPhone: (simPhone) => {
+    stopRing();
+    set((s) => ({
+      simPhone,
+      messages: [],
+      inboxIndex: 0,
+      unreadCount: 0,
+      call: { ...IDLE_CALL },
+      keypadScreen: 'home',
+      transcript: [
+        ...s.transcript,
+        { id: `${Date.now()}-sim`, who: 'system', text: `Switched SIM to ${simPhone}`, time: nowTime() },
+      ],
+    }));
+    get().pollState();
+    if (get().smartApp === 'messages') {
+      get().loadMessages();
+    }
+  },
+
+  setSoundEnabled: (soundEnabled) => {
+    if (!soundEnabled) stopRing();
+    set({ soundEnabled });
+  },
+
+  setReplyText: (replyText) => set({ replyText }),
+
+  pressDigit: (digit) => {
+    const { soundEnabled, mode, keypadScreen, dialed, replyText, call } = get();
+    playDtmf(digit, soundEnabled);
+
+    // During active DTMF call step
+    if (call.status === 'active' && call.expect === 'dtmf' && !call.ended) {
+      if (digit === '#') {
+        if (call.dtmfBuffer.length > 0) {
+          get().submitDtmfBuffer();
+        }
+        return;
+      }
+      const nextBuf = call.dtmfBuffer + digit;
+      set((s) => ({ call: { ...s.call, dtmfBuffer: nextBuf } }));
+      if (call.maxDigits === 1 || (call.step === 'pincode' && nextBuf.length >= 6)) {
+        get().submitDtmfBuffer();
+      }
+      return;
+    }
+
+    if (mode === 'keypad' && keypadScreen === 'reply') {
+      if (replyText.length < 16) set({ replyText: replyText + digit });
+      return;
+    }
+
+    if (mode === 'keypad') {
+      if (keypadScreen === 'home' || keypadScreen === 'menu' || keypadScreen === 'dialer') {
+        if (dialed.length < 15) set({ keypadScreen: 'dialer', dialed: dialed + digit });
+        return;
+      }
+    }
+
+    if (dialed.length < 15) set({ dialed: dialed + digit });
+  },
+
+  backspaceDialed: () => {
+    const { soundEnabled, dialed, keypadScreen } = get();
+    playClick(soundEnabled);
+    if (dialed.length > 0) {
+      set({ dialed: dialed.slice(0, -1) });
+    } else if (keypadScreen === 'dialer') {
+      set({ keypadScreen: 'home' });
+    }
+  },
+
+  clearDialed: () => {
+    playClick(get().soundEnabled);
+    set({ dialed: '' });
+  },
+
+  navigateKeypad: (dir) => {
+    const { soundEnabled, keypadScreen, menuIndex, inboxIndex, messages } = get();
+    playClick(soundEnabled);
+
+    if (keypadScreen === 'home') {
+      set({ keypadScreen: 'menu', menuIndex: 0 });
+      return;
+    }
+
+    if (keypadScreen === 'menu') {
+      if (dir === 'up' || dir === 'down') {
+        set({ menuIndex: menuIndex === 0 ? 1 : 0 });
+      } else if (dir === 'select') {
+        if (menuIndex === 0) set({ keypadScreen: 'dialer' });
+        else {
+          set({ keypadScreen: 'inbox' });
+          get().loadMessages();
+        }
+      }
+      return;
+    }
+
+    if (keypadScreen === 'inbox' && messages.length > 0) {
+      if (dir === 'up') set({ inboxIndex: Math.max(0, inboxIndex - 1) });
+      else if (dir === 'down') set({ inboxIndex: Math.min(messages.length - 1, inboxIndex + 1) });
+      else if (dir === 'select') set({ keypadScreen: 'message' });
+    }
+  },
+
+  pressLeftSoft: () => {
+    const { soundEnabled, keypadScreen, menuIndex, messages, replyText, call } = get();
+    playClick(soundEnabled);
+
+    if (keypadScreen === 'incoming' || call.status === 'incoming') {
+      get().pressCall();
+      return;
+    }
+    if (keypadScreen === 'home') {
+      set({ keypadScreen: 'menu', menuIndex: 0 });
+    } else if (keypadScreen === 'menu') {
+      if (menuIndex === 0) set({ keypadScreen: 'dialer' });
+      else {
+        set({ keypadScreen: 'inbox' });
+        get().loadMessages();
+      }
+    } else if (keypadScreen === 'dialer') {
+      get().pressCall();
+    } else if (keypadScreen === 'inbox' && messages.length > 0) {
+      set({ keypadScreen: 'message' });
+    } else if (keypadScreen === 'message') {
+      set({ keypadScreen: 'reply', replyText: '' });
+    } else if (keypadScreen === 'reply') {
+      const trimmed = replyText.trim();
+      if (trimmed) {
+        get().sendSmsReply(trimmed);
+        set({ keypadScreen: 'inbox', replyText: '' });
+      }
+    }
+  },
+
+  pressRightSoft: () => {
+    const { soundEnabled, keypadScreen, dialed, replyText, call } = get();
+    playClick(soundEnabled);
+
+    if (keypadScreen === 'incoming' || keypadScreen === 'calling' || keypadScreen === 'in_call' || call.status !== 'idle') {
+      get().pressEnd();
+      return;
+    }
+    if (keypadScreen === 'home') {
+      set({ keypadScreen: 'dialer' });
+    } else if (keypadScreen === 'dialer') {
+      if (dialed.length > 0) set({ dialed: dialed.slice(0, -1) });
+      else set({ keypadScreen: 'home' });
+    } else if (keypadScreen === 'inbox') {
+      set({ keypadScreen: 'menu' });
+    } else if (keypadScreen === 'message') {
+      set({ keypadScreen: 'inbox' });
+    } else if (keypadScreen === 'reply') {
+      if (replyText.length > 0) set({ replyText: replyText.slice(0, -1) });
+      else set({ keypadScreen: 'message' });
+    } else {
+      set({ keypadScreen: 'home' });
+    }
+  },
+
+  pressCall: async () => {
+    const { soundEnabled, dialed, keypadScreen, mode, call, simPhone } = get();
+    playClick(soundEnabled);
+
+    // Answer incoming callback
+    if (call.status === 'incoming' && call.callId !== null) {
+      stopRing();
+      try {
+        const step = await answerCall(call.callId);
+        applyStep(step, set, get);
+      } catch {
+        set({ backendOnline: false });
+      }
+      return;
+    }
+
+    // Submit buffered digits if in call
+    if (call.status === 'active' && call.dtmfBuffer.length > 0) {
+      await get().submitDtmfBuffer();
+      return;
+    }
+
+    if (mode === 'keypad' && keypadScreen === 'home' && !dialed) {
+      set({ keypadScreen: 'dialer' });
+      return;
+    }
+    if (!dialed) return;
+
+    set((s) => ({
+      keypadScreen: 'calling',
+      call: {
+        ...IDLE_CALL,
+        status: 'dialing',
+        remoteNumber: dialed,
+        step: 'dialing',
+        promptText: `Dialing ${dialed}…`,
+      },
+      transcript: [
+        ...s.transcript,
+        { id: `${Date.now()}-dial`, who: 'worker', text: `Dialed ${dialed}`, time: nowTime() },
+      ],
+    }));
+
+    try {
+      const res = await createCall(simPhone, dialed);
+      if (res.behaviour === 'unknown_number' || res.call_id === null) {
+        set((s) => ({
+          keypadScreen: 'home',
+          call: { ...IDLE_CALL },
+          transcript: [
+            ...s.transcript,
+            {
+              id: `${Date.now()}-unk`,
+              who: 'system',
+              text: `Unknown number ${dialed}. Try ${KAAMLINE_NUMBER}.`,
+              time: nowTime(),
+            },
+          ],
+        }));
+        return;
+      }
+
+      if (res.behaviour === 'callback') {
+        const cbId = res.call_id;
+        set((s) => ({
+          call: {
+            ...s.call,
+            callId: cbId,
+            promptText: 'Ringing twice… disconnecting… Kaam Line is calling you back!',
+          },
+          transcript: [
+            ...s.transcript,
+            {
+              id: `${Date.now()}-cb`,
+              who: 'system',
+              text: 'Missed call registered. Kaam Line is calling back…',
+              time: nowTime(),
+            },
+          ],
+        }));
+        window.setTimeout(() => {
+          const cur = get().call;
+          if (cur.callId === cbId && cur.status === 'dialing') {
+            startRing(get().soundEnabled);
+            set((s) => ({
+              keypadScreen: 'incoming',
+              call: {
+                ...s.call,
+                status: 'incoming',
+                remoteNumber: KAAMLINE_NUMBER,
+                step: 'incoming',
+                promptText: 'Kaam Line is calling you back',
+              },
+            }));
+          }
+        }, 900);
+        return;
+      }
+
+      // behaviour === 'connect'
+      const step = await answerCall(res.call_id);
+      applyStep(step, set, get);
+    } catch {
+      set((s) => ({
+        backendOnline: false,
+        keypadScreen: 'home',
+        call: { ...IDLE_CALL },
+        transcript: [
+          ...s.transcript,
+          { id: `${Date.now()}-err`, who: 'system', text: 'Call failed (backend offline?)', time: nowTime() },
+        ],
+      }));
+    }
+  },
+
+  pressEnd: async () => {
+    const { soundEnabled, call } = get();
+    playClick(soundEnabled);
+    stopRing();
+    stopPromptAudio();
+
+    if (call.status !== 'idle') {
+      const cid = call.callId;
+      set((s) => ({
+        keypadScreen: 'home',
+        call: { ...IDLE_CALL },
+        transcript: [
+          ...s.transcript,
+          { id: `${Date.now()}-end`, who: 'system', text: 'Call ended.', time: nowTime() },
+        ],
+      }));
+      if (cid !== null && !call.ended) {
+        hangupCall(cid).catch(() => {});
+      }
+      return;
+    }
+
+    set({ keypadScreen: 'home', smartApp: 'home' });
+  },
+
+  openSmartApp: (smartApp) => {
+    playClick(get().soundEnabled);
+    set({ smartApp });
+    if (smartApp === 'messages') get().loadMessages();
+  },
+
+  addTranscript: (who, text) =>
+    set((s) => ({
+      transcript: [
+        ...s.transcript,
+        { id: `${Date.now()}-${Math.random()}`, who, text, time: nowTime() },
+      ],
+    })),
+
+  clearTranscript: () =>
+    set({
+      transcript: [
+        { id: `${Date.now()}-clr`, who: 'system', text: 'Transcript cleared.', time: nowTime() },
+      ],
+    }),
+
+  pollState: async () => {
+    const { simPhone, call, soundEnabled } = get();
+    try {
+      const state = await fetchPhoneState(simPhone);
+      const next: Partial<PhoneStore> = {
+        unreadCount: state.unread_count,
+        registered: state.registered,
+        backendOnline: true,
+      };
+      if (state.ringing_call && call.status === 'idle') {
+        startRing(soundEnabled);
+        const isScam = state.ringing_call.purpose === 'scam_demo';
+        next.keypadScreen = 'incoming';
+        next.call = {
+          ...IDLE_CALL,
+          callId: state.ringing_call.id,
+          status: 'incoming',
+          remoteNumber: isScam ? '+919999888777' : KAAMLINE_NUMBER,
+          step: 'incoming',
+          promptText: isScam ? 'Unknown +919999888777 calling…' : 'Kaam Line is calling you back',
+        };
+      }
+      set(next);
+    } catch {
+      set({ backendOnline: false });
+    }
+  },
+
+  loadMessages: async () => {
+    const { simPhone } = get();
+    set({ messagesLoading: true });
+    try {
+      const msgs = await fetchMessages(simPhone);
+      set((s) => ({
+        messages: msgs,
+        unreadCount: 0,
+        messagesLoading: false,
+        backendOnline: true,
+        inboxIndex: msgs.length === 0 ? 0 : Math.min(s.inboxIndex, msgs.length - 1),
+      }));
+    } catch {
+      set({ messagesLoading: false, backendOnline: false });
+    }
+  },
+
+  sendSmsReply: async (body: string) => {
+    const trimmed = body.trim();
+    if (!trimmed) return;
+    const { simPhone } = get();
+    try {
+      const res = await sendInboundSms(simPhone, trimmed);
+      set((s) => {
+        const nextMsgs = [...s.messages, res.message];
+        const nextTranscript = [
+          ...s.transcript,
+          { id: `${Date.now()}-in`, who: 'worker' as const, text: `SMS sent: "${trimmed}"`, time: nowTime() },
+        ];
+        if (res.reply) {
+          nextMsgs.push(res.reply);
+          nextTranscript.push({
+            id: `${Date.now()}-out`,
+            who: 'agent' as const,
+            text: `Auto-reply: "${res.reply.body}"`,
+            time: nowTime(),
+          });
+        }
+        return {
+          messages: nextMsgs,
+          inboxIndex: nextMsgs.length - 1,
+          transcript: nextTranscript,
+          backendOnline: true,
+        };
+      });
+    } catch {
+      set({ backendOnline: false });
+    }
+  },
+
+  submitDtmfBuffer: async () => {
+    const { call } = get();
+    if (call.callId === null || !call.dtmfBuffer) return;
+    const digits = call.dtmfBuffer;
+    set((s) => ({
+      transcript: [
+        ...s.transcript,
+        { id: `${Date.now()}-dtmf`, who: 'worker', text: `Pressed ${digits}`, time: nowTime() },
+      ],
+    }));
+    try {
+      const step = await sendCallInput(call.callId, { digit: digits });
+      applyStep(step, set, get);
+    } catch {
+      set({ backendOnline: false });
+    }
+  },
+
+  triggerFollowupsDemo: async () => {
+    try {
+      const res = await runFollowupsDemo();
+      get().addTranscript('system', `Follow-ups triggered: ${res.triggered}`);
+      await get().pollState();
+    } catch {
+      set({ backendOnline: false });
+    }
+  },
+
+  triggerScam: async (type: 'sms' | 'call') => {
+    const { simPhone } = get();
+    try {
+      const res = await triggerScamDemo(simPhone, type);
+      get().addTranscript(
+        'system',
+        `Scam ${type.toUpperCase()} sent from ${res.suspect_number} (spot the missing safety word!)`
+      );
+      await get().pollState();
+      if (type === 'sms' && (get().keypadScreen === 'inbox' || get().smartApp === 'messages')) {
+        await get().loadMessages();
+      }
+    } catch {
+      set({ backendOnline: false });
+    }
+  },
+
+  submitSpeechText: async (text: string) => {
+    const { call } = get();
+    if (call.callId === null) return;
+    try {
+      const step = await sendCallInput(call.callId, { text });
+      applyStep(step, set, get);
+    } catch {
+      set({ backendOnline: false });
+    }
+  },
+
+  submitSpeechAudio: async (audio: Blob) => {
+    const { call } = get();
+    if (call.callId === null) return;
+    try {
+      const step = await sendCallInput(call.callId, { audio });
+      applyStep(step, set, get);
+    } catch {
+      set({ backendOnline: false });
+    }
+  },
+}));
+
+export function useCall() {
+  return usePhoneStore(
+    useShallow((s) => ({
+      call: s.call,
+      dialed: s.dialed,
+      pressDigit: s.pressDigit,
+      backspaceDialed: s.backspaceDialed,
+      clearDialed: s.clearDialed,
+      pressCall: s.pressCall,
+      pressEnd: s.pressEnd,
+      submitSpeechText: s.submitSpeechText,
+      submitSpeechAudio: s.submitSpeechAudio,
+      submitDtmfBuffer: s.submitDtmfBuffer,
+    }))
+  );
+}
+
+export function useMessages() {
+  return usePhoneStore(
+    useShallow((s) => ({
+      messages: s.messages,
+      messagesLoading: s.messagesLoading,
+      unreadCount: s.unreadCount,
+      simPhone: s.simPhone,
+      loadMessages: s.loadMessages,
+      sendSmsReply: s.sendSmsReply,
+    }))
+  );
+}
