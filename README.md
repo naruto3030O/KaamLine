@@ -4,6 +4,7 @@ Free job line for rural youth on any phone. See `docs/CONTRACT.md` (shared contr
 
 - **Merging the phone simulator (B):** `docs/MERGE_GUIDE_FOR_B.md`
 - **Testing after the merge:** `docs/TEST_PLAN.md`
+- **Manual test checklist (tick boxes, flow by flow):** `docs/MANUAL_TEST_CHECKLIST.md`
 - **Deploying for the demo:** `docs/DEPLOY.md`
 - **Known edge cases and decisions:** `docs/edgecases.md`
 
