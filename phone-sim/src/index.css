@@ -1,0 +1,92 @@
+@import "tailwindcss";
+
+:root {
+  font-family: 'Noto Sans', 'Noto Sans Devanagari', 'Noto Sans Bengali',
+    'Noto Sans Tamil', 'Noto Sans Telugu', 'Noto Sans Kannada',
+    'Noto Sans Malayalam', 'Noto Sans Gujarati', 'Noto Sans Gurmukhi',
+    'Noto Sans Oriya', system-ui, -apple-system, sans-serif;
+  color-scheme: dark;
+}
+
+/* Accessible focus rings (Modern Web Guidance) */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid #38bdf8;
+  outline-offset: 2px;
+}
+
+/* 3D physical keypad keys: gradient face, bottom edge shadow, 2px press travel */
+.key-3d {
+  background: linear-gradient(180deg, #2b3a55 0%, #1a2438 100%);
+  border: 1px solid #3c4f70;
+  box-shadow:
+    0 3px 0 #090e18,
+    0 4px 6px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  transition: transform 60ms ease-out, box-shadow 60ms ease-out, filter 120ms ease-out;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.key-3d:hover {
+  filter: brightness(1.08);
+}
+
+.key-3d:active,
+.key-3d.is-pressed {
+  transform: translateY(2px);
+  box-shadow:
+    0 1px 0 #090e18,
+    0 1px 2px rgba(0, 0, 0, 0.35),
+    inset 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+.key-3d-green {
+  background: linear-gradient(180deg, #22c55e 0%, #15803d 100%);
+  border: 1px solid #4ade80;
+  box-shadow:
+    0 3px 0 #052e16,
+    0 4px 6px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+.key-3d-green:active,
+.key-3d-green.is-pressed {
+  transform: translateY(2px);
+  box-shadow:
+    0 1px 0 #052e16,
+    0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+.key-3d-red {
+  background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
+  border: 1px solid #f87171;
+  box-shadow:
+    0 3px 0 #450a0a,
+    0 4px 6px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+.key-3d-red:active,
+.key-3d-red.is-pressed {
+  transform: translateY(2px);
+  box-shadow:
+    0 1px 0 #450a0a,
+    0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+.key-3d-nav {
+  background: radial-gradient(circle at 35% 30%, #3b4d6e 0%, #1c273d 75%);
+  border: 1px solid #4b6188;
+  box-shadow:
+    0 3px 0 #090e18,
+    0 5px 8px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.key-3d-nav:active,
+.key-3d-nav.is-pressed {
+  transform: translateY(2px);
+  box-shadow:
+    0 1px 0 #090e18,
+    0 2px 3px rgba(0, 0, 0, 0.4);
+}
