@@ -43,6 +43,7 @@ What is already in the repo and tested:
    - `JWT_SECRET`: a long random string. In PowerShell: `-join ((48..57)+(97..122) | Get-Random -Count 48 | % {[char]$_})`
    - `SARVAM_API_KEY`: the team key (**only here**, never in Vercel)
    - `CORS_ORIGINS`: leave as `http://localhost:5173` for now; you fill in the real website addresses in step 4
+   - `SIMULATOR_KEY`: any new random string; the phone simulator must send the same value (`VITE_SIM_KEY`, step 3)
 3. Create. The first build takes about 5 minutes.
 4. Open `https://<your-api>.onrender.com/health`. **Expect:** `{"ok":true}`. Then `/docs` shows the API.
 
