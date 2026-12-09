@@ -15,6 +15,7 @@ def test_schema_and_seed_loaded(test_db):
 
 def test_matching_query(test_db):
     c = test_db
+    c.execute("TRUNCATE employers, workers RESTART IDENTITY CASCADE")
     emp = c.execute("INSERT INTO employers (business_name,contact_name,email,phone,password_hash,verification) "
                     "VALUES ('T','T','t@t.example','+919999900001','x','verified') RETURNING id").fetchone()[0]
     job = c.execute("INSERT INTO jobs (employer_id,job_code,title,category,description,daily_wage,pay_cycle,hours_per_day,"

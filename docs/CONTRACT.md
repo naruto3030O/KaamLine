@@ -44,7 +44,7 @@ Work on branches `feat/employer` (A) and `feat/phone` (B). Merge to `main` at ev
 ## 2.3 Environment (`.env.example`)
 
 ```
-DATABASE_URL=postgresql+psycopg://kaam:kaam@localhost:5432/kaamline
+DATABASE_URL=postgresql+psycopg://kaam:kaam@127.0.0.1:5432/kaamline
 JWT_SECRET=change-me
 SARVAM_API_KEY=
 SARVAM_STT_MODEL=saaras:v3
@@ -56,6 +56,7 @@ SMS_SENDER_ID=VM-KAAMLN-S   # simulated; a real sender ID needs DLT registration
 SIMULATOR_KEY=dev-sim-key
 DEMO_MODE=true              # enables demo-only endpoints
 VITE_API_URL=http://localhost:8000
+CORS_ORIGINS=http://localhost:5173,http://localhost:5174   # added by A: comma-separated frontend origins
 ```
 
 Never commit `.env`. The Sarvam key is never put in a frontend.
@@ -298,6 +299,31 @@ followup.on_job_ended(db, application_id) -> None           # sends feedback SMS
 
 `apply` raises `JOB_CLOSED`, `NOT_ALERTED` or `ALREADY_APPLIED`.
 
+**Added by A after Phase 0 (A1 to A7). Nothing above was renamed.**
+
+```python
+# written by A, also callable by B
+complaints.file_complaint(db, application_id, kind, note=None) -> Complaint | None   # e.g. kind="asked_money"; None if already open
+matching.alert_job(db, job_id) -> int        # used by A when a job is published; alerts up to 50 matching workers
+listing_check.scan_text(text, language=None, *, use_llm=True) -> dict   # scam check for any text, e.g. a call transcript
+```
+
+`scan_text` returns `{"level": "safe" | "caution" | "danger", "score": 0-100, "flags": [...], "reasons": [...], "llm_used": bool}`.
+- Use it after each Sarvam speech-to-text result: the scam-call demo, a job posted by phone, a problem reported by voice.
+- `danger` means asking for money, an OTP or bank details, discrimination or under-18 work; `caution` means outside contact details (a phone number, WhatsApp, a link) or vague promises.
+- **Warn the worker, never block the call**, for example by speaking "Kaam Line never asks for money. Press 0 to report this." on `danger`.
+- It is pure: no database writes and no logging. B logs it, for example `log_event(db, "fraud_shield", "transcript_scanned", {"level": ..., "flags": ...})`.
+- With `SARVAM_API_KEY` set it adds Sarvam's red flags (any Indian language), which takes about 2 to 4 s. Pass `use_llm=False` for an instant rules-only check (English and Hindi only).
+
+- **Errors are raised as `ApiError`** (an `HTTPException` from `app/core/auth.py`). Read the code from `err.detail["error"]["code"]`.
+- `apply` can also raise `WORKER_NOT_ACTIVE` (the worker is paused, registering or deleted).
+- `record_outcome` and `file_complaint` raise `NOT_HIRED` unless the application is `hired`, `completed` or `left_early`, and `VALIDATION` for an unknown kind or outcome.
+- `confirm_screening` raises `INVALID_STATUS` if there is no open screening invitation.
+- `decline` is used for both `2` replies: "not interested" on a `job_alert`, and "I cannot" on a `screening_invite` (an application in `applied` or `screening` becomes `withdrawn`). Safe to call twice.
+- **Commits:** `alert_worker`, `alert_job`, `apply`, `decline`, `confirm_screening`, `record_outcome` and `file_complaint` commit their own work. Do not wrap them in your own transaction.
+- `record_outcome` creates the `follow_ups` row if it does not exist yet, so `on_hired` must **update** an existing `(application_id, kind)` row rather than insert a second one.
+- A calls `send_sms` with these exact params: `job_alert` {job_code, title, wage, hours, days, village, km}, `applied` {job_code, business}, `screening_invite` {business, date_time, place}, `hired_receipt` {business, wage, hours, pay_cycle, start_date}, `rejected` {job_code}. `wage` is an int, `hours` and `km` are numbers, `date_time` is already formatted in IST (for example "11 Dec, 10:30 AM"). If `send_sms` raises, A logs it and the status change still stands.
+
 ## 2.9 SMS templates and reply rules
 
 Replies are **digits only**, so they work on any keypad.
@@ -335,7 +361,13 @@ Replies are **digits only**, so they work on any keypad.
 | `POST /applications/{id}/reject`, `/end` | reject, or mark work finished |
 | `GET /complaints`, `POST /complaints/{id}/reply` | respond to complaints |
 
+Added by A: `POST /jobs/sms-preview` (the `job_alert` text for unsaved job fields). Job responses also carry `alerts_sent` and `funnel: {alerts, applied, screening, hired}`. `POST /jobs/{id}/close` rejects applicants still in `applied` or `screening` (each gets the `rejected` SMS) and returns `applicants_notified`. `GET /complaints` accepts `?status=` and never includes the worker's identity.
+
 **Admin (A)**, prefix `/api/admin`: `GET /review-queue`, `POST /jobs/{id}/approve|reject`, `POST /employers/{id}/verify|suspend`, `POST /workers/{id}/iti-verify`, `GET /fraud-reports`, `GET /metrics`, `GET /agent-events?after=`
+
+Added by A: `GET /complaints?status=`, `POST /complaints/{id}/resolve|dismiss`, `GET /employers?verification=`, `GET /workers?q=` (name or last phone digits). `POST /employers/{id}/verify` on a suspended employer restores them and reopens the jobs their suspension closed; it returns `jobs_reopened`. `GET /agent-events` without `after` returns the latest 50; each event has a plain `summary` sentence (first names only, never phone numbers).
+
+**Error codes used by A's endpoints** (all in the shape from 2.4): `VALIDATION`, `UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`, `METHOD_NOT_ALLOWED`, `RATE_LIMITED`, `EMAIL_TAKEN`, `PHONE_TAKEN`, `INVALID_CREDENTIALS`, `EMPLOYER_SUSPENDED`, `JOB_NOT_FOUND`, `JOB_NOT_EDITABLE`, `JOB_NOT_DRAFT`, `JOB_NOT_OPEN`, `JOB_NOT_IN_REVIEW`, `JOB_CLOSED`, `APPLICATION_NOT_FOUND`, `INVALID_STATUS`, `WAGE_BELOW_POSTED`, `OPENINGS_FILLED`, `NOT_ALERTED`, `ALREADY_APPLIED`, `WORKER_NOT_ACTIVE`, `NOT_HIRED`, `COMPLAINT_NOT_FOUND`, `COMPLAINT_NOT_OPEN`, `EMPLOYER_NOT_FOUND`, `WORKER_NOT_FOUND`, `CODE_EXHAUSTED`.
 
 **Phone (B)**, prefix `/api/phone` (stands in for telephony and SMS provider webhooks)
 
@@ -359,6 +391,8 @@ Replies are **digits only**, so they work on any keypad.
 job:          draft → published | in_review | rejected ;  in_review → published | rejected ;  published → closed
 application:  applied → screening → hired → completed | left_early ;  applied|screening → rejected | withdrawn
 ```
+
+Added by A: when an employer is suspended, `published` jobs become `closed` and `in_review` jobs become `rejected`. When an admin restores that employer, the jobs the suspension closed go `closed → published` again (only those, and only if not past their end date). This is the one exception to "published → closed" being final.
 
 An employer sees the worker's name, village, distance and skills once the worker applies. The **phone number is shown only from `screening` onwards**.
 

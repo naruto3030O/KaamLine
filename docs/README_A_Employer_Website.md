@@ -28,10 +28,8 @@ A free job line for rural youth that works on any phone. Workers register by voi
 | Backend | Python 3.11+, FastAPI, SQLAlchemy 2, psycopg 3, Pydantic 2 |
 | Database | PostgreSQL 16 + PostGIS |
 | Auth | JWT, passwords hashed with bcrypt |
-| Agents | Plain Python services, with Lyzr behind an adapter for the listing check |
+| Agents | Plain Python services; the Sarvam LLM gives the listing check a second opinion |
 | Tests | pytest, Playwright for one happy path |
-
-**About Lyzr:** our deck says "AI agents on Lyzr". Wire at least the listing check through Lyzr so that claim is true. Lyzr has a free tier, but its pages state different credit amounts, so check your dashboard. Keep the local rule-based version as the fallback.
 
 ## 1.4 Run it
 
@@ -96,7 +94,7 @@ Cap at 100. Under 30: publish. 30 to 59: admin review. 60 and above: reject. The
 | A5 | Build applications, screening, hire, end, with consent and phone hiding. | full status flow works |
 | A6 | Build complaints, trust score and auto-suspend. | 2 complaints suspend |
 | A7 | Build admin metrics and live agent feed. | numbers come from the database |
-| A8 | Add the Lyzr adapter, Hindi toggle, Playwright happy path, polish. | demo runs twice without a fix |
+| A8 | Add the Hindi toggle, Playwright happy path, polish. | demo runs twice without a fix |
 
 Until B is ready, `send_sms` is a stub; read the `messages` table or the API docs page to check your side.
 

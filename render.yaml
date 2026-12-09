@@ -1,0 +1,26 @@
+# Render blueprint for the Kaam Line API (free web service). Secrets are entered in the Render dashboard.
+services:
+  - type: web
+    name: kaamline-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL        # Supabase connection string, postgresql+psycopg://...  (see docs/DEPLOY.md)
+        sync: false
+      - key: JWT_SECRET          # a long random string, never "change-me"
+        sync: false
+      - key: SARVAM_API_KEY
+        sync: false
+      - key: SIMULATOR_KEY       # the phone simulator sends this (VITE_SIM_KEY on Vercel)
+        sync: false
+      - key: CORS_ORIGINS        # the deployed employer website and phone simulator URLs, comma-separated
+        sync: false
+      - key: SARVAM_LLM_MODEL
+        value: sarvam-105b
+      - key: SPEECH_MODE
+        value: sarvam
+      - key: DEMO_MODE
+        value: "true"
