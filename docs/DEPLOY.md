@@ -54,7 +54,7 @@ What is already in the repo and tested:
 3. **Environment Variables:** `VITE_API_URL` = `https://<your-api>.onrender.com` (no slash at the end).
 4. Deploy. You get an address like `https://kaamline-employer.vercel.app`.
 
-**Phone simulator (B):** the same steps with Root Directory `phone-sim` and the same `VITE_API_URL`. If B's app reads the API address from a different variable, use that name. Add a `phone-sim/vercel.json` like the employer one if the simulator has routes.
+**Phone simulator (B):** the same steps with Root Directory `phone-sim`, the same `VITE_API_URL`, and `VITE_SIM_KEY` = the same value as `SIMULATOR_KEY` on Render (the simulator sends it with every request; both default to `dev-sim-key`, so set a new value for the hosted demo).
 
 A change to `VITE_API_URL` only takes effect after a **redeploy** (the address is built into the site).
 

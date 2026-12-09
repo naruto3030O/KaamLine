@@ -1,5 +1,7 @@
 # For B: merging the phone simulator with the employer side
 
+> **Status (10 Dec):** B merged `feat/phone` into `main` first (pull request #1), so the order was reversed: A merged `main` into `feat/employer`, fixed one circular import on A's side, ran both test suites together (257 passed) and opened the pull request `feat/employer` → `main`. The checklist at the end still applies when we test together.
+
 Hi! A's side (employer website, matching, listing check, admin) is finished and tested on the branch `feat/employer`. This guide gets your `feat/phone` work merged with it in about an hour. Follow it in order.
 
 **The short version**

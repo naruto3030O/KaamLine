@@ -10,7 +10,9 @@ from app.core.auth import ApiError
 from app.core.events import log_event
 from app.models import Application, ConsentLog, Employer, Job, JobAlert, Worker
 from app.services import followup, sms
-from app.services.matching import openings_left
+# Module import, not 'from matching import openings_left': B's sms.py imports this module, and matching.py
+# imports sms.py, so the name may not exist yet while the modules load (circular import).
+from app.services import matching
 
 log = logging.getLogger(__name__)
 
@@ -39,7 +41,7 @@ def apply(db: Session, worker_id: int, job_id: int, channel: str) -> Application
     job = db.get(Job, job_id, populate_existing=True)
     if worker is None or worker.status != "active":
         raise _err("WORKER_NOT_ACTIVE", "This worker cannot apply.", 403)
-    if job is None or job.status != "published" or openings_left(db, job) <= 0:
+    if job is None or job.status != "published" or matching.openings_left(db, job) <= 0:
         raise _err("JOB_CLOSED", "This job is closed.")
     alert = db.scalar(select(JobAlert).where(JobAlert.job_id == job_id, JobAlert.worker_id == worker_id))
     if alert is None:
@@ -114,7 +116,7 @@ def hire(db: Session, app: Application, job: Job, employer: Employer, agreed_dai
         raise _err("INVALID_STATUS", "A worker can be hired only after the screening invitation.")
     if agreed_daily_wage < job.daily_wage:
         raise _err("WAGE_BELOW_POSTED", f"The agreed wage cannot be below the posted wage of ₹{job.daily_wage}.", 422)
-    if openings_left(db, job) <= 0:
+    if matching.openings_left(db, job) <= 0:
         raise _err("OPENINGS_FILLED", "All openings for this job are filled.")
     app.status, app.agreed_daily_wage, app.hired_at = "hired", agreed_daily_wage, datetime.now(timezone.utc)
     log_event(db, "consent", "hired", {"application_id": app.id, "agreed_daily_wage": agreed_daily_wage},

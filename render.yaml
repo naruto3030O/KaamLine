@@ -14,6 +14,8 @@ services:
         sync: false
       - key: SARVAM_API_KEY
         sync: false
+      - key: SIMULATOR_KEY       # the phone simulator sends this (VITE_SIM_KEY on Vercel)
+        sync: false
       - key: CORS_ORIGINS        # the deployed employer website and phone simulator URLs, comma-separated
         sync: false
       - key: SARVAM_LLM_MODEL
