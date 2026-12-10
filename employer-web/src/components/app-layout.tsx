@@ -60,7 +60,7 @@ export default function AppLayout() {
         </nav>
         <div className="flex items-center gap-1 sm:gap-2">
           <LanguageToggle compact />
-          <Button variant="outline" className="hidden lg:inline-flex" onClick={signOut}><LogOut size={16} aria-hidden /> {t('logOut')}</Button>
+          <Button variant="outline" className="hidden lg:inline-flex" onClick={() => signOut()}><LogOut size={16} aria-hidden /> {t('logOut')}</Button>
           <button type="button" className="grid size-11 cursor-pointer place-items-center rounded-full text-accent hover:bg-accent/5 lg:hidden"
             aria-label={open ? t('closeMenu') : t('openMenu')} aria-expanded={open} aria-controls="mobile-nav" onClick={() => setOpen(!open)}>
             {open ? <X size={24} aria-hidden /> : <Menu size={24} aria-hidden />}
@@ -73,7 +73,7 @@ export default function AppLayout() {
           <ul className="divide-y divide-accent/10">
             {nav.map((n) => <li key={n.to}><NavLink to={n.to} end={n.end} className={linkClass}>{t(n.key)}</NavLink></li>)}
             {isAdmin && <li><NavLink to="/admin/metrics" className={() => linkClass({ isActive: inAdmin })}>{t('navAdmin')}</NavLink></li>}
-            <li className="pt-3"><Button variant="outline" className="w-full" onClick={signOut}><LogOut size={16} aria-hidden /> {t('logOut')}</Button></li>
+            <li className="pt-3"><Button variant="outline" className="w-full" onClick={() => signOut()}><LogOut size={16} aria-hidden /> {t('logOut')}</Button></li>
           </ul>
         </nav>
       )}

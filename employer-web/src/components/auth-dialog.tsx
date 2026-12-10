@@ -20,6 +20,8 @@ export function AuthDialog({ open, onClose, title, subtitle, wide = false, child
       <Dialog.Portal>
         <Dialog.Overlay className="fade-in fixed inset-0 z-40 bg-[#3d2a2a]/45 backdrop-blur-[6px]" />
         <Dialog.Content
+          // The Dev Mode panel sits outside the popup; using it must not close the popup.
+          onInteractOutside={(e) => { if ((e.target as Element | null)?.closest?.('[data-dev-mode]')) e.preventDefault() }}
           onOpenAutoFocus={(e) => {
             // Start in the first box on a computer. On a phone, don't pop the keyboard over the form straight away.
             e.preventDefault()

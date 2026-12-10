@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { api, type Employer } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
+import { useDemoFill } from '@/lib/demo'
 import { useErrorText, useI18n } from '@/lib/i18n'
 import { authInput, authLabel } from '@/pages/Login'
 
@@ -36,7 +37,11 @@ export function RegisterForm() {
     udyam_or_gst: z.string().optional(),
   }), [lang]) // eslint-disable-line react-hooks/exhaustive-deps
   type Form = z.infer<typeof schema>
-  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<Form>({ resolver: zodResolver(schema) })
+  const { register, handleSubmit, setValue, clearErrors, formState: { errors, isSubmitting } } = useForm<Form>({ resolver: zodResolver(schema) })
+  useDemoFill('register', (v) => {
+    for (const k of ['business_name', 'contact_name', 'phone', 'email', 'password'] as const) setValue(k, String(v[k]))
+    clearErrors(); setServerError('')
+  })
 
   const onSubmit = handleSubmit(async (values) => {
     setServerError('')

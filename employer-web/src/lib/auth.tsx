@@ -6,7 +6,7 @@ type AuthState = {
   employer: Employer | null
   loading: boolean
   signIn: (token: string, employer: Employer) => void
-  signOut: () => void
+  signOut: (to?: string) => void
 }
 
 const AuthContext = createContext<AuthState | null>(null)
@@ -36,10 +36,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       tokenStore.set(token)
       qc.setQueryData(['me'], employer)
     },
-    signOut: () => {
+    signOut: (to = '/login') => {
       tokenStore.clear()
       qc.clear()
-      window.location.assign('/login')
+      window.location.assign(to)
     },
   }
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

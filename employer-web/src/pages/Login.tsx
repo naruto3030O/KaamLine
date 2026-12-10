@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { api, type Employer } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
+import { useDemoFill } from '@/lib/demo'
 import { useErrorText, useI18n } from '@/lib/i18n'
 
 /** Shared look for the popup forms: red labels and red-outlined boxes, as in the Figma login. */
@@ -27,7 +28,10 @@ export function LoginForm() {
     password: z.string().min(1, t('errPwEmpty')),
   }), [lang]) // eslint-disable-line react-hooks/exhaustive-deps
   type Form = z.infer<typeof schema>
-  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<Form>({ resolver: zodResolver(schema) })
+  const { register, handleSubmit, setValue, clearErrors, formState: { errors, isSubmitting } } = useForm<Form>({ resolver: zodResolver(schema) })
+  useDemoFill('login', (v) => {
+    setValue('email', String(v.email)); setValue('password', String(v.password)); clearErrors(); setServerError('')
+  })
 
   const onSubmit = handleSubmit(async (values) => {
     setServerError('')

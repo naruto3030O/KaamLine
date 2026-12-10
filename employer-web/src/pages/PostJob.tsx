@@ -13,8 +13,9 @@ import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { api } from '@/lib/api'
+import { useDemoFill } from '@/lib/demo'
 import { useErrorText, useI18n, type MsgKey } from '@/lib/i18n'
-import { BENEFITS, CATEGORIES, PAY_CYCLES, type Job, type PinResult } from '@/lib/jobs'
+import { BENEFITS, CATEGORIES, PAY_CYCLES, searchPins, type Job, type PinResult } from '@/lib/jobs'
 
 const today = () => new Date().toISOString().slice(0, 10)
 type T = (k: MsgKey) => string
@@ -50,10 +51,17 @@ export default function PostJob() {
   const [pin, setPin] = useState<PinResult | null>(null)
   const [serverError, setServerError] = useState('')
   const schema = useMemo(() => makeSchema(t), [lang]) // eslint-disable-line react-hooks/exhaustive-deps
-  const { register, handleSubmit, trigger, setValue, getValues, watch, formState: { errors, isSubmitting } } = useForm<Form>({
+  const { register, handleSubmit, trigger, setValue, getValues, watch, clearErrors, formState: { errors, isSubmitting } } = useForm<Form>({
     resolver: zodResolver(schema), defaultValues: { benefits: [], pay_cycle: 'weekly', days_per_week: 6, hours_per_day: 8, category: '', pincode: '' },
   })
   register('pincode')
+  // Dev Mode: fill every step at once and pick the PIN, then start again at step 1.
+  useDemoFill('job', async (v) => {
+    for (const [k, val] of Object.entries(v)) if (k !== 'pincode') setValue(k as keyof Form, val as never)
+    clearErrors(); setServerError(''); setStep(0)
+    const found = (await searchPins(String(v.pincode))).find((p) => p.pincode === v.pincode)
+    if (found) { setPin(found); setValue('pincode', found.pincode) }
+  })
 
   const payload = () => {
     const v = getValues()
@@ -170,9 +178,11 @@ export default function PostJob() {
 
         <div className="flex justify-between gap-3 border-t border-accent/20 pt-6">
           {step > 0 ? <Button type="button" variant="outline" onClick={() => setStep(step - 1)}>{t('back')}</Button> : <span />}
+          {/* Separate keys: React must not turn the clicked Next button into the submit button
+              in the same click, or a job with its PIN already chosen is saved straight away. */}
           {step < 2
-            ? <Button type="button" className="min-h-12 px-8" onClick={next}>{t('next')}</Button>
-            : <Button type="submit" className="min-h-12 px-8" disabled={isSubmitting}>{isSubmitting ? t('saving') : t('saveDraft')}</Button>}
+            ? <Button key="next" type="button" className="min-h-12 px-8" onClick={next}>{t('next')}</Button>
+            : <Button key="save" type="submit" className="min-h-12 px-8" disabled={isSubmitting}>{isSubmitting ? t('saving') : t('saveDraft')}</Button>}
         </div>
       </form>
     </div>

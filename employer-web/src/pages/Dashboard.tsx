@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Plus } from 'lucide-react'
+import { BadgeCheck, Clock, Plus, ShieldAlert } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -66,7 +66,12 @@ export default function Dashboard() {
         </Card>
         <Card>
           <h2 className="text-lg font-semibold text-accent">{t('verificationTitle')}</h2>
-          <p className={`pill mt-3 ${TONE[employer.verification]}`}>{verification[0]}</p>
+          <div className="mt-3 flex items-center gap-3" data-testid="verification">
+            {employer.verification === 'verified' && <BadgeCheck size={40} strokeWidth={1.75} className="shrink-0 fill-accent text-white" aria-hidden />}
+            {employer.verification === 'pending' && <Clock size={36} strokeWidth={1.75} className="shrink-0 text-warn" aria-hidden />}
+            {employer.verification === 'suspended' && <ShieldAlert size={36} strokeWidth={1.75} className="shrink-0 text-danger" aria-hidden />}
+            <p className={`pill ${TONE[employer.verification]}`}>{verification[0]}</p>
+          </div>
           <p className="mt-3 text-sm text-muted">{verification[1]}</p>
         </Card>
       </div>

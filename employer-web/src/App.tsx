@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import AppLayout from '@/components/app-layout'
+import { DevMode } from '@/components/dev-mode'
 import AdminEmployers from '@/pages/AdminEmployers'
 import AdminFeed from '@/pages/AdminFeed'
 import AdminFraud from '@/pages/AdminFraud'
@@ -17,6 +18,7 @@ import Landing from '@/pages/Landing'
 
 export default function App() {
   return (
+    <>
     <Routes>
       <Route path="/" element={<Landing />} />
       {/* Login and register are popups over the landing page */}
@@ -40,5 +42,7 @@ export default function App() {
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    <DevMode />
+    </>
   )
 }

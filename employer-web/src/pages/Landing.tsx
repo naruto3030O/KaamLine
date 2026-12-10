@@ -101,13 +101,13 @@ export default function Landing() {
               </div>
 
               {/* The three photo prints, placed as in the Figma composite. Frames and tilt are part of the images. */}
-              <div className="relative mx-auto mt-12 aspect-[546/647] w-full max-w-[24rem] sm:max-w-[28rem] lg:absolute lg:left-[calc(var(--u)*54.7)] lg:top-[calc(var(--u)*10.4)] lg:mt-0 lg:w-[calc(var(--u)*39)] lg:max-w-none" aria-hidden>
+              <div className="relative mx-auto mt-12 aspect-[811/996] w-full max-w-[24rem] sm:max-w-[28rem] lg:absolute lg:left-[calc(var(--u)*56.1)] lg:top-[calc(var(--u)*9.6)] lg:mt-0 lg:w-[calc(var(--u)*37.6)] lg:max-w-none" aria-hidden>
                 <img src={farmerPhoto} alt="" width={424} height={551} style={{ '--tilt': '4deg', animationDelay: '80ms' } as CSSProperties}
-                  className="print absolute left-[42.1%] top-[3.7%] z-10 w-[49.6%] drop-shadow-[0_18px_24px_rgba(120,40,30,.16)]" />
+                  className="print absolute left-[41.1%] top-[4.9%] z-10 w-[59.6%] drop-shadow-[0_18px_24px_rgba(120,40,30,.16)]" />
                 <img src={electricianPhoto} alt="" width={449} height={458} style={{ '--tilt': '-3deg', animationDelay: '380ms' } as CSSProperties}
-                  className="print absolute left-[39.6%] top-[48.7%] z-20 w-[55.9%] drop-shadow-[0_18px_24px_rgba(120,40,30,.2)]" />
+                  className="print absolute left-[38.8%] top-[48.8%] z-20 w-[62.5%] drop-shadow-[0_18px_24px_rgba(120,40,30,.2)]" />
                 <img src={tailorPhoto} alt="" width={410} height={406} style={{ '--tilt': '-5deg', animationDelay: '230ms' } as CSSProperties}
-                  className="print absolute left-[2.4%] top-[34.8%] z-30 w-[51.1%] drop-shadow-[0_18px_24px_rgba(120,40,30,.22)]" />
+                  className="print absolute left-[0.9%] top-[35.8%] z-30 w-[57.6%] drop-shadow-[0_18px_24px_rgba(120,40,30,.22)]" />
               </div>
             </section>
           </main>
