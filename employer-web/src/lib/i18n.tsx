@@ -59,6 +59,7 @@ const en = {
   yourName: 'Your name', businessNameEg: 'For example, Sharma Builders',
   passwordHintShort: 'At least 8 characters', addUdyam: 'Add GST or Udyam number',
   showPassword: 'Show password', hidePassword: 'Hide password',
+  trustHelpShort: 'Finished jobs raise it. Complaints from workers lower it.',
   // dashboard
   hello: 'Hello, {name}', summary: 'Summary', noDataYet: 'No data yet',
   statOpenJobs: 'Open jobs', statOpenJobsNote: 'Published and alerting workers',
@@ -216,6 +217,7 @@ const hi: Record<MsgKey, string> = {
   yourName: 'आपका नाम', businessNameEg: 'जैसे, शर्मा बिल्डर्स',
   passwordHintShort: 'कम से कम 8 अक्षर', addUdyam: 'GST या उद्यम नंबर जोड़ें',
   showPassword: 'पासवर्ड दिखाएँ', hidePassword: 'पासवर्ड छिपाएँ',
+  trustHelpShort: 'पूरे हुए काम इसे बढ़ाते हैं। कामगारों की शिकायतें इसे घटाती हैं।',
   hello: 'नमस्ते, {name}', summary: 'सारांश', noDataYet: 'अभी डेटा नहीं',
   statOpenJobs: 'खुले काम', statOpenJobsNote: 'प्रकाशित, कामगारों को SMS जा रहे हैं',
   statNewApplicants: 'नए आवेदक', statNewApplicantsNote: 'जिन कामगारों ने आपके काम के लिए हाँ कहा',

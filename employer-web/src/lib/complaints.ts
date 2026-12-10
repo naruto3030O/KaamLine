@@ -14,9 +14,9 @@ export const KIND_LABEL: Record<ComplaintKind, string> = {
   paid_less: 'Paid less than promised', not_paid: 'Not paid', unsafe: 'Unsafe work', asked_money: 'Asked the worker for money', other: 'Other problem',
 }
 export const STATUS_TONE: Record<Complaint['status'], { label: string; tone: string }> = {
-  open: { label: 'Open', tone: 'bg-danger-soft text-danger' },
-  resolved: { label: 'Resolved', tone: 'bg-accent-soft text-accent' },
-  dismissed: { label: 'Dismissed', tone: 'bg-border text-muted' },
+  open: { label: 'Open', tone: 'text-danger' },
+  resolved: { label: 'Resolved', tone: 'text-accent' },
+  dismissed: { label: 'Dismissed', tone: 'text-muted' },
 }
 
 export const fetchComplaints = () => api<Complaint[]>('/complaints')

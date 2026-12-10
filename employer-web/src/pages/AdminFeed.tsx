@@ -49,7 +49,7 @@ export default function AdminFeed() {
       <div className="max-w-3xl">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold">Live agent activity</h1>
+            <h1 className="page-title">Live agent activity</h1>
             <p className="text-muted">What each agent does, as it happens. Newest first.</p>
           </div>
           <div className="flex items-center gap-3">
@@ -63,10 +63,10 @@ export default function AdminFeed() {
         {events.length === 0 && !error && <Card className="mt-4 text-center"><p className="text-muted">No agent activity yet. Post a job or let a worker register to see it here.</p></Card>}
         <ol className="mt-4 space-y-2" aria-live="polite" aria-relevant="additions">
           {events.map((e) => (
-            <li key={e.id} className={`flex gap-3 rounded-lg border bg-surface p-3 transition-colors ${fresh.has(e.id) ? 'border-accent bg-accent-soft' : 'border-border'}`}>
+            <li key={e.id} className={`flex gap-3 rounded-2xl border p-3 transition-colors ${fresh.has(e.id) ? 'border-accent bg-accent-soft' : 'border-border'}`}>
               <time className="w-24 shrink-0 text-xs tabular-nums text-muted" dateTime={e.created_at}>{time(e.created_at)}</time>
               <div className="min-w-0">
-                <span className="mr-2 inline-block rounded-full border border-border px-2 py-0.5 text-xs font-semibold">{AGENT_LABEL[e.agent] ?? e.agent}</span>
+                <span className="mr-2 pill text-muted">{AGENT_LABEL[e.agent] ?? e.agent}</span>
                 <span className="text-sm">{e.summary}</span>
               </div>
             </li>

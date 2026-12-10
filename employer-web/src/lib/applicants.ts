@@ -11,13 +11,13 @@ export type Applicant = {
 }
 
 export const APP_STATUS: Record<AppStatus, { label: string; tone: string }> = {
-  applied: { label: 'Applied', tone: 'bg-accent-soft text-accent' },
-  screening: { label: 'Invited for screening', tone: 'bg-warn-soft text-warn' },
-  hired: { label: 'Hired', tone: 'bg-accent text-white' },
-  rejected: { label: 'Rejected', tone: 'bg-danger-soft text-danger' },
-  withdrawn: { label: 'Worker withdrew', tone: 'bg-border text-muted' },
-  completed: { label: 'Work finished', tone: 'bg-border text-foreground' },
-  left_early: { label: 'Left early', tone: 'bg-border text-foreground' },
+  applied: { label: 'Applied', tone: 'text-accent' },
+  screening: { label: 'Invited for screening', tone: 'text-warn' },
+  hired: { label: 'Hired', tone: 'border-accent bg-accent text-white' },
+  rejected: { label: 'Rejected', tone: 'text-danger' },
+  withdrawn: { label: 'Worker withdrew', tone: 'text-muted' },
+  completed: { label: 'Work finished', tone: 'text-foreground' },
+  left_early: { label: 'Left early', tone: 'text-foreground' },
 }
 
 export const fetchApplicants = (jobId?: string, status?: string) => {

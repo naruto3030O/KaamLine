@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Field } from '@/components/field'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { EmptyState, ErrorState } from '@/components/states'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { api } from '@/lib/api'
@@ -36,27 +37,27 @@ function ApplicantCard({ a }: { a: Applicant }) {
     <Card data-testid="applicant">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h2 className="text-lg font-semibold">{a.name ?? t('worker')}{a.iti_verified && <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-accent-soft px-2 py-0.5 align-middle text-xs font-semibold text-accent"><ShieldCheck size={12} aria-hidden /> {t('itiVerified')}</span>}</h2>
+          <h2 className="text-lg font-semibold text-accent">{a.name ?? t('worker')}{a.iti_verified && <span className="pill ml-2 align-middle text-accent"><ShieldCheck size={12} aria-hidden /> {t('itiVerified')}</span>}</h2>
           <p className="mt-0.5 flex items-center gap-1 text-sm text-muted"><MapPin size={14} aria-hidden /> {a.village ?? t('noVillage')}{a.distance_km !== null && ` · ${t('kmAway', { km: a.distance_km })}`}</p>
         </div>
-        <span className={`rounded-full px-3 py-0.5 text-sm font-semibold ${s.tone}`}>{t(`app.${a.status}` as MsgKey)}</span>
+        <span className={`pill ${s.tone}`}>{t(`app.${a.status}` as MsgKey)}</span>
       </div>
       <p className="mt-2 text-sm text-muted">{t('forJob', { title: a.job_title, code: a.job_code })}</p>
-      {a.skills.length > 0 && <ul className="mt-2 flex flex-wrap gap-1.5" aria-label={t('skills')}>{a.skills.map((k) => <li key={k} className="rounded-full border border-border px-2.5 py-0.5 text-xs">{t(`cat.${k}` as MsgKey)}</li>)}</ul>}
-      {a.why_matched && <p className="mt-3 rounded-lg bg-background p-2.5 text-sm"><span className="font-semibold">{t('whyMatched')} </span><span lang="en">{a.why_matched}</span></p>}
+      {a.skills.length > 0 && <ul className="mt-2 flex flex-wrap gap-1.5" aria-label={t('skills')}>{a.skills.map((k) => <li key={k} className="pill text-muted">{t(`cat.${k}` as MsgKey)}</li>)}</ul>}
+      {a.why_matched && <p className="mt-3 border-l-2 border-coral pl-3 text-sm"><span className="font-semibold text-accent">{t('whyMatched')} </span><span lang="en">{a.why_matched}</span></p>}
 
       <p className="mt-3 flex items-center gap-2 text-sm" data-testid="phone-line">
         {a.phone ? <><Phone size={14} aria-hidden /> <a className="font-semibold text-accent underline" href={`tel:${a.phone}`}>{a.phone}</a></>
           : <><Lock size={14} aria-hidden /> <span className="text-muted">{t('phoneHidden')}</span></>}
       </p>
       {a.screening_at && <p className="mt-2 text-sm"><strong>{t('screeningLabel')}</strong> {t('screeningWhere', { when: formatIST(a.screening_at), place: a.screening_place ?? '' })}
-        {a.status === 'screening' && <span className={`ml-2 rounded-full px-2 py-0.5 text-xs font-semibold ${a.screening_confirmed ? 'bg-accent-soft text-accent' : 'bg-border text-muted'}`}>{a.screening_confirmed ? t('willCome') : t('waitingReply')}</span>}</p>}
+        {a.status === 'screening' && <span className={`pill ml-2 ${a.screening_confirmed ? 'text-accent' : 'text-muted'}`}>{a.screening_confirmed ? t('willCome') : t('waitingReply')}</span>}</p>}
       {a.agreed_daily_wage && <p className="mt-2 text-sm"><strong>{t('agreedWage')}</strong> {t('agreedWageBody', { wage: a.agreed_daily_wage })}</p>}
 
-      {error && <p role="alert" className="mt-3 rounded-lg bg-danger-soft p-2.5 text-sm text-danger">{errorText(error)}</p>}
+      {error && <p role="alert" className="mt-3 rounded-xl border border-danger/40 p-2.5 text-sm font-medium text-danger">{errorText(error)}</p>}
 
       {panel === 'invite' && (
-        <form noValidate className="mt-4 space-y-3 rounded-lg border border-border p-3" onSubmit={(e) => { e.preventDefault(); invite.mutate() }}>
+        <form noValidate className="mt-4 space-y-3 rounded-2xl border border-dashed border-accent/40 p-4" onSubmit={(e) => { e.preventDefault(); invite.mutate() }}>
           <Field id={`when-${a.id}`} label={t('whenIndia')}><Input id={`when-${a.id}`} type="datetime-local" min={minWhen} required value={when} onChange={(e) => setWhen(e.target.value)} /></Field>
           <Field id={`place-${a.id}`} label={t('place')} hint={t('placeHint')}><Input id={`place-${a.id}`} required minLength={3} maxLength={200} value={place} onChange={(e) => setPlace(e.target.value)} /></Field>
           <p className="text-sm text-muted">{t('inviteNote')}</p>
@@ -64,7 +65,7 @@ function ApplicantCard({ a }: { a: Applicant }) {
         </form>
       )}
       {panel === 'hire' && (
-        <form noValidate className="mt-4 space-y-3 rounded-lg border border-border p-3" onSubmit={(e) => { e.preventDefault(); hire.mutate() }}>
+        <form noValidate className="mt-4 space-y-3 rounded-2xl border border-dashed border-accent/40 p-4" onSubmit={(e) => { e.preventDefault(); hire.mutate() }}>
           <Field id={`wage-${a.id}`} label={t('agreedDailyWage')} hint={t('agreedWageHint', { wage: a.job_daily_wage })}>
             <Input id={`wage-${a.id}`} type="number" inputMode="numeric" min={a.job_daily_wage} required value={wage} onChange={(e) => setWage(e.target.value)} /></Field>
           <div className="flex gap-2"><Button type="submit" disabled={busy}>{hire.isPending ? t('hiring') : t('confirmHire')}</Button><Button type="button" variant="outline" onClick={() => setPanel(null)}>{t('cancel')}</Button></div>
@@ -97,18 +98,18 @@ export default function Applicants() {
   const { data, isPending, isError, refetch } = useQuery({ queryKey: ['applications', jobId, status], queryFn: () => fetchApplicants(jobId, status) })
   return (
     <div className="max-w-3xl">
-      <h1 className="text-2xl font-bold">{t('applicantsTitle')}</h1>
-      <p className="mb-4 text-muted">{t('applicantsSub')}</p>
-      <div className="mb-4 grid gap-3 sm:grid-cols-2">
+      <h1 className="page-title">{t('applicantsTitle')}</h1>
+      <p className="mb-8 mt-2 text-muted">{t('applicantsSub')}</p>
+      <div className="mb-8 grid gap-4 sm:grid-cols-2">
         <Field id="f_job" label={t('fJob')}><Select id="f_job" value={jobId} onChange={(e) => setJobId(e.target.value)}>
           <option value="">{t('allJobs')}</option>{jobs.data?.filter((j) => j.status !== 'draft').map((j) => <option key={j.id} value={j.id}>{j.title} ({t('jobCode', { code: j.job_code })})</option>)}</Select></Field>
         <Field id="f_status" label={t('fStatus')}><Select id="f_status" value={status} onChange={(e) => setStatus(e.target.value)}>
           <option value="">{t('all')}</option>{Object.keys(APP_STATUS).map((k) => <option key={k} value={k}>{t(`app.${k}` as MsgKey)}</option>)}</Select></Field>
       </div>
       {isPending && <p className="text-muted" role="status">{t('loadingApplicants')}</p>}
-      {isError && <Card className="border-danger/30 bg-danger-soft"><p role="alert" className="text-danger">{t('applicantsError')}</p><Button variant="outline" className="mt-3" onClick={() => refetch()}>{t('tryAgain')}</Button></Card>}
-      {data?.length === 0 && <Card className="text-center"><h2 className="font-semibold">{t('noApplicants')}</h2><p className="mt-1 text-muted">{jobId || status ? t('noApplicantsFiltered') : t('noApplicantsBody')}</p></Card>}
-      <div className="space-y-4">{data?.map((a) => <ApplicantCard key={a.id} a={a} />)}</div>
+      {isError && <ErrorState text={t('applicantsError')} onRetry={() => refetch()} />}
+      {data?.length === 0 && <EmptyState title={t('noApplicants')} body={jobId || status ? t('noApplicantsFiltered') : t('noApplicantsBody')} />}
+      <div className="space-y-5">{data?.map((a) => <ApplicantCard key={a.id} a={a} />)}</div>
     </div>
   )
 }

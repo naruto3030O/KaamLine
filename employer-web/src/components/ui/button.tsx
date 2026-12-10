@@ -5,13 +5,13 @@ import { cn } from '@/lib/utils'
 
 /** Pill buttons, as in the Figma file: filled brick red for the main action, red outline for the second. */
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 rounded-full text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-60 min-h-11 px-5 cursor-pointer',
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-60 min-h-11 px-5 cursor-pointer',
   {
     variants: {
       variant: {
         default: 'bg-accent text-white hover:bg-accent-hover',
-        outline: 'border border-accent bg-surface/70 text-accent hover:bg-accent-soft',
-        ghost: 'text-accent hover:bg-accent-soft',
+        outline: 'border border-accent bg-transparent text-accent hover:bg-accent/5',
+        ghost: 'text-accent hover:bg-accent/5',
       },
     },
     defaultVariants: { variant: 'default' },

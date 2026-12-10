@@ -12,8 +12,8 @@ import { useAuth } from '@/lib/auth'
 import { useErrorText, useI18n } from '@/lib/i18n'
 
 /** Shared look for the popup forms: red labels and red-outlined boxes, as in the Figma login. */
-export const authLabel = 'text-base font-normal text-accent'
-export const authInput = 'border-accent/70'
+export const authLabel = 'text-base'
+export const authInput = ''
 
 /** The login form. It lives in the popup over the landing page (route /login). */
 export function LoginForm() {
@@ -51,7 +51,7 @@ export function LoginForm() {
           <PasswordInput id="password" autoComplete="current-password" className={authInput}
             aria-invalid={!!errors.password} aria-describedby={errors.password ? 'password-err' : undefined} {...register('password')} />
         </Field>
-        {serverError && <p role="alert" className="rounded-xl bg-danger-soft p-3 text-sm font-medium text-danger">{serverError}</p>}
+        {serverError && <p role="alert" className="rounded-xl border border-danger/40 p-3 text-sm font-medium text-danger">{serverError}</p>}
         <Button type="submit" className="!mt-8 min-h-12 w-full text-base" disabled={isSubmitting}>
           {isSubmitting ? t('loggingIn') : t('logIn')}
         </Button>

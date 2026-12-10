@@ -92,7 +92,7 @@ export function RegisterForm() {
           </div>
         )}
 
-        {serverError && <p role="alert" className="rounded-xl bg-danger-soft p-3 text-sm font-medium text-danger sm:col-span-2">{serverError}</p>}
+        {serverError && <p role="alert" className="rounded-xl border border-danger/40 p-3 text-sm font-medium text-danger sm:col-span-2">{serverError}</p>}
         <Button type="submit" className="mt-3 min-h-12 w-full text-base sm:col-span-2" disabled={isSubmitting}>
           {isSubmitting ? t('creatingAccount') : t('createAccount')}
         </Button>

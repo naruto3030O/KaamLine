@@ -27,7 +27,7 @@ export function PinPicker({ selected, onSelect, invalid }: { selected: PinResult
           <li key={p.pincode}>
             <button
               type="button" onClick={() => onSelect(p)} aria-pressed={selected?.pincode === p.pincode}
-              className={`flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-lg border px-3 text-left text-sm ${selected?.pincode === p.pincode ? 'border-accent bg-accent-soft' : 'border-border bg-surface hover:bg-accent-soft'}`}
+              className={`flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-lg border px-3 text-left text-sm ${selected?.pincode === p.pincode ? 'border-2 border-accent text-accent' : 'border-accent/30 hover:border-accent'}`}
             >
               <MapPin size={16} aria-hidden /> <span className="font-semibold">{p.pincode}</span> {p.village}, {p.district}
             </button>

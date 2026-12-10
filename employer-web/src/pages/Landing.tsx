@@ -43,102 +43,109 @@ export default function Landing() {
   if (popup && employer) return <Navigate to="/dashboard" replace />
   const close = () => navigate('/', { replace: true })
 
+  // Sizes on computers are multiples of u (see .frame in index.css), measured from the 1920x1080 Figma frame.
   return (
     <div className="min-h-screen overflow-x-clip">
-      <div className="wash">
-      <header className="mx-auto flex max-w-[78rem] items-center justify-between gap-3 px-5 py-4 sm:px-8 sm:py-6">
-        <Logo />
-        <nav aria-label={t('mainNavigation')} className="hidden items-center gap-10 lg:flex">
-          <LanguageToggle />
-          <a href="#help" className="text-sm font-medium text-accent underline-offset-4 hover:underline">{t('navHelp')}</a>
-          <a href="#how" className="text-sm font-medium text-accent underline-offset-4 hover:underline">{t('navHow')}</a>
-        </nav>
-        <div className="flex items-center gap-1 sm:gap-3">
-          <LanguageToggle compact className="lg:hidden" testId="lang-toggle-compact" />
-          {employer ? (
-            <Button asChild><Link to="/dashboard">{t('goToDashboard')}</Link></Button>
-          ) : (
-            <>
-              <Link to="/login" className="hidden min-h-11 items-center rounded-full px-3 text-sm font-medium text-accent hover:bg-accent-soft sm:inline-flex">{t('logIn')}</Link>
-              <Button asChild className="min-h-10 px-5"><Link to="/signup">{t('registerCta')}</Link></Button>
-            </>
-          )}
-        </div>
-      </header>
-
-      <main>
-        <section aria-label={t('appName')} className="mx-auto grid max-w-[78rem] items-center gap-12 px-5 pb-16 pt-8 sm:px-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] lg:gap-6 lg:pb-24 lg:pt-14">
-          <div className="lg:pl-6">
-            <h1 className="font-display text-[clamp(2.6rem,3.95vw,4.75rem)] font-bold leading-[1.02] text-accent">
-              {t('heroTitle')}
-              <span className="mt-1 block font-normal italic text-coral">{t('heroTitle2')}</span>
-            </h1>
-            <p className="mt-7 max-w-[36rem] text-[clamp(1rem,0.55vw+0.85rem,1.375rem)] leading-relaxed text-muted">{t('landingSub')}</p>
-            <div className="mt-9 flex flex-wrap gap-3 sm:gap-4">
-              <Button asChild className="min-h-12 px-7 text-base">
-                <Link to="/signup">{t('landingCtaPost')} <ArrowRight size={18} aria-hidden /></Link>
-              </Button>
-              <Button asChild variant="outline" className="min-h-12 px-7 text-base"><Link to="/login">{t('landingCtaHave')}</Link></Button>
+      {/* The starter screen: exactly one screen tall on a computer. The rest of the page starts below it. */}
+      <div className="wash lg:flex lg:min-h-svh lg:items-center">
+        <div className="frame relative mx-auto w-full lg:h-[calc(var(--u)*56.25)] lg:w-[calc(var(--u)*100)]">
+          <header className="flex items-center justify-between gap-3 px-5 py-4 sm:px-8 lg:h-[calc(var(--u)*7)] lg:py-0 lg:pl-[calc(var(--u)*4.74)] lg:pr-[calc(var(--u)*7.6)]">
+            <Logo className="lg:[&_img]:h-[calc(var(--u)*2.9)]" />
+            <nav aria-label={t('mainNavigation')} className="absolute hidden items-center gap-[calc(var(--u)*3.6)] lg:left-[calc(var(--u)*35)] lg:flex">
+              <LanguageToggle className="lg:text-[length:max(0.875rem,calc(var(--u)*0.94))]" />
+              <a href="#help" className="text-sm font-medium text-accent underline-offset-4 hover:underline lg:text-[length:max(0.875rem,calc(var(--u)*0.94))]">{t('navHelp')}</a>
+              <a href="#how" className="text-sm font-medium text-accent underline-offset-4 hover:underline lg:text-[length:max(0.875rem,calc(var(--u)*0.94))]">{t('navHow')}</a>
+            </nav>
+            <div className="flex items-center gap-1 sm:gap-3 lg:gap-[calc(var(--u)*1.6)]">
+              <LanguageToggle compact className="lg:hidden" testId="lang-toggle-compact" />
+              {employer ? (
+                <Button asChild className="lg:min-h-[calc(var(--u)*2.4)] lg:px-[calc(var(--u)*1.5)] lg:text-[length:max(0.875rem,calc(var(--u)*0.94))]"><Link to="/dashboard">{t('goToDashboard')}</Link></Button>
+              ) : (
+                <>
+                  <Link to="/login" className="hidden min-h-11 items-center rounded-full px-3 text-sm font-medium text-accent hover:bg-accent/5 sm:inline-flex lg:text-[length:max(0.875rem,calc(var(--u)*0.94))]">{t('logIn')}</Link>
+                  <Button asChild className="min-h-10 px-5 lg:min-h-[calc(var(--u)*2.4)] lg:px-[calc(var(--u)*1.5)] lg:text-[length:max(0.875rem,calc(var(--u)*0.94))]"><Link to="/signup">{t('registerCta')}</Link></Button>
+                </>
+              )}
             </div>
+          </header>
 
-            <hr className="my-10 max-w-[36rem] border-accent/50 sm:my-12" />
+          <main>
+            <section aria-label={t('appName')} className="px-5 pb-14 pt-6 sm:px-8 lg:static lg:p-0">
+              <div className="lg:absolute lg:left-[calc(var(--u)*13.6)] lg:top-[calc(var(--u)*11.4)] lg:w-[calc(var(--u)*42)]">
+                {/* One line on every screen: the size follows the screen width */}
+                <h1 className="whitespace-nowrap font-display text-[length:min(4.5rem,calc((100vw-2.5rem)/10.4))] font-bold leading-[1.02] text-accent sm:text-[length:min(4.5rem,calc((100vw-4rem)/10.4))] lg:text-[length:calc(var(--u)*3.96)]">
+                  {t('heroTitle')}
+                  <span className="block font-normal italic text-coral">{t('heroTitle2')}</span>
+                </h1>
+                <p className="mt-5 max-w-[36rem] text-base leading-[1.6] text-muted lg:mt-[calc(var(--u)*2.2)] lg:max-w-[calc(var(--u)*40.3)] lg:text-[length:max(1rem,calc(var(--u)*1.146))]">{t('landingSub')}</p>
+                <div className="mt-7 flex flex-wrap gap-3 lg:mt-[calc(var(--u)*2.4)] lg:gap-[calc(var(--u)*1)]">
+                  <Button asChild className="min-h-12 px-6 text-[0.95rem] lg:min-h-[max(2.75rem,calc(var(--u)*3.08))] lg:px-[calc(var(--u)*1.86)] lg:text-[length:max(0.9rem,calc(var(--u)*1.07))]">
+                    <Link to="/signup">{t('landingCtaPost')} <ArrowRight className="size-[1.1em]" aria-hidden /></Link>
+                  </Button>
+                  <Button asChild variant="outline" className="min-h-12 px-6 text-[0.95rem] lg:min-h-[max(2.75rem,calc(var(--u)*3.08))] lg:px-[calc(var(--u)*1.86)] lg:text-[length:max(0.9rem,calc(var(--u)*1.07))]">
+                    <Link to="/login">{t('landingCtaHave')}</Link>
+                  </Button>
+                </div>
 
-            <h2 className="font-display text-[clamp(1.4rem,1.6vw+0.8rem,1.9rem)] italic text-coral">{t('workersAcross')}</h2>
-            <ul className="mt-5 grid max-w-[36rem] grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
-              {TRADES.map((tr) => (
-                <li key={tr.label} className="flex items-center gap-2.5 text-[0.95rem] font-medium text-accent/85 sm:text-base">
-                  <img src={tr.icon} alt="" aria-hidden className="size-6 opacity-65" /> {t(tr.label)}
-                </li>
-              ))}
-              <li className="flex items-center text-[0.95rem] font-medium text-accent/85 sm:text-base">{t('tradeMore')}</li>
-            </ul>
-          </div>
+                <hr className="my-9 max-w-[36rem] border-accent/50 lg:mb-[calc(var(--u)*3.9)] lg:mt-[calc(var(--u)*2.95)] lg:max-w-[calc(var(--u)*40.8)]" />
 
-          {/* Three photo prints, overlapping as in the Figma frame. The frames and tilt are in the images. */}
-          <div className="relative mx-auto aspect-[505/590] w-full max-w-[22rem] sm:max-w-[28rem] lg:w-[112%] lg:max-w-[36rem]" aria-hidden>
-            <img src={farmerPhoto} alt="" width={424} height={551} style={{ '--tilt': '4deg', animationDelay: '80ms' } as CSSProperties}
-              className="print absolute left-[44.5%] top-0 z-10 w-[53.5%] drop-shadow-[0_18px_24px_rgba(120,40,30,.18)]" />
-            <img src={electricianPhoto} alt="" width={449} height={458} style={{ '--tilt': '-3deg', animationDelay: '380ms' } as CSSProperties}
-              className="print absolute left-[39.6%] top-[47.5%] z-20 w-[59%] drop-shadow-[0_18px_24px_rgba(120,40,30,.2)]" />
-            <img src={tailorPhoto} alt="" width={410} height={406} style={{ '--tilt': '-5deg', animationDelay: '230ms' } as CSSProperties}
-              className="print absolute left-[1%] top-[33%] z-30 w-[53.5%] drop-shadow-[0_18px_24px_rgba(120,40,30,.22)]" />
-          </div>
-        </section>
-      </main>
+                <h2 className="font-display text-[1.5rem] italic text-coral lg:text-[length:calc(var(--u)*1.72)]">{t('workersAcross')}</h2>
+                <ul className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3.5 sm:grid-cols-[repeat(3,max-content)] sm:gap-x-12 lg:mt-[calc(var(--u)*1.4)] lg:grid-cols-[repeat(3,max-content)] lg:gap-x-[calc(var(--u)*3)] lg:gap-y-[calc(var(--u)*1.25)]">
+                  {TRADES.map((tr) => (
+                    <li key={tr.label} className="flex items-center gap-2 whitespace-nowrap text-[0.95rem] font-medium text-accent/85 lg:gap-[calc(var(--u)*0.55)] lg:text-[length:max(0.8125rem,calc(var(--u)*0.94))]">
+                      <img src={tr.icon} alt="" aria-hidden className="size-5 opacity-65 lg:size-[calc(var(--u)*1.3)]" /> {t(tr.label)}
+                    </li>
+                  ))}
+                  <li className="flex items-center whitespace-nowrap text-[0.95rem] font-medium text-accent/85 lg:text-[length:max(0.8125rem,calc(var(--u)*0.94))]">{t('tradeMore')}</li>
+                </ul>
+              </div>
+
+              {/* The three photo prints, placed as in the Figma composite. Frames and tilt are part of the images. */}
+              <div className="relative mx-auto mt-12 aspect-[546/647] w-full max-w-[24rem] sm:max-w-[28rem] lg:absolute lg:left-[calc(var(--u)*54.7)] lg:top-[calc(var(--u)*10.4)] lg:mt-0 lg:w-[calc(var(--u)*39)] lg:max-w-none" aria-hidden>
+                <img src={farmerPhoto} alt="" width={424} height={551} style={{ '--tilt': '4deg', animationDelay: '80ms' } as CSSProperties}
+                  className="print absolute left-[42.1%] top-[3.7%] z-10 w-[49.6%] drop-shadow-[0_18px_24px_rgba(120,40,30,.16)]" />
+                <img src={electricianPhoto} alt="" width={449} height={458} style={{ '--tilt': '-3deg', animationDelay: '380ms' } as CSSProperties}
+                  className="print absolute left-[39.6%] top-[48.7%] z-20 w-[55.9%] drop-shadow-[0_18px_24px_rgba(120,40,30,.2)]" />
+                <img src={tailorPhoto} alt="" width={410} height={406} style={{ '--tilt': '-5deg', animationDelay: '230ms' } as CSSProperties}
+                  className="print absolute left-[2.4%] top-[34.8%] z-30 w-[51.1%] drop-shadow-[0_18px_24px_rgba(120,40,30,.22)]" />
+              </div>
+            </section>
+          </main>
+        </div>
       </div>
 
-        <section id="how" aria-labelledby="how-title" className="scroll-mt-6 border-t border-accent/15 bg-white/55">
-          <div className="mx-auto max-w-[78rem] px-5 py-16 sm:px-8 lg:px-[4.5rem]">
-            <h2 id="how-title" className="font-display text-[clamp(2rem,3vw,2.75rem)] font-bold text-accent">{t('howTitle')}</h2>
-            <ol className="mt-10 grid gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
-              {(['1', '2', '3', '4'] as const).map((n) => (
-                <li key={n}>
-                  <span className="font-display text-5xl italic leading-none text-coral" aria-hidden>{n}</span>
-                  <h3 className="mt-3 text-lg font-semibold text-accent">{t(`step${n}Title` as MsgKey)}</h3>
-                  <p className="mt-1.5 leading-relaxed text-muted">{t(`step${n}Body` as MsgKey)}</p>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </section>
+      <section id="how" aria-labelledby="how-title" className="scroll-mt-6">
+        <div className="mx-auto max-w-[78rem] px-5 py-16 sm:px-8 lg:px-[4.5rem] lg:py-24">
+          <h2 id="how-title" className="page-title">{t('howTitle')}</h2>
+          <ol className="mt-10 grid gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
+            {(['1', '2', '3', '4'] as const).map((n) => (
+              <li key={n}>
+                <span className="font-display text-5xl italic leading-none text-coral" aria-hidden>{n}</span>
+                <h3 className="mt-3 text-lg font-semibold text-accent">{t(`step${n}Title` as MsgKey)}</h3>
+                <p className="mt-1.5 leading-relaxed text-muted">{t(`step${n}Body` as MsgKey)}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
 
-        <section id="help" aria-labelledby="help-title" className="scroll-mt-6">
-          <div className="mx-auto grid max-w-[78rem] gap-10 px-5 py-16 sm:px-8 lg:grid-cols-[1fr_auto] lg:px-[4.5rem]">
-            <div>
-              <h2 id="help-title" className="font-display text-[clamp(2rem,3vw,2.75rem)] font-bold text-accent">{t('scamTitle')}</h2>
-              <ul className="mt-6 max-w-[44rem] space-y-3 text-muted">
-                {(['scam1', 'scam2', 'scam3'] as const).map((k) => (
-                  <li key={k} className="flex gap-3 leading-relaxed"><span className="mt-2.5 size-1.5 shrink-0 rounded-full bg-accent" aria-hidden />{t(k)}</li>
-                ))}
-              </ul>
-            </div>
-            <div className="self-end lg:text-right">
-              <p className="text-sm text-muted">{t('kaamlineNumber')}</p>
-              <p className="font-display text-3xl font-bold text-accent">1800 000 0000</p>
-              <p className="text-sm text-muted">{t('demoNumberNote')}</p>
-            </div>
+      <section id="help" aria-labelledby="help-title" className="scroll-mt-6 border-t border-accent/15">
+        <div className="mx-auto grid max-w-[78rem] gap-10 px-5 py-16 sm:px-8 lg:grid-cols-[1fr_auto] lg:px-[4.5rem] lg:py-24">
+          <div>
+            <h2 id="help-title" className="page-title">{t('scamTitle')}</h2>
+            <ul className="mt-6 max-w-[44rem] space-y-3 text-muted">
+              {(['scam1', 'scam2', 'scam3'] as const).map((k) => (
+                <li key={k} className="flex gap-3 leading-relaxed"><span className="mt-2.5 size-1.5 shrink-0 rounded-full bg-accent" aria-hidden />{t(k)}</li>
+              ))}
+            </ul>
           </div>
-        </section>
+          <div className="self-end lg:text-right">
+            <p className="text-sm text-muted">{t('kaamlineNumber')}</p>
+            <p className="font-display text-3xl font-bold text-accent">1800 000 0000</p>
+            <p className="text-sm text-muted">{t('demoNumberNote')}</p>
+          </div>
+        </div>
+      </section>
 
       <footer className="border-t border-accent/15 px-5 py-6 text-center text-sm text-muted">{t('footer')}</footer>
 

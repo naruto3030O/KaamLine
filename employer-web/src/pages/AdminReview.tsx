@@ -20,12 +20,12 @@ function ReviewCard({ job }: { job: ReviewJob }) {
     <Card>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <h2 className="text-lg font-semibold">{job.title}</h2>
-        <span className="rounded-full bg-warn-soft px-3 py-0.5 text-sm font-semibold text-warn">Risk {job.risk_score}/100</span>
+        <span className="pill text-warn">Risk {job.risk_score}/100</span>
       </div>
       <p className="mt-1 text-sm text-muted">
         {job.employer.business_name} ({job.employer.verification}, trust {job.employer.trust_score}) · {categoryLabel(job.category)} · ₹{job.daily_wage}/day · {job.village} · Job {job.job_code}
       </p>
-      <p className="mt-3 whitespace-pre-wrap rounded-lg bg-background p-3 text-sm">{job.description}</p>
+      <p className="mt-3 whitespace-pre-wrap border-l-2 border-coral pl-3 text-sm">{job.description}</p>
       <p className="mt-3 text-sm font-semibold">Flagged because</p>
       <ul className="mt-1 list-disc space-y-1 pl-5 text-sm">{job.risk_reasons.map((r) => <li key={r}>{r}</li>)}</ul>
       {err && <p role="alert" className="mt-3 text-sm text-danger">{err instanceof ApiError ? err.message : 'Something went wrong.'}</p>}
@@ -56,10 +56,10 @@ export default function AdminReview() {
   if (employer && employer.role !== 'admin') return <Navigate to="/dashboard" replace />
   return (
     <div className="max-w-3xl">
-      <h1 className="text-2xl font-bold">Review queue</h1>
+      <h1 className="page-title">Review queue</h1>
       <p className="mb-4 text-muted">Jobs the listing check could not clear on its own.</p>
       {isPending && <p className="text-muted" role="status">Loading the queue…</p>}
-      {isError && <Card className="border-danger/30 bg-danger-soft"><p role="alert" className="text-danger">Could not load the review queue.</p><Button variant="outline" className="mt-3" onClick={() => refetch()}>Try again</Button></Card>}
+      {isError && <Card className="border-danger/40"><p role="alert" className="text-danger">Could not load the review queue.</p><Button variant="outline" className="mt-3" onClick={() => refetch()}>Try again</Button></Card>}
       {data?.length === 0 && <Card className="text-center"><h2 className="font-semibold">Nothing to review</h2><p className="mt-1 text-muted">New borderline jobs will appear here.</p></Card>}
       <div className="space-y-4">{data?.map((j) => <ReviewCard key={j.id} job={j} />)}</div>
     </div>

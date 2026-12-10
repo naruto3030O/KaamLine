@@ -14,28 +14,31 @@
 
 /* Design tokens, from the Figma file: brick red #AE3333, coral #FF8282, white-to-peach wash. */
 @theme {
-  --color-background: #fffaf7;
+  --color-background: #fff8f4;
   --color-surface: #ffffff;
   --color-foreground: #3d2a2a;
   --color-muted: #6e5a5a;
-  --color-border: #ecd9d2;
+  --color-border: #ecd2c8;
   --color-accent: #ae3333;
   --color-accent-hover: #922828;
-  --color-accent-soft: #fdeeea;
+  --color-accent-soft: #fbe6df;
   --color-coral: #ff8282;
   --color-peach: #ffb99c;
   --color-chart: #ae3333;
   --color-danger: #b42318;
-  --color-danger-soft: #fdecea;
-  --color-warn-soft: #fff4d6;
+  --color-danger-soft: #fde7e4;
+  --color-warn-soft: #fff1cf;
   --color-warn: #8a5a00;
   --font-sans: "Poppins", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
   --font-display: "Libre Bodoni", "Tiro Devanagari Hindi", Georgia, serif;
-  --radius-card: 0.75rem;
+  --radius-card: 1.5rem;
 }
 
 html { background: var(--color-background); color: var(--color-foreground); font-family: var(--font-sans); }
 body { margin: 0; min-width: 320px; }
+
+/* Big screens (1440p and up): grow everything in step, so a 2560px screen looks like the 1920px Figma frame. */
+@media (min-width: 1921px) { html { font-size: calc(100vw / 120); } }
 
 /* Visible keyboard focus everywhere */
 :focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
@@ -45,6 +48,19 @@ body { margin: 0; min-width: 320px; }
 
 /* Popup card: white, warming to peach in the far corner. */
 .sheet { background: radial-gradient(120% 90% at 100% 100%, #ffd9c8 0%, #fff6f1 45%, #ffffff 75%); }
+
+@layer components {
+  /* Page titles inside the app: the Figma heading face, in brick red. */
+  .page-title {
+    font-family: var(--font-display);
+    font-weight: 700;
+    color: var(--color-accent);
+    font-size: clamp(2rem, 1.4rem + 1.6vw, 2.75rem);
+    line-height: 1.1;
+  }
+  /* Status pills: a thin outline in the status colour, no fill. */
+  .pill { display: inline-flex; align-items: center; gap: .25rem; border: 1px solid currentColor; border-radius: 999px; padding: .125rem .75rem; font-size: .8125rem; font-weight: 500; white-space: nowrap; }
+}
 
 /* One orchestrated moment: the photo prints are laid down on load, one after another. */
 @keyframes print-drop {
@@ -60,3 +76,7 @@ body { margin: 0; min-width: 320px; }
 .sheet-in { animation: sheet-in 220ms cubic-bezier(.2, .8, .2, 1); }
 .fade-in { animation: fade-in 180ms ease-out; }
 @media (prefers-reduced-motion: reduce) { .sheet-in, .fade-in { animation: none; } }
+
+/* Landing hero on computers: one unit "u" that scales the 1920x1080 Figma frame to fit the window,
+   by width or by height, whichever runs out first. Every size in the hero is a multiple of u. */
+@media (min-width: 1024px) { .frame { --u: min(1vw, 1.78vh); } }

@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
+import { Plus } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Funnel } from '@/components/funnel'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
+import { EmptyState, ErrorState } from '@/components/states'
 import { useI18n, type MsgKey } from '@/lib/i18n'
 import { fetchJobs, STATUS_LABEL } from '@/lib/jobs'
 
@@ -11,29 +12,29 @@ export default function MyJobs() {
   const { data, isPending, isError, refetch } = useQuery({ queryKey: ['jobs'], queryFn: fetchJobs })
   return (
     <div>
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">{t('myJobsTitle')}</h1>
-        <Button asChild><Link to="/jobs/new">{t('navPostJob')}</Link></Button>
+      <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+        <h1 className="page-title">{t('myJobsTitle')}</h1>
+        <Button asChild className="min-h-12 px-6"><Link to="/jobs/new"><Plus size={18} aria-hidden /> {t('navPostJob')}</Link></Button>
       </div>
       {isPending && <p className="text-muted" role="status">{t('loadingJobs')}</p>}
-      {isError && (
-        <Card className="border-danger/30 bg-danger-soft"><p role="alert" className="text-danger">{t('jobsLoadError')}</p>
-          <Button variant="outline" className="mt-3" onClick={() => refetch()}>{t('tryAgain')}</Button></Card>
-      )}
+      {isError && <ErrorState text={t('jobsLoadError')} onRetry={() => refetch()} />}
       {data?.length === 0 && (
-        <Card className="text-center"><h2 className="font-semibold">{t('noJobsTitle')}</h2>
-          <p className="mt-1 text-muted">{t('jobsEmptyBody')}</p>
-          <Button asChild className="mt-4"><Link to="/jobs/new">{t('postFirstJob')}</Link></Button></Card>
+        <EmptyState title={t('noJobsTitle')} body={t('jobsEmptyBody')}>
+          <Button asChild><Link to="/jobs/new">{t('postFirstJob')}</Link></Button>
+        </EmptyState>
       )}
-      <ul className="space-y-3">
+      <ul className="border-t border-accent/20">
         {data?.map((j) => (
-          <li key={j.id}>
-            <Link to={`/jobs/${j.id}`} className="block rounded-card border border-border bg-surface p-4 hover:bg-accent-soft/40">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="font-semibold">{j.title}</h2>
-                <span className={`rounded-full px-3 py-0.5 text-xs font-semibold ${STATUS_LABEL[j.status].tone}`}>{t(`job.${j.status}` as MsgKey)}</span>
+          <li key={j.id} className="border-b border-accent/20">
+            <Link to={`/jobs/${j.id}`} className="group block py-5 sm:px-2">
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                <h2 className="text-lg font-semibold text-accent group-hover:underline">{j.title}</h2>
+                <span className={`pill ${STATUS_LABEL[j.status].tone}`}>{t(`job.${j.status}` as MsgKey)}</span>
               </div>
-              <p className="mt-1 text-sm text-muted">{t(`cat.${j.category}` as MsgKey)} · ₹{j.daily_wage}/{t('perDay')} · {j.village} · {t('jobCode', { code: j.job_code })}</p>
+              <p className="mt-1 text-sm text-muted">
+                {t(`cat.${j.category}` as MsgKey)}<span className="mx-2 text-accent/30" aria-hidden>|</span>₹{j.daily_wage}/{t('perDay')}
+                <span className="mx-2 text-accent/30" aria-hidden>|</span>{j.village}<span className="mx-2 text-accent/30" aria-hidden>|</span>{t('jobCode', { code: j.job_code })}
+              </p>
               {(j.status === 'published' || j.status === 'closed') && <Funnel funnel={j.funnel} />}
             </Link>
           </li>

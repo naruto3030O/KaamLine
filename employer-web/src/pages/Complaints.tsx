@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Field } from '@/components/field'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { EmptyState, ErrorState } from '@/components/states'
 import { Textarea } from '@/components/ui/textarea'
 import { api } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
@@ -21,11 +22,11 @@ function ComplaintCard({ c }: { c: Complaint }) {
   return (
     <Card>
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <h2 className="text-lg font-semibold">{t(`kind.${c.kind}` as MsgKey)}</h2>
-        <span className={`rounded-full px-3 py-0.5 text-sm font-semibold ${STATUS_TONE[c.status].tone}`}>{t(`cst.${c.status}` as MsgKey)}</span>
+        <h2 className="text-lg font-semibold text-accent">{t(`kind.${c.kind}` as MsgKey)}</h2>
+        <span className={`pill ${STATUS_TONE[c.status].tone}`}>{t(`cst.${c.status}` as MsgKey)}</span>
       </div>
       <p className="mt-1 text-sm text-muted">{c.job_title} ({t('jobCode', { code: c.job_code })}) · {shortDate(c.created_at)}</p>
-      <p className="mt-3 rounded-lg bg-background p-3 text-sm">{c.note ?? t('noDetails')}</p>
+      <p className="mt-3 border-l-2 border-coral pl-3">{c.note ?? t('noDetails')}</p>
       <p className="mt-2 text-xs text-muted">{t('nameHidden')}</p>
       {c.employer_reply && <div className="mt-3 border-l-4 border-accent pl-3"><p className="text-sm font-semibold">{t('yourReply')}</p><p className="text-sm">{c.employer_reply}</p></div>}
       {c.status === 'open' && (
@@ -47,15 +48,15 @@ export default function Complaints() {
   const { data, isPending, isError, refetch } = useQuery({ queryKey: ['complaints'], queryFn: fetchComplaints })
   return (
     <div className="max-w-3xl">
-      <h1 className="text-2xl font-bold">{t('complaintsTitle')}</h1>
-      <p className="mb-4 text-muted">{t('complaintsSub')}</p>
+      <h1 className="page-title">{t('complaintsTitle')}</h1>
+      <p className="mb-8 mt-2 text-muted">{t('complaintsSub')}</p>
       {employer?.verification === 'suspended' && (
-        <Card className="mb-4 border-danger/30 bg-danger-soft"><p role="status" className="font-semibold text-danger">{t('suspendedTitle')}</p>
+        <Card className="mb-6 border-2 border-danger/50"><p role="status" className="font-semibold text-danger">{t('suspendedTitle')}</p>
           <p className="mt-1 text-sm">{t('suspendedBody')}</p></Card>
       )}
       {isPending && <p className="text-muted" role="status">{t('loadingComplaints')}</p>}
-      {isError && <Card className="border-danger/30 bg-danger-soft"><p role="alert" className="text-danger">{t('complaintsError')}</p><Button variant="outline" className="mt-3" onClick={() => refetch()}>{t('tryAgain')}</Button></Card>}
-      {data?.length === 0 && <Card className="text-center"><h2 className="font-semibold">{t('noComplaints')}</h2><p className="mt-1 text-muted">{t('noComplaintsBody')}</p></Card>}
+      {isError && <ErrorState text={t('complaintsError')} onRetry={() => refetch()} />}
+      {data?.length === 0 && <EmptyState title={t('noComplaints')} body={t('noComplaintsBody')} />}
       <div className="space-y-4">{data?.map((c) => <ComplaintCard key={c.id} c={c} />)}</div>
     </div>
   )

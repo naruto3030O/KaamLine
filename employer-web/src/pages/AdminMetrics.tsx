@@ -59,11 +59,11 @@ export default function AdminMetrics() {
     <AdminOnly>
       <div className="max-w-5xl space-y-6">
         <div>
-          <h1 className="text-2xl font-bold">Impact</h1>
+          <h1 className="page-title">Impact</h1>
           <p className="text-muted">Straight from the database, refreshed every 15 seconds.{dataUpdatedAt ? ` Last updated ${new Date(dataUpdatedAt).toLocaleTimeString('en-IN')}.` : ''}</p>
         </div>
         {isPending && <p className="text-muted" role="status">Loading metrics…</p>}
-        {isError && <Card className="border-danger/30 bg-danger-soft"><p role="alert" className="text-danger">Could not load metrics.</p><Button variant="outline" className="mt-3" onClick={() => refetch()}>Try again</Button></Card>}
+        {isError && <Card className="border-danger/40"><p role="alert" className="text-danger">Could not load metrics.</p><Button variant="outline" className="mt-3" onClick={() => refetch()}>Try again</Button></Card>}
         {data && (
           <>
             {data.demo_data && (

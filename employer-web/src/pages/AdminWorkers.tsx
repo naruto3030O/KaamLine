@@ -31,7 +31,7 @@ export default function AdminWorkers() {
   return (
     <AdminOnly>
       <div className="max-w-3xl">
-        <h1 className="text-2xl font-bold">Workers: ITI badge</h1>
+        <h1 className="page-title">Workers: ITI badge</h1>
         <p className="mb-4 text-muted">When an ITI partner has checked a worker's skills, mark them verified. Employers see the badge on applicants.</p>
         <div className="mb-4 max-w-md"><Field id="wq" label="Find a worker" hint="Type a name, or the last digits of the phone number."><Input id="wq" type="search" value={text} onChange={(e) => setText(e.target.value)} /></Field></div>
         {q.length >= 2 && isFetching && !data && <p className="text-muted" role="status">Searching…</p>}

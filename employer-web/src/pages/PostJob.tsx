@@ -7,8 +7,8 @@ import { z } from 'zod'
 import { Field } from '@/components/field'
 import { PinMap } from '@/components/pin-map'
 import { PinPicker } from '@/components/pin-picker'
+import { SmsBubble } from '@/components/sms-bubble'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
@@ -81,17 +81,20 @@ export default function PostJob() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <h1 className="text-2xl font-bold">{t('postJobTitle')}</h1>
-      <ol className="mt-4 flex gap-2" aria-label={t('progress')}>
+      <h1 className="page-title">{t('postJobTitle')}</h1>
+      {/* Three real steps, so they are numbered. The line under each fills in as you go. */}
+      <ol className="mt-6 grid grid-cols-3 gap-3" aria-label={t('progress')}>
         {STEPS.map((s, i) => (
           <li key={s.title} aria-current={i === step ? 'step' : undefined}
-            className={`flex-1 rounded-lg border px-3 py-2 text-sm ${i === step ? 'border-accent bg-accent-soft font-semibold text-accent' : i < step ? 'border-accent/40 text-accent' : 'border-border text-muted'}`}>
-            <span className="block text-xs">{t('stepOf', { n: i + 1 })}</span>{t(s.title)}
+            className={`border-t-2 pt-2 ${i <= step ? 'border-accent' : 'border-accent/20'}`}>
+            <span className={`font-display text-2xl italic leading-none ${i <= step ? 'text-coral' : 'text-accent/30'}`} aria-hidden>{i + 1}</span>
+            <span className="sr-only">{t('stepOf', { n: i + 1 })}</span>
+            <span className={`mt-1 block text-sm ${i === step ? 'font-semibold text-accent' : i < step ? 'text-accent' : 'text-muted'}`}>{t(s.title)}</span>
           </li>
         ))}
       </ol>
 
-      <form onSubmit={save} noValidate className="mt-6 space-y-4">
+      <form onSubmit={save} noValidate className="mt-8 space-y-5">
         <div hidden={step !== 0} className="space-y-4">
           <Field id="category" label={t('typeOfWork')} error={errors.category?.message}>
             <Select id="category" aria-invalid={!!errors.category} {...register('category')}>
@@ -134,10 +137,10 @@ export default function PostJob() {
             </Field>
           </div>
           <fieldset>
-            <legend className="mb-1.5 text-sm font-medium">{t('benefitsProvided')} <span className="font-normal text-muted">{t('optional')}</span></legend>
+            <legend className="mb-1.5 text-[0.9375rem] text-accent">{t('benefitsProvided')} <span className="font-normal text-muted">{t('optional')}</span></legend>
             <div className="flex flex-wrap gap-3">
               {BENEFITS.map(([k]) => (
-                <label key={k} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-border bg-surface px-3">
+                <label key={k} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-accent/40 px-4 has-[:checked]:border-accent has-[:checked]:text-accent">
                   <input type="checkbox" value={k} className="size-4 accent-accent" {...register('benefits')} /> {t(`ben.${k}` as MsgKey)}
                 </label>
               ))}
@@ -150,26 +153,26 @@ export default function PostJob() {
             <PinPicker selected={pin} invalid={!!errors.pincode} onSelect={(p) => { setPin(p); setValue('pincode', p.pincode, { shouldValidate: true }) }} />
           </Field>
           {pin && <PinMap lat={pin.lat} lng={pin.lng} label={`${pin.village}, ${pin.district}`} />}
-          <Card aria-live="polite">
-            <h2 className="font-semibold">{t('smsWorkersGet')}</h2>
+          <section aria-live="polite" className="border-t border-accent/20 pt-5">
+            <h2 className="mb-3 text-sm font-semibold text-accent">{t('smsWorkersGet')}</h2>
             {!pinValue && <p className="mt-2 text-sm text-muted">{t('smsChoose')}</p>}
             {pinValue && preview.isPending && <p className="mt-2 text-sm text-muted" role="status">{t('smsPreparing')}</p>}
             {preview.isError && <p className="mt-2 text-sm text-danger" role="alert">{t('smsError')}</p>}
             {preview.data && (
               <>
-                <p className="mt-2 rounded-lg bg-background p-3 font-mono text-sm leading-relaxed" data-testid="sms-preview" lang="en">{preview.data.sms_preview}</p>
+                <SmsBubble text={preview.data.sms_preview} />
                 <p className="mt-2 text-sm text-muted">{t('smsNote')}</p>
               </>
             )}
-          </Card>
-          {serverError && <p role="alert" className="rounded-lg bg-danger-soft p-3 text-sm text-danger">{serverError}</p>}
+          </section>
+          {serverError && <p role="alert" className="rounded-xl border border-danger/40 p-3 text-sm font-medium text-danger">{serverError}</p>}
         </div>
 
-        <div className="flex justify-between gap-3 pt-2">
+        <div className="flex justify-between gap-3 border-t border-accent/20 pt-6">
           {step > 0 ? <Button type="button" variant="outline" onClick={() => setStep(step - 1)}>{t('back')}</Button> : <span />}
           {step < 2
-            ? <Button type="button" onClick={next}>{t('next')}</Button>
-            : <Button type="submit" disabled={isSubmitting}>{isSubmitting ? t('saving') : t('saveDraft')}</Button>}
+            ? <Button type="button" className="min-h-12 px-8" onClick={next}>{t('next')}</Button>
+            : <Button type="submit" className="min-h-12 px-8" disabled={isSubmitting}>{isSubmitting ? t('saving') : t('saveDraft')}</Button>}
         </div>
       </form>
     </div>

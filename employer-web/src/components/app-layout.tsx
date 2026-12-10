@@ -1,6 +1,6 @@
-import { Activity, BarChart3, BadgeCheck, Briefcase, Building2, ClipboardList, LayoutDashboard, LogOut, Menu, MessageSquareWarning, PhoneOff, PlusCircle, ShieldCheck, Users, X } from 'lucide-react'
+import { LogOut, Menu, X } from 'lucide-react'
 import { useState } from 'react'
-import { Navigate, NavLink, Outlet } from 'react-router-dom'
+import { Navigate, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Logo } from '@/components/auth-shell'
 import { LanguageToggle } from '@/components/language-toggle'
 import { Button } from '@/components/ui/button'
@@ -8,90 +8,90 @@ import { useAuth } from '@/lib/auth'
 import { useI18n, type MsgKey } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
-type NavItem = { to: string; label: string; icon: typeof LayoutDashboard; key?: MsgKey }
-const nav: NavItem[] = [
-  { to: '/dashboard', label: 'Dashboard', key: 'navDashboard', icon: LayoutDashboard },
-  { to: '/jobs/new', label: 'Post a job', key: 'navPostJob', icon: PlusCircle },
-  { to: '/jobs', label: 'My jobs', key: 'navMyJobs', icon: ClipboardList },
-  { to: '/applicants', label: 'Applicants', key: 'navApplicants', icon: Users },
-  { to: '/complaints', label: 'Complaints', key: 'navComplaints', icon: MessageSquareWarning },
+const nav: { to: string; key: MsgKey; end?: boolean }[] = [
+  { to: '/dashboard', key: 'navDashboard' },
+  { to: '/jobs/new', key: 'navPostJob' },
+  { to: '/jobs', key: 'navMyJobs', end: true },
+  { to: '/applicants', key: 'navApplicants' },
+  { to: '/complaints', key: 'navComplaints' },
 ]
 
 // Admin pages are for Kaam Line staff and stay in English.
-const adminNav: NavItem[] = [
-  { to: '/admin/metrics', label: 'Impact', icon: BarChart3 },
-  { to: '/admin/feed', label: 'Live agent feed', icon: Activity },
-  { to: '/admin', label: 'Review queue', icon: ShieldCheck },
-  { to: '/admin/complaints', label: 'All complaints', icon: MessageSquareWarning },
-  { to: '/admin/employers', label: 'Employers', icon: Building2 },
-  { to: '/admin/workers', label: 'Workers (ITI)', icon: BadgeCheck },
-  { to: '/admin/fraud', label: 'Fraud reports', icon: PhoneOff },
+const adminNav = [
+  { to: '/admin/metrics', label: 'Impact' },
+  { to: '/admin/feed', label: 'Live agent feed' },
+  { to: '/admin', label: 'Review queue', end: true },
+  { to: '/admin/complaints', label: 'All complaints' },
+  { to: '/admin/employers', label: 'Employers' },
+  { to: '/admin/workers', label: 'Workers (ITI)' },
+  { to: '/admin/fraud', label: 'Fraud reports' },
 ]
 
+const linkClass = ({ isActive }: { isActive: boolean }) => cn(
+  'inline-flex min-h-11 items-center whitespace-nowrap text-[0.9375rem] text-accent underline-offset-[10px] decoration-2 decoration-coral hover:underline',
+  isActive && 'font-semibold underline',
+)
+
+/** The app frame: the same wash and top bar as the landing page. No sidebar. */
 export default function AppLayout() {
   const { employer, loading, signOut } = useAuth()
   const { t } = useI18n()
-  const [open, setOpen] = useState(false)
+  const { pathname } = useLocation()
+  // The menu remembers the page it was opened on, so it closes by itself when you go to another page.
+  const [openOn, setOpenOn] = useState<string | null>(null)
+  const open = openOn === pathname
+  const setOpen = (o: boolean) => setOpenOn(o ? pathname : null)
 
   if (loading) return <div className="grid min-h-screen place-items-center text-muted" role="status">{t('loadingAccount')}</div>
   if (!employer) return <Navigate to="/login" replace />
 
-  const list = (items: typeof nav) => (
-    <ul className="space-y-1">
-      {items.map((n) => (
-        <li key={n.to}>
-          <NavLink
-            to={n.to}
-            end={n.to === '/jobs' || n.to === '/admin'}
-            onClick={() => setOpen(false)}
-            className={({ isActive }) =>
-              cn('flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium hover:bg-accent-soft', isActive && 'bg-accent-soft text-accent')
-            }
-          >
-            <n.icon size={18} aria-hidden /> {n.key ? t(n.key) : n.label}
-          </NavLink>
-        </li>
-      ))}
-    </ul>
-  )
-  const links = (
-    <>
-      {list(nav)}
-      {employer.role === 'admin' && (
-        <>
-          <p className="mb-1 mt-5 px-3 text-xs font-semibold uppercase tracking-wide text-muted">{t('navAdmin')}</p>
-          {list(adminNav)}
-        </>
-      )}
-    </>
-  )
+  const isAdmin = employer.role === 'admin'
+  const inAdmin = pathname.startsWith('/admin')
 
   return (
-    <div className="min-h-screen md:grid md:grid-cols-[16rem_1fr]">
-      <aside className="hidden border-border bg-surface md:block md:border-r" aria-label={t('mainNavigation')}>
-        <div className="hidden p-4 md:block"><Logo /></div>
-        <nav className="p-3">{links}</nav>
-      </aside>
+    <div className="relative isolate min-h-screen overflow-x-clip">
+      <div className="wash fixed inset-0 -z-10" aria-hidden />
 
-      <div className="flex min-w-0 flex-col">
-        <header className="flex items-center justify-between gap-2 border-b border-border bg-surface px-4 py-2">
-          <div className="flex items-center gap-2 md:hidden">
-            <Button variant="ghost" className="px-2" aria-label={open ? t('closeMenu') : t('openMenu')} aria-expanded={open} onClick={() => setOpen(!open)}>
-              {open ? <X size={20} /> : <Menu size={20} />}
-            </Button>
-            <Logo />
-          </div>
-          <p className="ml-auto hidden min-w-0 truncate text-sm sm:block">
-            <Briefcase size={14} className="mr-1 inline" aria-hidden />{employer.business_name}
-          </p>
-          <div className="flex shrink-0 items-center gap-1">
-            <LanguageToggle />
-            <Button variant="outline" className="px-3" onClick={signOut} aria-label={t('logOut')}><LogOut size={16} aria-hidden /> <span className="hidden sm:inline">{t('logOut')}</span></Button>
-          </div>
-        </header>
-        {open && <nav className="border-b border-border bg-surface p-3 md:hidden" aria-label={t('mainNavigation')}>{links}</nav>}
-        <main className="mx-auto w-full max-w-5xl flex-1 p-4 sm:p-6"><Outlet /></main>
-      </div>
+      <header className="mx-auto flex max-w-[90rem] items-center justify-between gap-4 px-5 py-4 sm:px-8 lg:py-6">
+        <Logo />
+        <nav aria-label={t('mainNavigation')} className="hidden items-center gap-8 lg:flex xl:gap-10">
+          {nav.map((n) => <NavLink key={n.to} to={n.to} end={n.end} className={linkClass}>{t(n.key)}</NavLink>)}
+          {isAdmin && <NavLink to="/admin/metrics" className={() => linkClass({ isActive: inAdmin })}>{t('navAdmin')}</NavLink>}
+        </nav>
+        <div className="flex items-center gap-1 sm:gap-2">
+          <LanguageToggle compact />
+          <Button variant="outline" className="hidden lg:inline-flex" onClick={signOut}><LogOut size={16} aria-hidden /> {t('logOut')}</Button>
+          <button type="button" className="grid size-11 cursor-pointer place-items-center rounded-full text-accent hover:bg-accent/5 lg:hidden"
+            aria-label={open ? t('closeMenu') : t('openMenu')} aria-expanded={open} aria-controls="mobile-nav" onClick={() => setOpen(!open)}>
+            {open ? <X size={24} aria-hidden /> : <Menu size={24} aria-hidden />}
+          </button>
+        </div>
+      </header>
+
+      {open && (
+        <nav id="mobile-nav" aria-label={t('mainNavigation')} className="mx-5 mb-4 rounded-card border border-accent/20 px-5 py-3 sm:mx-8 lg:hidden">
+          <ul className="divide-y divide-accent/10">
+            {nav.map((n) => <li key={n.to}><NavLink to={n.to} end={n.end} className={linkClass}>{t(n.key)}</NavLink></li>)}
+            {isAdmin && <li><NavLink to="/admin/metrics" className={() => linkClass({ isActive: inAdmin })}>{t('navAdmin')}</NavLink></li>}
+            <li className="pt-3"><Button variant="outline" className="w-full" onClick={signOut}><LogOut size={16} aria-hidden /> {t('logOut')}</Button></li>
+          </ul>
+        </nav>
+      )}
+
+      {isAdmin && inAdmin && (
+        <nav aria-label="Admin" className="mx-auto max-w-[72rem] px-5 sm:px-8">
+          <ul className="flex gap-2 overflow-x-auto pb-1">
+            {adminNav.map((n) => (
+              <li key={n.to}>
+                <NavLink to={n.to} end={n.end} className={({ isActive }) => cn('inline-flex min-h-10 items-center whitespace-nowrap rounded-full border px-4 text-sm',
+                  isActive ? 'border-accent bg-accent text-white' : 'border-accent/40 text-accent hover:border-accent')}>{n.label}</NavLink>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
+
+      <main className="mx-auto w-full max-w-[72rem] px-5 pb-20 pt-6 sm:px-8 lg:pt-10"><Outlet /></main>
     </div>
   )
 }

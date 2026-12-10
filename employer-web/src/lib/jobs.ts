@@ -28,11 +28,11 @@ export const payCycleLabel = (c: string) => PAY_CYCLES.find(([k]) => k === c)?.[
 export const benefitLabel = (c: string) => BENEFITS.find(([k]) => k === c)?.[1] ?? c
 
 export const STATUS_LABEL: Record<Job['status'], { label: string; tone: string }> = {
-  draft: { label: 'Draft', tone: 'bg-border text-foreground' },
-  in_review: { label: 'Under review', tone: 'bg-warn-soft text-warn' },
-  published: { label: 'Published', tone: 'bg-accent-soft text-accent' },
-  rejected: { label: 'Rejected', tone: 'bg-danger-soft text-danger' },
-  closed: { label: 'Closed', tone: 'bg-border text-muted' },
+  draft: { label: 'Draft', tone: 'text-muted' },
+  in_review: { label: 'Under review', tone: 'text-warn' },
+  published: { label: 'Published', tone: 'text-accent' },
+  rejected: { label: 'Rejected', tone: 'text-danger' },
+  closed: { label: 'Closed', tone: 'text-muted' },
 }
 
 export const fetchJobs = () => api<Job[]>('/jobs')

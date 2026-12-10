@@ -1,14 +1,15 @@
 import { useQuery } from '@tanstack/react-query'
+import { Plus } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import { useAuth } from '@/lib/auth'
 import { fetchApplicants } from '@/lib/applicants'
 import { fetchComplaints } from '@/lib/complaints'
 import { useI18n } from '@/lib/i18n'
 import { fetchJobs } from '@/lib/jobs'
 
-const TONE = { pending: 'bg-warn-soft text-warn', verified: 'bg-accent-soft text-accent', suspended: 'bg-danger-soft text-danger' } as const
+const TONE = { pending: 'text-warn', verified: 'text-accent', suspended: 'text-danger' } as const
 
 export default function Dashboard() {
   const { employer } = useAuth()
@@ -27,51 +28,56 @@ export default function Dashboard() {
   }[employer.verification]
 
   // A dash means the number has not loaded yet. It is never an invented zero.
-  const stats: { label: string; note: string; value?: number }[] = [
-    { label: t('statOpenJobs'), note: t('statOpenJobsNote'), value: openJobs },
-    { label: t('statNewApplicants'), note: t('statNewApplicantsNote'), value: newApplicants },
-    { label: t('statScreenings'), note: t('statScreeningsNote'), value: screenings },
-    { label: t('statComplaints'), note: t('statComplaintsNote'), value: openComplaints },
+  const stats: { label: string; to: string; value?: number }[] = [
+    { label: t('statOpenJobs'), to: '/jobs', value: openJobs },
+    { label: t('statNewApplicants'), to: '/applicants', value: newApplicants },
+    { label: t('statScreenings'), to: '/applicants', value: screenings },
+    { label: t('statComplaints'), to: '/complaints', value: openComplaints },
   ]
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">{t('hello', { name: employer.contact_name })}</h1>
-        <p className="text-muted">{employer.business_name}</p>
+    <div className="space-y-10">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="page-title">{t('hello', { name: employer.contact_name })}</h1>
+          <p className="mt-1 text-muted">{employer.business_name}</p>
+        </div>
+        <Button asChild className="min-h-12 px-6"><Link to="/jobs/new"><Plus size={18} aria-hidden /> {t('navPostJob')}</Link></Button>
       </div>
 
-      <section aria-label={t('summary')} data-testid="summary" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {stats.map((s) => (
-          <Card key={s.label}>
-            <p className="text-sm text-muted">{s.label}</p>
-            <p className="mt-1 text-3xl font-bold" aria-label={s.value === undefined ? t('noDataYet') : undefined}>{s.value ?? '—'}</p>
-            <p className="mt-1 text-xs text-muted">{s.note}</p>
-          </Card>
+      <section aria-label={t('summary')} data-testid="summary" className="grid grid-cols-2 border-y border-accent/20 lg:grid-cols-4">
+        {stats.map((s, i) => (
+          <Link key={s.label} to={s.to}
+            className={`group px-1 py-6 sm:px-6 ${i % 2 ? 'border-l border-accent/20 pl-5' : ''} ${i === 2 ? 'border-t border-accent/20 lg:border-l lg:border-t-0 lg:pl-6' : ''} ${i === 3 ? 'border-t border-accent/20 lg:border-t-0' : ''}`}>
+            <p className="font-display text-5xl font-bold leading-none text-accent" aria-label={s.value === undefined ? t('noDataYet') : undefined}>{s.value ?? '—'}</p>
+            <p className="mt-2 text-sm text-muted group-hover:text-accent group-hover:underline">{s.label}</p>
+          </Link>
         ))}
       </section>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-5 md:grid-cols-2">
         <Card>
-          <h2 className="font-semibold">{t('trustTitle')}</h2>
-          <p className="mt-1 text-4xl font-bold" data-testid="trust-score">{employer.trust_score}<span className="text-lg font-normal text-muted"> / 100</span></p>
-          <div className="mt-3 h-2 overflow-hidden rounded-full bg-border" role="progressbar" aria-valuenow={employer.trust_score} aria-valuemin={0} aria-valuemax={100} aria-label={t('trustTitle')}>
-            <div className="h-full bg-accent" style={{ width: `${employer.trust_score}%` }} />
+          <h2 className="text-lg font-semibold text-accent">{t('trustTitle')}</h2>
+          <p className="mt-2 font-display text-5xl font-bold leading-none text-accent" data-testid="trust-score">{employer.trust_score}<span className="font-sans text-lg font-normal text-muted"> / 100</span></p>
+          <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-accent/10" role="progressbar" aria-valuenow={employer.trust_score} aria-valuemin={0} aria-valuemax={100} aria-label={t('trustTitle')}>
+            <div className="h-full rounded-full bg-accent" style={{ width: `${employer.trust_score}%` }} />
           </div>
-          <p className="mt-3 text-sm text-muted">{t('trustHelp')}</p>
+          <p className="mt-3 text-sm text-muted">{t('trustHelpShort')}</p>
         </Card>
         <Card>
-          <h2 className="font-semibold">{t('verificationTitle')}</h2>
-          <p className={`mt-2 inline-block rounded-full px-3 py-1 text-sm font-semibold ${TONE[employer.verification]}`}>{verification[0]}</p>
+          <h2 className="text-lg font-semibold text-accent">{t('verificationTitle')}</h2>
+          <p className={`pill mt-3 ${TONE[employer.verification]}`}>{verification[0]}</p>
           <p className="mt-3 text-sm text-muted">{verification[1]}</p>
         </Card>
       </div>
 
-      {jobs.data && jobs.data.length === 0 && <Card className="text-center">
-        <h2 className="text-lg font-semibold">{t('noJobsTitle')}</h2>
-        <p className="mx-auto mt-1 max-w-md text-muted">{t('noJobsBody')}</p>
-        <Button asChild className="mt-4"><Link to="/jobs/new">{t('navPostJob')}</Link></Button>
-      </Card>}
+      {jobs.data && jobs.data.length === 0 && (
+        <div className="rounded-card border border-dashed border-accent/40 px-6 py-10 text-center">
+          <h2 className="font-display text-2xl font-bold text-accent">{t('noJobsTitle')}</h2>
+          <p className="mx-auto mt-2 max-w-md text-muted">{t('noJobsBody')}</p>
+          <Button asChild className="mt-5"><Link to="/jobs/new">{t('navPostJob')}</Link></Button>
+        </div>
+      )}
     </div>
   )
 }
