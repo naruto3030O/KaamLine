@@ -14,15 +14,15 @@ import PostJob from '@/pages/PostJob'
 import Complaints from '@/pages/Complaints'
 import Dashboard from '@/pages/Dashboard'
 import Landing from '@/pages/Landing'
-import Login from '@/pages/Login'
-import Signup from '@/pages/Signup'
 
 export default function App() {
   return (
     <Routes>
       <Route path="/" element={<Landing />} />
-      <Route path="/signup" element={<Signup />} />
-      <Route path="/login" element={<Login />} />
+      {/* Login and register are popups over the landing page */}
+      <Route path="/signup" element={<Landing />} />
+      <Route path="/register" element={<Landing />} />
+      <Route path="/login" element={<Landing />} />
       <Route element={<AppLayout />}>
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/jobs/new" element={<PostJob />} />

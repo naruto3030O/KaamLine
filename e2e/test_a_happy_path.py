@@ -18,20 +18,20 @@ def test_employer_happy_path(page):
 
     # 1. Landing page, Hindi and back
     page.goto(WEB + "/")
-    page.get_by_role("heading", name="Hire reliable workers near you, through a simple SMS.").wait_for()
+    page.get_by_role("heading", name=re.compile("^Hire reliable workers")).wait_for()
     page.get_by_test_id("lang-toggle").click()
-    page.get_by_role("heading", name="एक सीधे SMS से अपने पास के भरोसेमंद कामगार पाएँ।").wait_for()
+    page.get_by_role("heading", name=re.compile("^भरोसेमंद कामगार पाएँ")).wait_for()
     assert page.evaluate("document.documentElement.lang") == "hi"
     page.get_by_test_id("lang-toggle").click()
-    page.get_by_role("heading", name="Hire reliable workers near you, through a simple SMS.").wait_for()
+    page.get_by_role("heading", name=re.compile("^Hire reliable workers")).wait_for()
 
     # 2. Sign up
-    page.get_by_role("link", name="Sign up").click()
+    page.get_by_role("link", name="Register").click()
     page.get_by_label("Business name").fill(f"E2E Builders {run}")
-    page.get_by_label("Contact person").fill("Esha Test")
+    page.get_by_label("Your name").fill("Esha Test")
     page.get_by_label("Mobile number").fill(phone)
     page.get_by_label("Email").fill(email)
-    page.get_by_label("Password").fill("password123")
+    page.get_by_label("Password", exact=True).fill("password123")
     page.get_by_role("button", name="Create account").click()
     page.get_by_role("heading", name="Hello, Esha Test").wait_for()
 
@@ -89,7 +89,7 @@ def test_employer_happy_path(page):
 
     # 7. The admin sees the agents at work and the impact numbers
     page.get_by_label("Email").fill("admin@kaamline.demo")
-    page.get_by_label("Password").fill("demo1234")
+    page.get_by_label("Password", exact=True).fill("demo1234")
     page.get_by_role("button", name="Log in").click()
     page.get_by_role("link", name="Live agent feed").click()
     page.get_by_text(f"Listing check passed job {job_code}").wait_for()

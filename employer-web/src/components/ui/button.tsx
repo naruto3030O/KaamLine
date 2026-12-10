@@ -3,14 +3,15 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import * as React from 'react'
 import { cn } from '@/lib/utils'
 
+/** Pill buttons, as in the Figma file: filled brick red for the main action, red outline for the second. */
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 rounded-lg text-sm font-semibold transition-colors disabled:pointer-events-none disabled:opacity-60 min-h-11 px-4 cursor-pointer',
+  'inline-flex items-center justify-center gap-2 rounded-full text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-60 min-h-11 px-5 cursor-pointer',
   {
     variants: {
       variant: {
         default: 'bg-accent text-white hover:bg-accent-hover',
-        outline: 'border border-border bg-surface text-foreground hover:bg-accent-soft',
-        ghost: 'text-foreground hover:bg-accent-soft',
+        outline: 'border border-accent bg-surface/70 text-accent hover:bg-accent-soft',
+        ghost: 'text-accent hover:bg-accent-soft',
       },
     },
     defaultVariants: { variant: 'default' },
