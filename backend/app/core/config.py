@@ -20,6 +20,7 @@ class Settings(BaseSettings):
     SIMULATOR_KEY: str = "dev-sim-key"
     DEMO_MODE: bool = True
     VITE_API_URL: str = "http://localhost:8000"
+    CORS_ORIGINS: str = "http://localhost:5173,http://localhost:5174"
 
 
 settings = Settings()

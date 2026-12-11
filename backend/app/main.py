@@ -3,16 +3,18 @@ from fastapi.exceptions import HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from app.core.config import settings
 from app.routers.admin import router as admin_router
 from app.routers.employer import router as employer_router
 from app.routers.phone import router as phone_router
 
 app = FastAPI(title="Kaam Line API")
 
-# Only our two frontends (employer-web on 5173, phone-sim on 5174 by default).
+# Allow configured CORS_ORIGINS plus localhost dev and *.vercel.app preview/prod URLs.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://localhost:5174"],
+    allow_origins=[o.strip() for o in settings.CORS_ORIGINS.split(",") if o.strip()],
+    allow_origin_regex=r"https://.*\.vercel\.app",
     allow_methods=["*"],
     allow_headers=["*"],
 )
