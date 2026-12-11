@@ -79,16 +79,16 @@ TEMPLATES: dict[str, dict[str, str]] = {
         "hi-IN": "सावधान: {suspect_number} पर खत्म होने वाले नंबर की धोखाधड़ी रिपोर्ट हुई है। काम लाइन पैसे/OTP नहीं मांगती।",
     },
     "paused": {
-        "en-IN": "Job alerts paused. Call 18000000000 anytime to resume.",
-        "hi-IN": "काम के SMS रोक दिए गए हैं। दोबारा शुरू करने के लिए 18000000000 पर कॉल करें।",
+        "en-IN": "Job alerts paused. Call 1800 1800 anytime to resume.",
+        "hi-IN": "काम के SMS रोक दिए गए हैं। दोबारा शुरू करने के लिए 1800 1800 पर कॉल करें।",
     },
     "fraud_ack": {
         "en-IN": "Fraud report noted. Report suspicious calls on Chakshu (sancharsaathi.gov.in) or 1930 if money was lost.",
         "hi-IN": "धोखाधड़ी की रिपोर्ट दर्ज हुई। Chakshu (sancharsaathi.gov.in) या पैसे कटने पर 1930 पर भी रिपोर्ट करें।",
     },
     "help": {
-        "en-IN": "Kaam Line SMS: Reply 1=Yes/Apply, 2=No, 9=Pause alerts, 0=Report fraud. Or call 18000000000.",
-        "hi-IN": "काम लाइन SMS: 1=हां/आवेदन, 2=नहीं, 9=SMS रोकें, 0=धोखाधड़ी रिपोर्ट। या 18000000000 पर कॉल करें।",
+        "en-IN": "Kaam Line SMS: Reply 1=Yes/Apply, 2=No, 9=Pause alerts, 0=Report fraud. Or call 1800 1800.",
+        "hi-IN": "काम लाइन SMS: 1=हां/आवेदन, 2=नहीं, 9=SMS रोकें, 0=धोखाधड़ी रिपोर्ट। या 1800 1800 पर कॉल करें।",
     },
     "declined": {
         "en-IN": "Okay, skipped job {job_code}. We will send other matching jobs.",
@@ -115,8 +115,8 @@ TEMPLATES: dict[str, dict[str, str]] = {
         "hi-IN": "काम कोड {job_code} नहीं मिला। 4 अंकों का कोड जांचें।",
     },
     "followup_good": {
-        "en-IN": "Glad to hear work is going well! Call 18000000000 anytime if you need help.",
-        "hi-IN": "यह जानकर खुशी हुई कि काम ठीक चल रहा है! मदद के लिए 18000000000 पर कॉल करें।",
+        "en-IN": "Glad to hear work is going well! Call 1800 1800 anytime if you need help.",
+        "hi-IN": "यह जानकर खुशी हुई कि काम ठीक चल रहा है! मदद के लिए 1800 1800 पर कॉल करें।",
     },
     "followup_calling": {
         "en-IN": "We are calling you now to record the wage/work issue.",

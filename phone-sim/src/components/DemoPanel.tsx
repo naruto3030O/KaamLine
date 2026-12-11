@@ -11,8 +11,11 @@ export function DemoPanel() {
   const {
     mode,
     setMode,
+    callMode,
+    setCallMode,
     simPhone,
     setSimPhone,
+    createNewSim,
     soundEnabled,
     setSoundEnabled,
     registered,
@@ -25,6 +28,9 @@ export function DemoPanel() {
     submitSpeechText,
     submitSpeechAudio,
     triggerFollowupsDemo,
+    reminderDelaySec,
+    setReminderDelaySec,
+    triggerRemindersDemo,
     triggerScam,
   } = usePhoneStore();
 
@@ -36,19 +42,27 @@ export function DemoPanel() {
 
   const toggleRecord = async () => {
     if (recording && recRef.current) {
-      const blob = await recRef.current.stop();
+      const res = await recRef.current.stop();
       recRef.current = null;
       setRecording(false);
-      await submitSpeechAudio(blob);
+      await submitSpeechAudio(res.blob, res.transcript || speechText);
+      setSpeechText('');
       return;
     }
     try {
       setRecording(true);
-      recRef.current = await startMicRecording(10, async (blob) => {
-        recRef.current = null;
-        setRecording(false);
-        await submitSpeechAudio(blob);
-      });
+      setSpeechText('');
+      recRef.current = await startMicRecording(
+        10,
+        call.language,
+        (live) => setSpeechText(live),
+        async (res) => {
+          recRef.current = null;
+          setRecording(false);
+          await submitSpeechAudio(res.blob, res.transcript);
+          setSpeechText('');
+        }
+      );
     } catch (err) {
       setRecording(false);
       addTranscript('system', err instanceof Error ? err.message : 'Mic unavailable');
@@ -86,6 +100,37 @@ export function DemoPanel() {
           >
             <SmartphoneIcon className="h-4 w-4" />
             Smartphone
+          </button>
+        </div>
+      </div>
+
+      {/* Call Agent Mode */}
+      <div>
+        <div className="mb-1.5 text-xs font-semibold tracking-wider text-slate-400 uppercase">
+          Call Agent
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => setCallMode('ai')}
+            className={`rounded-xl px-2.5 py-2 text-xs font-semibold transition ${
+              callMode === 'ai'
+                ? 'bg-emerald-500 text-slate-950 shadow-md'
+                : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+            }`}
+          >
+            AI Voice (120B)
+          </button>
+          <button
+            type="button"
+            onClick={() => setCallMode('ivr')}
+            className={`rounded-xl px-2.5 py-2 text-xs font-semibold transition ${
+              callMode === 'ivr'
+                ? 'bg-emerald-500 text-slate-950 shadow-md'
+                : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+            }`}
+          >
+            Classic IVR (1/2)
           </button>
         </div>
       </div>
@@ -130,18 +175,31 @@ export function DemoPanel() {
             </button>
           </div>
         </div>
-        <select
-          id="sim-picker"
-          value={simPhone}
-          onChange={(e) => setSimPhone(e.target.value)}
-          className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
-        >
-          {DEMO_SIMS.map((sim) => (
-            <option key={sim.phone} value={sim.phone}>
-              {sim.label} ({sim.phone}) — {sim.note}
-            </option>
-          ))}
-        </select>
+        <div className="flex items-center gap-2">
+          <select
+            id="sim-picker"
+            value={simPhone}
+            onChange={(e) => setSimPhone(e.target.value)}
+            className="min-w-0 flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
+          >
+            {!DEMO_SIMS.some((s) => s.phone === simPhone) && (
+              <option value={simPhone}>New Account ({simPhone}) — Unregistered</option>
+            )}
+            {DEMO_SIMS.map((sim) => (
+              <option key={sim.phone} value={sim.phone}>
+                {sim.label} ({sim.phone}) — {sim.note}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            onClick={createNewSim}
+            className="shrink-0 rounded-xl bg-emerald-500 px-3 py-2 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400"
+            title="Generate a fresh unregistered phone number"
+          >
+            + New
+          </button>
+        </div>
       </div>
 
       {/* Demo Actions */}
@@ -175,6 +233,26 @@ export function DemoPanel() {
             Run follow-ups
           </button>
         </div>
+        <div className="mt-2 flex items-center gap-2">
+          <select
+            aria-label="Reminder time"
+            value={reminderDelaySec}
+            onChange={(e) => setReminderDelaySec(Number(e.target.value))}
+            className="min-w-0 flex-1 rounded-xl border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-200"
+          >
+            <option value={10}>Reminder: 10 sec (Demo)</option>
+            <option value={30}>Reminder: 30 sec</option>
+            <option value={60}>Reminder: 1 min</option>
+            <option value={300}>Reminder: 5 min</option>
+          </select>
+          <button
+            type="button"
+            onClick={() => triggerRemindersDemo(true)}
+            className="shrink-0 rounded-xl border border-emerald-500/30 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/25"
+          >
+            Reminder Call
+          </button>
+        </div>
       </div>
 
       {/* Live state & transcript */}
@@ -191,10 +269,17 @@ export function DemoPanel() {
           >
             <label
               htmlFor="mock-speech-input"
-              className="flex items-center gap-1.5 text-xs font-semibold text-amber-200"
+              className="flex items-center justify-between text-xs font-semibold text-amber-200"
             >
-              <Mic className="h-3.5 w-3.5 text-amber-400" />
-              Mock Voice Answer (SPEECH_MODE=mock)
+              <span className="flex items-center gap-1.5">
+                <Mic className="h-3.5 w-3.5 text-amber-400" />
+                Voice / Text Answer
+              </span>
+              {recording && (
+                <span className="animate-pulse text-[11px] font-medium text-rose-300">
+                  ● Listening… click Stop
+                </span>
+              )}
             </label>
             <div className="flex gap-1.5">
               <input
@@ -202,7 +287,7 @@ export function DemoPanel() {
                 type="text"
                 value={speechText}
                 onChange={(e) => setSpeechText(e.target.value)}
-                placeholder="Type what worker says…"
+                placeholder={recording ? 'Listening… click Stop when done' : 'Click Mic to speak or type…'}
                 className="flex-1 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white"
               />
               <button

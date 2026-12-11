@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, File, Form, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
@@ -28,6 +28,7 @@ class CreateCallRequest(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
     from_phone: str = Field(alias="from", min_length=4, max_length=20)
     to_number: str = Field(alias="to", min_length=3, max_length=20)
+    mode: str | None = None
 
 
 class ScamDemoRequest(BaseModel):
@@ -120,7 +121,12 @@ def _get_call_or_404(db: Session, call_id: int) -> Call:
 
 @router.post("/calls")
 def create_call(payload: CreateCallRequest, db: Session = Depends(get_db)):
-    call, behaviour = ivr.start_call(db, payload.from_phone.strip(), payload.to_number.strip())
+    call, behaviour = ivr.start_call(
+        db,
+        payload.from_phone.strip(),
+        payload.to_number.strip(),
+        mode=payload.mode,
+    )
     db.commit()
     return {
         "call_id": call.id if call else None,
@@ -145,16 +151,19 @@ async def call_input(
     db: Session = Depends(get_db),
 ):
     call = _get_call_or_404(db, call_id)
-    spoken = text
-    if audio is not None and not spoken:
+    spoken = (text or "").strip() or None
+    if audio is not None:
         audio_bytes = await audio.read()
-        lang = (call.context or {}).get("lang", "hi-IN")
-        spoken = sarvam.stt(
-            audio_bytes,
-            lang=lang,
-            filename=audio.filename or "speech.webm",
-            content_type=audio.content_type or "audio/webm",
-        )
+        if audio_bytes:
+            lang = (call.context or {}).get("lang", "hi-IN")
+            stt_text = sarvam.stt(
+                audio_bytes,
+                lang=lang,
+                filename=audio.filename or "speech.webm",
+                content_type=audio.content_type or "audio/webm",
+            )
+            if stt_text:
+                spoken = stt_text
     step = ivr.handle_input(db, call, digit=digit, text=spoken)
     db.commit()
     return step
@@ -166,6 +175,19 @@ def get_cached_audio(cache_key: str):
     if path is None:
         raise ApiError("AUDIO_NOT_FOUND", "Cached audio not found", 404)
     return FileResponse(path, media_type="audio/wav")
+
+
+class TtsStreamRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=3500)
+    language: str = Field(default="hi-IN")
+
+
+@router.post("/tts/stream")
+def stream_tts(payload: TtsStreamRequest):
+    return StreamingResponse(
+        sarvam.stream_tts_chunks(payload.text, payload.language),
+        media_type="audio/mpeg",
+    )
 
 
 @router.post("/calls/{call_id}/hangup")
@@ -181,6 +203,25 @@ def demo_run_followups(db: Session = Depends(get_db)):
     if not settings.DEMO_MODE:
         raise ApiError("DEMO_DISABLED", "Demo endpoints are disabled", 403)
     triggered = followup.run_due_followups(db, force_all=True)
+    db.commit()
+    return {"triggered": triggered}
+
+
+class ReminderDemoRequest(BaseModel):
+    phone: str | None = None
+    delay_seconds: int = Field(default=3600, ge=0, le=86400)
+
+
+@router.post("/demo/run-reminders")
+def demo_run_reminders(payload: ReminderDemoRequest | None = None, db: Session = Depends(get_db)):
+    if not settings.DEMO_MODE:
+        raise ApiError("DEMO_DISABLED", "Demo endpoints are disabled", 403)
+    req = payload or ReminderDemoRequest()
+    triggered = ivr.trigger_job_reminders(
+        db,
+        delay_seconds=req.delay_seconds,
+        phone=req.phone.strip() if req.phone else None,
+    )
     db.commit()
     return {"triggered": triggered}
 

@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
-import { Phone, PhoneOff, MessageSquare, Delete, ArrowLeft, Wifi, BatteryFull, Send } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Phone, PhoneOff, MessageSquare, Delete, ArrowLeft, Wifi, BatteryFull, Send, Mic, Square } from 'lucide-react';
+import { startMicRecording, type ActiveRecording } from '../audio/voice';
 import { KAAMLINE_NUMBER, useCall, useMessages, usePhoneStore } from '../store/phoneStore';
 
 const SMART_KEYS = [
@@ -18,12 +19,43 @@ const SMART_KEYS = [
 ];
 
 export function Smartphone() {
-  const { smartApp, openSmartApp } = usePhoneStore();
-  const { call, dialed, pressDigit, backspaceDialed, pressCall, pressEnd, submitSpeechText } = useCall();
+  const { smartApp, openSmartApp, addTranscript } = usePhoneStore();
+  const { call, dialed, pressDigit, backspaceDialed, pressCall, pressEnd, submitSpeechText, submitSpeechAudio } = useCall();
   const { messages, messagesLoading, unreadCount, simPhone, sendSmsReply } = useMessages();
   const [draft, setDraft] = useState('');
   const [speechDraft, setSpeechDraft] = useState('');
+  const [recording, setRecording] = useState(false);
+  const recRef = useRef<ActiveRecording | null>(null);
   const [showInCallKeypad, setShowInCallKeypad] = useState(false);
+
+  const toggleRecord = async () => {
+    if (recording && recRef.current) {
+      const res = await recRef.current.stop();
+      recRef.current = null;
+      setRecording(false);
+      await submitSpeechAudio(res.blob, res.transcript || speechDraft);
+      setSpeechDraft('');
+      return;
+    }
+    try {
+      setRecording(true);
+      setSpeechDraft('');
+      recRef.current = await startMicRecording(
+        10,
+        call.language,
+        (live) => setSpeechDraft(live),
+        async (res) => {
+          recRef.current = null;
+          setRecording(false);
+          await submitSpeechAudio(res.blob, res.transcript);
+          setSpeechDraft('');
+        }
+      );
+    } catch (err) {
+      setRecording(false);
+      addTranscript('system', err instanceof Error ? err.message : 'Mic unavailable');
+    }
+  };
   const [clock, setClock] = useState(() =>
     new Date().toLocaleTimeString('en-IN', {
       timeZone: 'Asia/Kolkata',
@@ -143,14 +175,24 @@ export function Smartphone() {
                       type="text"
                       value={speechDraft}
                       onChange={(e) => setSpeechDraft(e.target.value)}
-                      placeholder="Say (mock text)…"
-                      className="flex-1 rounded-full border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-white"
+                      placeholder={recording ? 'Listening…' : 'Say or type…'}
+                      className="min-w-0 flex-1 rounded-full border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-white"
                     />
                     <button
-                      type="submit"
-                      className="rounded-full bg-sky-500 px-3 py-1.5 text-xs font-semibold text-slate-950"
+                      type="button"
+                      onClick={toggleRecord}
+                      aria-label={recording ? 'Stop recording' : 'Record voice'}
+                      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${
+                        recording ? 'animate-pulse bg-red-600 text-white' : 'bg-slate-800 text-amber-300'
+                      }`}
                     >
-                      Speak
+                      {recording ? <Square className="h-3 w-3" /> : <Mic className="h-3.5 w-3.5" />}
+                    </button>
+                    <button
+                      type="submit"
+                      className="shrink-0 rounded-full bg-sky-500 px-2.5 py-1.5 text-xs font-semibold text-slate-950"
+                    >
+                      Send
                     </button>
                   </form>
                 )}

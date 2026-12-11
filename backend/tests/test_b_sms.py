@@ -110,3 +110,140 @@ def test_sms_send_state_inbox_and_reply(client):
     with SessionTesting() as db:
         w_db = db.query(Worker).filter(Worker.phone == phone).one()
         assert w_db.status == "paused"
+
+
+def test_sms_apply_checks_and_decrements_openings(client, monkeypatch):
+    import random
+    from datetime import date, timedelta
+    from app.models import Employer, Job, Pincode
+    from app.services import applications, supabase_sync
+
+    c, SessionTesting = client
+    headers = {"X-Sim-Key": settings.SIMULATOR_KEY}
+    tag = str(random.randint(1000, 9999))
+    p1 = f"+9198{tag}0001"
+    p2 = f"+9198{tag}0002"
+    emp_phone = f"+9198{tag}0099"
+    jcode = tag
+
+    monkeypatch.setattr(supabase_sync, "decrement_job_openings", lambda *a, **kw: True)
+    monkeypatch.setattr(
+        applications,
+        "apply",
+        lambda db, wid, jid, ch: applications.Application(job_id=jid, worker_id=wid, channel=ch, status="applied"),
+    )
+
+    with SessionTesting() as db:
+        if db.get(Pincode, "999001") is None:
+            db.add(Pincode(pincode="999001", district="Demo", state="Demo", lat=28.6, lng=77.2))
+            db.flush()
+        emp = Employer(
+            business_name="Openings Builders",
+            contact_name="Owner",
+            email=f"openings_{tag}@example.com",
+            phone=emp_phone,
+            password_hash="x",
+        )
+        db.add(emp)
+        db.flush()
+        job = Job(
+            employer_id=emp.id,
+            job_code=jcode,
+            title="Helper",
+            category="construction",
+            description="Help",
+            daily_wage=500,
+            pay_cycle="daily",
+            hours_per_day=8,
+            days_per_week=6,
+            start_date=date.today() + timedelta(days=1),
+            openings=1,
+            pincode="999001",
+            status="published",
+        )
+        w1 = Worker(phone=p1, name="W1", pincode="999001", language="en-IN", is_adult=True, status="active")
+        w2 = Worker(phone=p2, name="W2", pincode="999001", language="en-IN", is_adult=True, status="active")
+        db.add_all([job, w1, w2])
+        db.flush()
+        jid = job.id
+        send_sms(db, p1, "job_alert", "en-IN", {"job_code": jcode, "title": "Helper", "wage": 500, "hours": 8, "days": 6, "village": "Rampur", "km": 1}, job_id=jid)
+        send_sms(db, p2, "job_alert", "en-IN", {"job_code": jcode, "title": "Helper", "wage": 500, "hours": 8, "days": 6, "village": "Rampur", "km": 1}, job_id=jid)
+        db.commit()
+
+    # Worker 1 replies 1 -> succeeds and decrements openings from 1 to 0
+    r1 = c.post(f"/api/phone/{p1}/messages", json={"body": "1"}, headers=headers)
+    assert r1.status_code == 200
+    assert f"Applied for job {jcode}" in r1.json()["reply"]["body"]
+
+    with SessionTesting() as db:
+        assert db.get(Job, jid).status == "closed"
+
+    # Worker 2 replies 1 -> job is now closed/full, receives job_closed
+    r2 = c.post(f"/api/phone/{p2}/messages", json={"body": "1"}, headers=headers)
+    assert r2.status_code == 200
+    assert "filled" in r2.json()["reply"]["body"].lower() or "closed" in r2.json()["reply"]["body"].lower()
+
+
+def test_sms_code_01_yes_and_02_no(client, monkeypatch):
+    import random
+    from datetime import date, timedelta
+    from app.models import Employer, Job, Pincode
+    from app.services import applications, supabase_sync
+
+    c, SessionTesting = client
+    headers = {"X-Sim-Key": settings.SIMULATOR_KEY}
+    tag = str(random.randint(1000, 9999))
+    p1 = f"+9197{tag}0001"
+    p2 = f"+9197{tag}0002"
+    jcode = tag
+
+    monkeypatch.setattr(supabase_sync, "decrement_job_openings", lambda *a, **kw: True)
+    monkeypatch.setattr(supabase_sync, "push_application", lambda *a, **kw: True)
+    monkeypatch.setattr(
+        applications,
+        "apply",
+        lambda db, wid, jid, ch: applications.Application(job_id=jid, worker_id=wid, channel=ch, status="applied"),
+    )
+
+    with SessionTesting() as db:
+        if db.get(Pincode, "999001") is None:
+            db.add(Pincode(pincode="999001", district="Demo", state="Demo", lat=28.6, lng=77.2))
+            db.flush()
+        emp = Employer(
+            business_name="Code Reply Builders",
+            contact_name="Owner",
+            email=f"codereply_{tag}@example.com",
+            phone=f"+9197{tag}0099",
+            password_hash="x",
+        )
+        db.add(emp)
+        db.flush()
+        job = Job(
+            employer_id=emp.id,
+            job_code=jcode,
+            title="Helper",
+            category="construction",
+            description="Help",
+            daily_wage=500,
+            pay_cycle="daily",
+            hours_per_day=8,
+            days_per_week=6,
+            start_date=date.today() + timedelta(days=1),
+            openings=2,
+            pincode="999001",
+            status="published",
+        )
+        w1 = Worker(phone=p1, name="W1", pincode="999001", language="en-IN", is_adult=True, status="active")
+        w2 = Worker(phone=p2, name="W2", pincode="999001", language="en-IN", is_adult=True, status="active")
+        db.add_all([job, w1, w2])
+        db.commit()
+
+    # <code>-01 -> Yes / Apply
+    r_yes = c.post(f"/api/phone/{p1}/messages", json={"body": f"{jcode}-01"}, headers=headers)
+    assert r_yes.status_code == 200
+    assert f"Applied for job {jcode}" in r_yes.json()["reply"]["body"]
+
+    # <code>-02 -> No / Decline
+    r_no = c.post(f"/api/phone/{p2}/messages", json={"body": f"{jcode}-02"}, headers=headers)
+    assert r_no.status_code == 200
+    assert jcode in r_no.json()["reply"]["body"]

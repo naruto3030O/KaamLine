@@ -21,6 +21,7 @@ export interface ApiPhoneMessage {
 export interface IvrStep {
   call_id: number;
   step: string;
+  language?: string;
   prompt_text: string;
   audio_url: string | null;
   expect: 'dtmf' | 'speech' | 'none';
@@ -67,11 +68,12 @@ export function sendInboundSms(
 
 export function createCall(
   from: string,
-  to: string
+  to: string,
+  mode?: 'ai' | 'ivr'
 ): Promise<{ call_id: number | null; behaviour: 'callback' | 'connect' | 'unknown_number' }> {
   return phoneFetch('/api/phone/calls', {
     method: 'POST',
-    body: JSON.stringify({ from, to }),
+    body: JSON.stringify({ from, to, ...(mode === 'ai' ? { mode: 'ai' } : {}) }),
   });
 }
 
@@ -86,7 +88,14 @@ export function sendCallInput(
   const form = new FormData();
   if (payload.digit !== undefined) form.append('digit', payload.digit);
   if (payload.text !== undefined) form.append('text', payload.text);
-  if (payload.audio !== undefined) form.append('audio', payload.audio, 'speech.webm');
+  if (payload.audio !== undefined) {
+    const ext = payload.audio.type.includes('wav')
+      ? 'wav'
+      : payload.audio.type.includes('mp4')
+        ? 'mp4'
+        : 'webm';
+    form.append('audio', payload.audio, `speech.${ext}`);
+  }
   return phoneFetch(`/api/phone/calls/${callId}/input`, {
     method: 'POST',
     body: form,
@@ -101,6 +110,16 @@ export function runFollowupsDemo(): Promise<{ triggered: number }> {
   return phoneFetch('/api/phone/demo/run-followups', {
     method: 'POST',
     body: JSON.stringify({}),
+  });
+}
+
+export function runRemindersDemo(
+  phone: string,
+  delaySeconds: number
+): Promise<{ triggered: number }> {
+  return phoneFetch('/api/phone/demo/run-reminders', {
+    method: 'POST',
+    body: JSON.stringify({ phone, delay_seconds: delaySeconds }),
   });
 }
 

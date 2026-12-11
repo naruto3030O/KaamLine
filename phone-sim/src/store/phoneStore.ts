@@ -7,6 +7,7 @@ import {
   fetchPhoneState,
   hangupCall,
   runFollowupsDemo,
+  runRemindersDemo,
   sendCallInput,
   sendInboundSms,
   triggerScamDemo,
@@ -47,7 +48,7 @@ export const DEMO_SIMS: SimProfile[] = [
   { phone: '+919876543210', label: 'New Worker', note: 'Unregistered number' },
 ];
 
-export const KAAMLINE_NUMBER = '18000000000';
+export const KAAMLINE_NUMBER = '18001800';
 
 export type PhoneMessage = ApiPhoneMessage;
 
@@ -56,11 +57,13 @@ export interface CallState {
   status: 'idle' | 'dialing' | 'incoming' | 'active';
   remoteNumber: string;
   step: string;
+  language: string;
   promptText: string;
   expect: 'dtmf' | 'speech' | 'none';
   maxDigits: number;
   dtmfBuffer: string;
   ended: boolean;
+  submitting: boolean;
 }
 
 export interface TranscriptEntry {
@@ -72,6 +75,7 @@ export interface TranscriptEntry {
 
 interface PhoneStore {
   mode: PhoneMode;
+  callMode: 'ai' | 'ivr';
   simPhone: string;
   soundEnabled: boolean;
   dialed: string;
@@ -92,7 +96,9 @@ interface PhoneStore {
   transcript: TranscriptEntry[];
 
   setMode: (mode: PhoneMode) => void;
+  setCallMode: (callMode: 'ai' | 'ivr') => void;
   setSimPhone: (phone: string) => void;
+  createNewSim: () => void;
   setSoundEnabled: (enabled: boolean) => void;
   pressDigit: (digit: string) => void;
   backspaceDialed: () => void;
@@ -110,9 +116,12 @@ interface PhoneStore {
   loadMessages: () => Promise<void>;
   sendSmsReply: (body: string) => Promise<void>;
   submitSpeechText: (text: string) => Promise<void>;
-  submitSpeechAudio: (audio: Blob) => Promise<void>;
+  submitSpeechAudio: (audio: Blob, fallbackText?: string) => Promise<void>;
   submitDtmfBuffer: () => Promise<void>;
   triggerFollowupsDemo: () => Promise<void>;
+  reminderDelaySec: number;
+  setReminderDelaySec: (sec: number) => void;
+  triggerRemindersDemo: (immediate?: boolean) => Promise<void>;
   triggerScam: (type: 'sms' | 'call') => Promise<void>;
 }
 
@@ -121,11 +130,13 @@ const IDLE_CALL: CallState = {
   status: 'idle',
   remoteNumber: '',
   step: 'idle',
+  language: 'hi-IN',
   promptText: '',
   expect: 'none',
   maxDigits: 0,
   dtmfBuffer: '',
   ended: false,
+  submitting: false,
 };
 
 function nowTime(): string {
@@ -142,8 +153,9 @@ function applyStep(
   set: (fn: (s: PhoneStore) => Partial<PhoneStore>) => void,
   get: () => PhoneStore
 ) {
-  const { soundEnabled } = get();
-  playPromptAudio(step.audio_url, step.prompt_text, 'hi-IN', soundEnabled).then(() => {
+  const { soundEnabled, call } = get();
+  const lang = step.language || call.language || 'hi-IN';
+  playPromptAudio(step.audio_url, step.prompt_text, lang, soundEnabled).then(() => {
     if (step.expect === 'speech' && !step.ended) {
       playBeep(soundEnabled);
     }
@@ -177,11 +189,13 @@ function applyStep(
         callId: step.call_id,
         status: 'active',
         step: step.step,
+        language: lang,
         promptText: step.prompt_text,
         expect: step.expect,
         maxDigits: step.max_digits,
         dtmfBuffer: '',
         ended: step.ended,
+        submitting: false,
       },
       transcript: entries,
       backendOnline: true,
@@ -195,6 +209,7 @@ function applyStep(
 
 export const usePhoneStore = create<PhoneStore>((set, get) => ({
   mode: 'keypad',
+  callMode: 'ivr',
   simPhone: DEMO_SIMS[6].phone, // Default to New Worker for quick registration testing
   soundEnabled: true,
   dialed: '',
@@ -222,6 +237,9 @@ export const usePhoneStore = create<PhoneStore>((set, get) => ({
   ],
 
   setMode: (mode) => set({ mode }),
+  setCallMode: (callMode) => set({ callMode }),
+  reminderDelaySec: 10,
+  setReminderDelaySec: (reminderDelaySec) => set({ reminderDelaySec }),
 
   setSimPhone: (simPhone) => {
     stopRing();
@@ -243,6 +261,12 @@ export const usePhoneStore = create<PhoneStore>((set, get) => ({
     }
   },
 
+  createNewSim: () => {
+    const rand = Math.floor(10000000 + Math.random() * 89999999);
+    const freshPhone = `+9199${rand}`;
+    get().setSimPhone(freshPhone);
+  },
+
   setSoundEnabled: (soundEnabled) => {
     if (!soundEnabled) stopRing();
     set({ soundEnabled });
@@ -252,6 +276,7 @@ export const usePhoneStore = create<PhoneStore>((set, get) => ({
 
   pressDigit: (digit) => {
     const { soundEnabled, mode, keypadScreen, dialed, replyText, call } = get();
+    if (call.status === 'active' && call.submitting) return;
     playDtmf(digit, soundEnabled);
 
     // During active DTMF call step
@@ -264,7 +289,13 @@ export const usePhoneStore = create<PhoneStore>((set, get) => ({
       }
       const nextBuf = call.dtmfBuffer + digit;
       set((s) => ({ call: { ...s.call, dtmfBuffer: nextBuf } }));
-      if (call.maxDigits === 1 || (call.step === 'pincode' && nextBuf.length >= 6)) {
+      const shouldAutoSubmit =
+        call.maxDigits === 1 ||
+        (call.step === 'work' && nextBuf === '*') ||
+        (call.step.startsWith('menu_') && nextBuf === '0') ||
+        ((call.step === 'pincode' || call.step === 'menu_edit_pincode') && nextBuf.length >= 6) ||
+        ((call.step === 'menu_check_code' || call.step === 'menu_check_complaint') && nextBuf.length >= 4);
+      if (shouldAutoSubmit) {
         get().submitDtmfBuffer();
       }
       return;
@@ -429,7 +460,7 @@ export const usePhoneStore = create<PhoneStore>((set, get) => ({
     }));
 
     try {
-      const res = await createCall(simPhone, dialed);
+      const res = await createCall(simPhone, dialed, get().callMode);
       if (res.behaviour === 'unknown_number' || res.call_id === null) {
         set((s) => ({
           keypadScreen: 'home',
@@ -558,6 +589,7 @@ export const usePhoneStore = create<PhoneStore>((set, get) => ({
       if (state.ringing_call && call.status === 'idle') {
         startRing(soundEnabled);
         const isScam = state.ringing_call.purpose === 'scam_demo';
+        const isReminder = state.ringing_call.purpose === 'job_reminder' || state.ringing_call.purpose === 'followup';
         next.keypadScreen = 'incoming';
         next.call = {
           ...IDLE_CALL,
@@ -565,7 +597,11 @@ export const usePhoneStore = create<PhoneStore>((set, get) => ({
           status: 'incoming',
           remoteNumber: isScam ? '+919999888777' : KAAMLINE_NUMBER,
           step: 'incoming',
-          promptText: isScam ? 'Unknown +919999888777 calling…' : 'Kaam Line is calling you back',
+          promptText: isScam
+            ? 'Unknown +919999888777 calling…'
+            : isReminder
+              ? 'Kaam Line Job Reminder calling…'
+              : 'Kaam Line is calling you back',
         };
       }
       set(next);
@@ -615,6 +651,7 @@ export const usePhoneStore = create<PhoneStore>((set, get) => ({
         return {
           messages: nextMsgs,
           inboxIndex: nextMsgs.length - 1,
+          keypadScreen: s.mode === 'keypad' ? 'message' : s.keypadScreen,
           transcript: nextTranscript,
           backendOnline: true,
         };
@@ -626,9 +663,10 @@ export const usePhoneStore = create<PhoneStore>((set, get) => ({
 
   submitDtmfBuffer: async () => {
     const { call } = get();
-    if (call.callId === null || !call.dtmfBuffer) return;
+    if (call.callId === null || !call.dtmfBuffer || call.submitting) return;
     const digits = call.dtmfBuffer;
     set((s) => ({
+      call: { ...s.call, dtmfBuffer: '', submitting: true },
       transcript: [
         ...s.transcript,
         { id: `${Date.now()}-dtmf`, who: 'worker', text: `Pressed ${digits}`, time: nowTime() },
@@ -638,7 +676,7 @@ export const usePhoneStore = create<PhoneStore>((set, get) => ({
       const step = await sendCallInput(call.callId, { digit: digits });
       applyStep(step, set, get);
     } catch {
-      set({ backendOnline: false });
+      set((s) => ({ backendOnline: false, call: { ...s.call, submitting: false } }));
     }
   },
 
@@ -646,6 +684,17 @@ export const usePhoneStore = create<PhoneStore>((set, get) => ({
     try {
       const res = await runFollowupsDemo();
       get().addTranscript('system', `Follow-ups triggered: ${res.triggered}`);
+      await get().pollState();
+    } catch {
+      set({ backendOnline: false });
+    }
+  },
+
+  triggerRemindersDemo: async (immediate = false) => {
+    const { simPhone, reminderDelaySec } = get();
+    try {
+      const res = await runRemindersDemo(simPhone, immediate ? 0 : reminderDelaySec);
+      get().addTranscript('system', `Job reminder calls triggered: ${res.triggered}`);
       await get().pollState();
     } catch {
       set({ backendOnline: false });
@@ -671,23 +720,32 @@ export const usePhoneStore = create<PhoneStore>((set, get) => ({
 
   submitSpeechText: async (text: string) => {
     const { call } = get();
-    if (call.callId === null) return;
+    if (call.callId === null || call.submitting) return;
+    set((s) => ({ call: { ...s.call, submitting: true } }));
     try {
       const step = await sendCallInput(call.callId, { text });
       applyStep(step, set, get);
     } catch {
-      set({ backendOnline: false });
+      set((s) => ({ backendOnline: false, call: { ...s.call, submitting: false } }));
     }
   },
 
-  submitSpeechAudio: async (audio: Blob) => {
+  submitSpeechAudio: async (audio: Blob, fallbackText?: string) => {
     const { call } = get();
-    if (call.callId === null) return;
+    if (call.callId === null || call.submitting) return;
+    if (audio.size === 0 && !fallbackText?.trim()) {
+      get().addTranscript('system', 'No audio captured — check browser mic permission or type your reply.');
+      return;
+    }
+    set((s) => ({ call: { ...s.call, submitting: true } }));
     try {
-      const step = await sendCallInput(call.callId, { audio });
+      const step = await sendCallInput(call.callId, { audio, text: fallbackText });
+      if (!step.transcript && !fallbackText?.trim()) {
+        get().addTranscript('system', 'Voice unclear or STT returned empty — please try again or type.');
+      }
       applyStep(step, set, get);
     } catch {
-      set({ backendOnline: false });
+      set((s) => ({ backendOnline: false, call: { ...s.call, submitting: false } }));
     }
   },
 }));

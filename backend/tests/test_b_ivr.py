@@ -40,7 +40,8 @@ def test_unknown_number_call(client):
     assert r.json()["behaviour"] == "unknown_number"
 
 
-def test_missed_call_callback_and_full_registration(client):
+def test_missed_call_callback_and_full_registration(client, monkeypatch):
+    monkeypatch.setattr("app.services.supabase_sync.push_worker", lambda w: True)
     c, SessionTesting = client
     phone = "+919876543211"
     headers = {"X-Sim-Key": settings.SIMULATOR_KEY}
@@ -108,24 +109,41 @@ def test_missed_call_callback_and_full_registration(client):
     step = send_input(digit="999001")
     assert step["step"] == "work"
 
-    # Work: 2 (construction) + 5 (delivery, driving)
-    step = send_input(digit="25#")
+    # Work (voice-only): speak work type -> confirm -> distance -> wage -> hours -> days
+    step = send_input(text="construction and delivery")
+    assert step["step"] == "work_voice_confirm"
+    step = send_input(digit="1")
     assert step["step"] == "distance"
 
-    # Distance: 2 (10 km)
-    step = send_input(digit="2")
+    # Distance (voice-only): 10 km + confirm
+    step = send_input(text="10 km")
+    assert step["step"] == "distance_confirm"
+    step = send_input(digit="1")
     assert step["step"] == "wage"
 
     # Wage: 400#
     step = send_input(digit="400#")
+    assert step["step"] == "daily_hours"
+
+    # Daily hours: 3 (8 hours) + confirm
+    step = send_input(digit="3")
+    assert step["step"] == "daily_hours_confirm"
+    step = send_input(digit="1")
+    assert step["step"] == "weekly_days"
+
+    # Weekly days: 2 (6 days) + confirm
+    step = send_input(digit="2")
+    assert step["step"] == "weekly_days_confirm"
+    step = send_input(digit="1")
     assert step["step"] == "safety_word"
     assert step["expect"] == "speech"
 
-    # Safety word + confirm
+    # Safety word + confirm -> ends politely with 1800 1800 callback message
     step = send_input(text="mango")
     assert step["step"] == "safety_word_confirm"
     step = send_input(digit="1")
     assert step["ended"] is True
+    assert "1800 1800" in step["prompt_text"]
 
     # Verify DB state
     with SessionTesting() as db:
@@ -135,7 +153,7 @@ def test_missed_call_callback_and_full_registration(client):
         assert w.name == "Raju Kumar"
         assert w.language == "en-IN"
         assert w.pincode == "999001"
-        assert w.categories == ["construction", "delivery", "driving"]
+        assert w.categories == ["construction", "delivery"]
         assert w.max_km == 10
         assert w.min_daily_wage == 400
         assert w.is_adult is True
@@ -163,3 +181,27 @@ def test_under_18_ends_politely(client):
     with SessionTesting() as db:
         w = db.scalar(select(Worker).where(Worker.phone == phone))
         assert w is None or w.status != "active"
+
+
+def test_groq_answer_and_sarvam_tts_in_ivr(client, monkeypatch):
+    from app.services import ivr as ivr_svc
+
+    c, _ = client
+    phone = "+919876543219"
+    headers = {"X-Sim-Key": settings.SIMULATOR_KEY}
+
+    call_id = c.post("/api/phone/calls", json={"from": phone, "to": settings.KAAMLINE_NUMBER}, headers=headers).json()["call_id"]
+    c.post(f"/api/phone/calls/{call_id}/answer", headers=headers)
+    c.post(f"/api/phone/calls/{call_id}/input", data={"digit": "2"}, headers=headers)
+    c.post(f"/api/phone/calls/{call_id}/input", data={"digit": "1"}, headers=headers)
+    c.post(f"/api/phone/calls/{call_id}/input", data={"digit": "1"}, headers=headers)
+
+    monkeypatch.setattr(ivr_svc.nlu, "answer_worker_question", lambda q, lang, step: "Kaam Line is 100% free.")
+    tts_calls = []
+    monkeypatch.setattr(ivr_svc.sarvam, "tts", lambda txt, lang: tts_calls.append((txt, lang)) or "/api/phone/audio/mock")
+
+    step = c.post(f"/api/phone/calls/{call_id}/input", data={"text": "Do I have to pay?"}, headers=headers).json()
+    assert step["step"] == "name"
+    assert "Kaam Line is 100% free." in step["prompt_text"]
+    assert step["audio_url"] == "/api/phone/audio/mock"
+    assert any("Kaam Line is 100% free." in txt for txt, _ in tts_calls)
