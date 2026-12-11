@@ -11,6 +11,29 @@
 @import "@fontsource/poppins/devanagari-600.css";
 @import "@fontsource/tiro-devanagari-hindi/devanagari-400.css";
 @import "@fontsource/tiro-devanagari-hindi/devanagari-400-italic.css";
+/* Other Indian scripts. Each @font-face has a unicode-range, so a browser downloads a font
+   only when that script is on screen (an English page loads none of these). */
+@import "@fontsource-variable/noto-sans-bengali/index.css";
+@import "@fontsource-variable/noto-sans-tamil/index.css";
+@import "@fontsource-variable/noto-sans-telugu/index.css";
+@import "@fontsource-variable/noto-sans-kannada/index.css";
+@import "@fontsource-variable/noto-sans-malayalam/index.css";
+@import "@fontsource-variable/noto-sans-gujarati/index.css";
+@import "@fontsource-variable/noto-sans-gurmukhi/index.css";
+@import "@fontsource-variable/noto-sans-oriya/index.css";
+@import "@fontsource/tiro-bangla/bengali-400.css";
+@import "@fontsource/tiro-bangla/bengali-400-italic.css";
+@import "@fontsource/tiro-tamil/tamil-400.css";
+@import "@fontsource/tiro-tamil/tamil-400-italic.css";
+@import "@fontsource/tiro-telugu/telugu-400.css";
+@import "@fontsource/tiro-telugu/telugu-400-italic.css";
+@import "@fontsource/tiro-kannada/kannada-400.css";
+@import "@fontsource/tiro-kannada/kannada-400-italic.css";
+@import "@fontsource/tiro-gurmukhi/gurmukhi-400.css";
+@import "@fontsource/tiro-gurmukhi/gurmukhi-400-italic.css";
+@import "@fontsource-variable/noto-serif-malayalam/index.css";
+@import "@fontsource-variable/noto-serif-gujarati/index.css";
+@import "@fontsource-variable/noto-serif-oriya/index.css";
 
 /* Design tokens, from the Figma file: brick red #AE3333, coral #FF8282, white-to-peach wash. */
 @theme {
@@ -29,8 +52,8 @@
   --color-danger-soft: #fde7e4;
   --color-warn-soft: #fff1cf;
   --color-warn: #8a5a00;
-  --font-sans: "Poppins", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
-  --font-display: "Libre Bodoni", "Tiro Devanagari Hindi", Georgia, serif;
+  --font-sans: "Poppins", "Noto Sans Bengali Variable", "Noto Sans Tamil Variable", "Noto Sans Telugu Variable", "Noto Sans Kannada Variable", "Noto Sans Malayalam Variable", "Noto Sans Gujarati Variable", "Noto Sans Gurmukhi Variable", "Noto Sans Oriya Variable", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  --font-display: "Libre Bodoni", "Tiro Devanagari Hindi", "Tiro Bangla", "Tiro Tamil", "Tiro Telugu", "Tiro Kannada", "Tiro Gurmukhi", "Noto Serif Malayalam Variable", "Noto Serif Gujarati Variable", "Noto Serif Oriya Variable", Georgia, serif;
   --radius-card: 1.5rem;
 }
 
@@ -79,4 +102,4 @@ body { margin: 0; min-width: 320px; }
 
 /* Landing hero on computers: one unit "u" that scales the 1920x1080 Figma frame to fit the window,
    by width or by height, whichever runs out first. Every size in the hero is a multiple of u. */
-@media (min-width: 1024px) { .frame { --u: min(1vw, 1.78vh); } }
+@media (min-width: 1024px) { .frame { --u: min(1vw, 1.78vh); --uf: min(1vw, 1.78vh); } }

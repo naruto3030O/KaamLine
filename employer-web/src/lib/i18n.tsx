@@ -1,25 +1,24 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 
 /**
- * Hindi/English for the employer website. Admin pages (Kaam Line staff) stay in English.
- * `hi` is typed against `en`, so a missing Hindi string is a build error.
- * Hindi text should be checked by a native speaker before launch.
+ * Languages for the employer website. Admin pages (Kaam Line staff) stay in English.
+ * English lives here; every other language is a file in src/locales typed against it.
+ * The translations should be checked by native speakers before launch.
  */
 const en = {
   // common
   appName: 'Kaam Line',
-  logIn: 'Log in', signUp: 'Sign up', logOut: 'Log out', goToDashboard: 'Go to dashboard',
+  logIn: 'Log in', logOut: 'Log out', goToDashboard: 'Go to dashboard',
   loadingAccount: 'Loading your account…', tryAgain: 'Try again', cancel: 'Cancel', back: 'Back', next: 'Next',
   optional: '(optional)', all: 'All', none: 'None', perDay: 'day', jobCode: 'Job {code}',
   genericError: 'Something went wrong. Please try again.',
   networkError: 'Cannot reach the server. Check your connection and try again.',
-  langSwitch: 'हिन्दी', langSwitchLabel: 'Switch the language to Hindi',
+  language: 'Language', chooseLanguage: 'Choose a language',
   // navigation
   navDashboard: 'Dashboard', navPostJob: 'Post a job', navMyJobs: 'My jobs', navApplicants: 'Applicants', navComplaints: 'Complaints',
   navAdmin: 'Admin', mainNavigation: 'Main navigation', openMenu: 'Open menu', closeMenu: 'Close menu',
   // landing
-  landingBadge: 'Workers never pay',
-  landingHero: 'Hire reliable workers near you, through a simple SMS.',
+  
   landingSub: 'Kaam Line is a free job line for rural youth that works on any phone. You post a job here; matching workers nearby get it by SMS and reply with one key.',
   landingCtaPost: 'Post your first job', landingCtaHave: 'I already have an account',
   howTitle: 'How it works',
@@ -31,21 +30,20 @@ const en = {
   scam1: 'Kaam Line never asks a worker for money: no fee, deposit or registration charge.',
   scam2: 'Listings that ask workers to pay, or to WhatsApp a stranger, are blocked.',
   scam3: 'If someone claiming to be Kaam Line asks for money, it is not us. Workers can report it by replying 0.',
-  kaamlineNumber: 'Kaam Line number:', demoNumber: '1800 000 0000 (demo number)',
+  kaamlineNumber: 'Kaam Line number:', 
   footer: 'Kaam Line prototype. Telephone and SMS are simulated in this demo.',
   // signup / login
-  signupTitle: 'Create your employer account',
-  signupSub: 'Free for employers and workers. You can post a job right after signing up.',
-  businessName: 'Business name', contactPerson: 'Contact person',
-  mobile: 'Mobile number', mobileHint: '10 digits. We store it as +91…', email: 'Email',
-  password: 'Password', passwordHint: '8 to 64 characters.',
+  
+  businessName: 'Business name', 
+  mobile: 'Mobile number', email: 'Email',
+  password: 'Password', 
   udyam: 'Udyam or GST number', udyamHint: 'Adding it helps us verify your business faster.',
   createAccount: 'Create account', creatingAccount: 'Creating account…', alreadyRegistered: 'Already registered?',
   errBusiness: 'Enter your business name', errContact: 'Enter your name',
   errPhone: 'Enter a valid 10-digit mobile number', errEmail: 'Enter a valid email address',
-  errPwMin: 'Use at least 8 characters', errPwMax: 'Use at most 64 characters', errPwBytes: 'Too long. Use fewer Hindi letters',
+  errPwMin: 'Use at least 8 characters', errPwMax: 'Use at most 64 characters', errPwBytes: 'Too long. Use a shorter password',
   errPwEmpty: 'Enter your password',
-  loginSub: 'Welcome back. Log in to manage your jobs.', loggingIn: 'Logging in…', newHere: 'New here?', createAnAccount: 'Create an account',
+  loggingIn: 'Logging in…', newHere: 'New here?', 
   // redesigned landing + popups
   navHelp: 'Help', navHow: 'How it works', close: 'Close',
   heroTitle: 'Hire reliable workers', heroTitle2: 'Simple & fast',
@@ -62,12 +60,11 @@ const en = {
   trustHelpShort: 'Finished jobs raise it. Complaints from workers lower it.',
   // dashboard
   hello: 'Hello, {name}', summary: 'Summary', noDataYet: 'No data yet',
-  statOpenJobs: 'Open jobs', statOpenJobsNote: 'Published and alerting workers',
-  statNewApplicants: 'New applicants', statNewApplicantsNote: 'Workers who said yes to your job',
-  statScreenings: 'Screenings this week', statScreeningsNote: 'Workers you invited, next 7 days',
-  statComplaints: 'Open complaints', statComplaintsNote: 'Reports from workers',
+  statOpenJobs: 'Open jobs', 
+  statNewApplicants: 'New applicants', 
+  statScreenings: 'Screenings this week', 
+  statComplaints: 'Open complaints', 
   trustTitle: 'Trust score',
-  trustHelp: 'Starts at 50. +20 when verified, +5 for each job finished all good. Open complaints take off 10 (paid less, unsafe) or 20 (not paid, asked for money).',
   verificationTitle: 'Verification',
   verPending: 'Verification pending', verPendingBody: 'An admin will check your business. You can post jobs meanwhile; unverified employers get a stricter scam check.',
   verVerified: 'Verified employer', verVerifiedBody: 'Your business has been verified.',
@@ -118,7 +115,7 @@ const en = {
   crReview: 'Under review', crReviewBody: 'A Kaam Line admin will look at this job before workers see it. The result will appear here.',
   crRejected: 'Rejected', crRejectedBody: 'This job cannot be published. To post it, fix the problems below and create a new job.',
   crClosed: 'Closed', crClosedBody: 'This job is closed.',
-  crNotes: 'Notes from the check', crWhy: 'Why', crAlerted: 'Workers alerted:', crRisk: 'Risk score {n} out of 100',
+  crNotes: 'Notes from the check', crWhy: 'Why', crAlerted: 'Workers alerted:', 
   // applicants
   applicantsTitle: 'Applicants',
   applicantsSub: 'Workers who said yes to your jobs. A phone number is shown only after you invite a worker for screening.',
@@ -168,188 +165,67 @@ const en = {
 
 export type MsgKey = keyof typeof en
 
-const hi: Record<MsgKey, string> = {
-  appName: 'काम लाइन',
-  logIn: 'लॉग इन करें', signUp: 'साइन अप करें', logOut: 'लॉग आउट', goToDashboard: 'डैशबोर्ड पर जाएँ',
-  loadingAccount: 'आपका खाता खुल रहा है…', tryAgain: 'फिर से कोशिश करें', cancel: 'रद्द करें', back: 'पीछे', next: 'आगे',
-  optional: '(वैकल्पिक)', all: 'सभी', none: 'कोई नहीं', perDay: 'दिन', jobCode: 'काम-कोड {code}',
-  genericError: 'कुछ गड़बड़ हो गई। कृपया फिर से कोशिश करें।',
-  networkError: 'सर्वर से जुड़ नहीं पाए। इंटरनेट जाँचें और फिर से कोशिश करें।',
-  langSwitch: 'English', langSwitchLabel: 'भाषा अंग्रेज़ी में बदलें',
-  navDashboard: 'डैशबोर्ड', navPostJob: 'काम डालें', navMyJobs: 'मेरे काम', navApplicants: 'आवेदक', navComplaints: 'शिकायतें',
-  navAdmin: 'एडमिन', mainNavigation: 'मुख्य मेन्यू', openMenu: 'मेन्यू खोलें', closeMenu: 'मेन्यू बंद करें',
-  landingBadge: 'कामगारों से कभी पैसे नहीं लिए जाते',
-  landingHero: 'एक सीधे SMS से अपने पास के भरोसेमंद कामगार पाएँ।',
-  landingSub: 'काम लाइन गाँव के युवाओं के लिए मुफ़्त जॉब लाइन है, जो हर फ़ोन पर चलती है। आप यहाँ काम डालते हैं; पास के सही कामगारों को SMS मिलता है और वे एक बटन दबाकर जवाब देते हैं।',
-  landingCtaPost: 'अपना पहला काम डालें', landingCtaHave: 'मेरा खाता पहले से है',
-  howTitle: 'यह कैसे काम करता है',
-  step1Title: 'अपना काम डालें', step1Body: 'काम, रोज़ की मज़दूरी, जगह और तारीख़ें बताएँ। लगभग तीन मिनट लगते हैं।',
-  step2Title: 'हम उसकी जाँच करते हैं', step2Body: 'किसी कामगार के देखने से पहले हर विज्ञापन की धोखाधड़ी और गलत शर्तों के लिए जाँच होती है।',
-  step3Title: 'पास के कामगारों को SMS मिलता है', step3Body: 'सिर्फ़ आपके पास के वे कामगार, जो यही काम करते हैं और आपकी मज़दूरी पर राज़ी हैं।',
-  step4Title: 'जो हाँ कहें, उनसे मिलें', step4Body: 'कामगार का फ़ोन नंबर आपको तभी मिलता है जब वह उसे देने के लिए राज़ी हो।',
-  scamTitle: 'धोखाधड़ी कैसे पहचानें',
-  scam1: 'काम लाइन कभी किसी कामगार से पैसे नहीं माँगती: न फ़ीस, न जमा राशि, न रजिस्ट्रेशन शुल्क।',
-  scam2: 'जो विज्ञापन कामगारों से पैसे माँगें या किसी अनजान को WhatsApp करने को कहें, उन्हें रोक दिया जाता है।',
-  scam3: 'अगर कोई काम लाइन के नाम पर पैसे माँगे, तो वह हम नहीं हैं। कामगार 0 भेजकर इसकी शिकायत कर सकते हैं।',
-  kaamlineNumber: 'काम लाइन नंबर:', demoNumber: '1800 000 0000 (डेमो नंबर)',
-  footer: 'काम लाइन प्रोटोटाइप। इस डेमो में फ़ोन और SMS असली नहीं, नकली (सिम्युलेटेड) हैं।',
-  signupTitle: 'नियोक्ता खाता बनाएँ',
-  signupSub: 'नियोक्ताओं और कामगारों के लिए मुफ़्त। साइन अप के तुरंत बाद आप काम डाल सकते हैं।',
-  businessName: 'व्यवसाय का नाम', contactPerson: 'संपर्क व्यक्ति',
-  mobile: 'मोबाइल नंबर', mobileHint: '10 अंक। हम इसे +91… के रूप में रखते हैं।', email: 'ईमेल',
-  password: 'पासवर्ड', passwordHint: '8 से 64 अक्षर।',
-  udyam: 'उद्यम या GST नंबर', udyamHint: 'इसे जोड़ने से आपके व्यवसाय की जाँच जल्दी होती है।',
-  createAccount: 'खाता बनाएँ', creatingAccount: 'खाता बन रहा है…', alreadyRegistered: 'पहले से रजिस्टर्ड हैं?',
-  errBusiness: 'अपने व्यवसाय का नाम लिखें', errContact: 'अपना नाम लिखें',
-  errPhone: 'सही 10 अंकों का मोबाइल नंबर लिखें', errEmail: 'सही ईमेल पता लिखें',
-  errPwMin: 'कम से कम 8 अक्षर रखें', errPwMax: 'ज़्यादा से ज़्यादा 64 अक्षर रखें', errPwBytes: 'बहुत लंबा है। हिन्दी अक्षर कम करें',
-  errPwEmpty: 'अपना पासवर्ड लिखें',
-  loginSub: 'फिर से स्वागत है। अपने काम सँभालने के लिए लॉग इन करें।', loggingIn: 'लॉग इन हो रहा है…', newHere: 'नए हैं?', createAnAccount: 'खाता बनाएँ',
-  navHelp: 'मदद', navHow: 'यह कैसे काम करता है', close: 'बंद करें',
-  heroTitle: 'भरोसेमंद कामगार पाएँ', heroTitle2: 'आसान और तेज़',
-  workersAcross: 'पूरे भारत के गाँवों के कामगार',
-  tradeElectrician: 'बिजली मिस्त्री', tradeHousekeeper: 'घरेलू काम', tradeFactory: 'फ़ैक्टरी का काम', tradeTailor: 'दर्ज़ी',
-  tradeFarm: 'खेती का काम', tradeConstruction: 'निर्माण', tradeDriver: 'ड्राइवर', tradeMore: 'और भी बहुत कुछ…',
-  demoNumberNote: 'डेमो नंबर, कॉल मुफ़्त',
-  loginTitle: 'लॉग इन', loginWelcome: 'फिर से स्वागत है। अपने काम सँभालने के लिए लॉग इन करें।',
-  registerTitle: 'रजिस्टर करें', registerCta: 'रजिस्टर करें',
-  registerSub: 'आपके और कामगारों के लिए मुफ़्त। रजिस्टर करते ही पहला काम डालें।',
-  yourName: 'आपका नाम', businessNameEg: 'जैसे, शर्मा बिल्डर्स',
-  passwordHintShort: 'कम से कम 8 अक्षर', addUdyam: 'GST या उद्यम नंबर जोड़ें',
-  showPassword: 'पासवर्ड दिखाएँ', hidePassword: 'पासवर्ड छिपाएँ',
-  trustHelpShort: 'पूरे हुए काम इसे बढ़ाते हैं। कामगारों की शिकायतें इसे घटाती हैं।',
-  hello: 'नमस्ते, {name}', summary: 'सारांश', noDataYet: 'अभी डेटा नहीं',
-  statOpenJobs: 'खुले काम', statOpenJobsNote: 'प्रकाशित, कामगारों को SMS जा रहे हैं',
-  statNewApplicants: 'नए आवेदक', statNewApplicantsNote: 'जिन कामगारों ने आपके काम के लिए हाँ कहा',
-  statScreenings: 'इस हफ़्ते की मुलाक़ातें', statScreeningsNote: 'जिन्हें आपने बुलाया, अगले 7 दिन',
-  statComplaints: 'खुली शिकायतें', statComplaintsNote: 'कामगारों की शिकायतें',
-  trustTitle: 'भरोसा स्कोर',
-  trustHelp: '50 से शुरू। सत्यापित होने पर +20, हर अच्छे से पूरे हुए काम पर +5। खुली शिकायतें 10 (कम भुगतान, असुरक्षित) या 20 (भुगतान नहीं, पैसे माँगे) घटाती हैं।',
-  verificationTitle: 'सत्यापन',
-  verPending: 'सत्यापन बाकी है', verPendingBody: 'एडमिन आपके व्यवसाय की जाँच करेंगे। तब तक आप काम डाल सकते हैं; असत्यापित नियोक्ताओं की जाँच थोड़ी सख़्त होती है।',
-  verVerified: 'सत्यापित नियोक्ता', verVerifiedBody: 'आपका व्यवसाय सत्यापित है।',
-  verSuspended: 'खाता निलंबित', verSuspendedBody: 'कामगारों की शिकायतों के बाद आपका खाता निलंबित है। काम लाइन सहायता से संपर्क करें।',
-  noJobsTitle: 'अभी कोई काम नहीं', noJobsBody: 'अपना पहला काम डालें, हम पास के सही कामगारों को SMS भेजेंगे।',
-  postJobTitle: 'काम डालें', progress: 'प्रगति', stepOf: 'चरण {n} / 3',
-  stepWork: 'काम', stepPay: 'मज़दूरी और समय', stepPlace: 'जगह और झलक',
-  typeOfWork: 'काम का प्रकार', choose: 'चुनें…',
-  jobTitle: 'काम का नाम', jobTitleHint: 'छोटा रखें, जैसे “Mason helper”। कामगार इसे SMS में देखते हैं।',
-  whatWork: 'कामगार क्या करेगा?', whatWorkHint: 'कामगारों से कभी पैसे न माँगें, और फ़ोन नंबर या लिंक न डालें।',
-  workersNeeded: 'कितने कामगार चाहिए',
-  dailyWage: 'रोज़ की मज़दूरी (₹)', dailyWageHint: 'प्रति दिन, पूरे रुपयों में।', payCycleQ: 'भुगतान कितनी बार करेंगे?',
-  hoursPerDay: 'रोज़ कितने घंटे', daysPerWeek: 'हफ़्ते में कितने दिन', startDate: 'शुरू होने की तारीख़', endDate: 'ख़त्म होने की तारीख़',
-  benefitsProvided: 'मिलने वाली सुविधाएँ', whereWork: 'काम कहाँ है?',
-  smsWorkersGet: 'कामगारों को जाने वाला SMS', smsChoose: 'संदेश देखने के लिए जगह चुनें।',
-  smsPreparing: 'झलक तैयार हो रही है…', smsError: 'झलक नहीं बन पाई। पीछे जाकर अपने जवाब जाँचें।',
-  smsNote: 'दूरी हर कामगार के लिए अलग निकाली जाती है (5.5 km सिर्फ़ उदाहरण है)। असली 4 अंकों का काम-कोड सेव करने पर मिलता है।',
-  saveDraft: 'ड्राफ़्ट सेव करें', saving: 'सेव हो रहा है…',
-  errCategory: 'काम का प्रकार चुनें', errTitleMin: 'नाम में कम से कम 3 अक्षर हों', errTitleMax: 'नाम 80 अक्षरों से छोटा रखें',
-  errDescMin: 'काम को कम से कम 10 अक्षरों में बताएँ', errDescMax: '1000 अक्षरों से कम रखें',
-  errOpeningsReq: 'कितने कामगार चाहिए, लिखें', errWhole: 'सिर्फ़ पूरी संख्या', errOpeningsMin: 'कम से कम 1', errOpeningsMax: 'ज़्यादा से ज़्यादा 500',
-  errWageReq: 'रोज़ की मज़दूरी रुपयों में लिखें', errWageWhole: 'सिर्फ़ पूरे रुपये', errWageMin: 'मज़दूरी 0 से ज़्यादा होनी चाहिए',
-  errPay: 'भुगतान कितनी बार होगा, चुनें', errHoursReq: 'रोज़ के घंटे लिखें', errHoursMin: '0 से ज़्यादा घंटे', errHoursMax: 'ज़्यादा से ज़्यादा 12 घंटे',
-  errDaysReq: 'हफ़्ते के दिन लिखें', errDaysWhole: 'सिर्फ़ पूरे दिन', errDaysMin: 'कम से कम 1 दिन', errDaysMax: 'ज़्यादा से ज़्यादा 6 दिन',
-  errStart: 'शुरू की तारीख़ चुनें', errStartPast: 'शुरू की तारीख़ बीत चुकी नहीं हो सकती', errEndBefore: 'ख़त्म की तारीख़ शुरू की तारीख़ से पहले नहीं हो सकती',
-  errPin: 'सूची से काम की जगह चुनें',
-  pinPlaceholder: 'पिन कोड या गाँव का नाम लिखें', pinDemo: 'डेमो पिन कोड: 999001 से 999004।',
-  pinMatches: 'मिलती जगहें', pinLoadError: 'जगहें नहीं खुलीं। फिर से कोशिश करें।', pinNone: '“{q}” के लिए कोई जगह नहीं मिली।',
-  mapOf: '{place} का नक्शा',
-  myJobsTitle: 'मेरे काम', loadingJobs: 'आपके काम खुल रहे हैं…', jobsLoadError: 'आपके काम नहीं खुल पाए।',
-  jobsEmptyBody: 'आपके डाले हुए काम यहाँ दिखेंगे।', postFirstJob: 'अपना पहला काम डालें',
-  hiringFunnel: 'भर्ती की स्थिति', fAlerted: 'SMS गया', fApplied: 'आवेदन', fScreening: 'मुलाक़ात', fHired: 'काम पर रखे',
-  loadingJob: 'काम खुल रहा है…', jobNotFound: 'यह काम नहीं मिला।', jobLoadError: 'यह काम नहीं खुल पाया।', backToJobs: 'मेरे कामों पर वापस',
-  rowWorkers: 'कितने कामगार', rowWage: 'रोज़ की मज़दूरी', rowWageValue: '₹{wage}, भुगतान: {cycle}', rowHours: 'समय',
-  rowHoursValue: 'रोज़ {h} घंटे, हफ़्ते में {d} दिन', rowDates: 'तारीख़ें', rowDatesTo: '{start} से {end}', rowNoEnd: '{start} (कोई अंतिम तारीख़ नहीं)',
-  rowBenefits: 'सुविधाएँ', rowLocation: 'जगह',
-  draftNote: 'यह ड्राफ़्ट है। जाँच और प्रकाशन के बाद ही कामगारों को SMS जाएगा।',
-  checkPublish: 'जाँचें और प्रकाशित करें', checking: 'जाँच हो रही है…', seeApplicants: 'आवेदक देखें',
-  closeTitle: 'यह काम बंद करें',
-  closeBody: 'नए SMS बंद हो जाएँगे। जिन्होंने आवेदन किया या जिन्हें बुलाया गया और जो अभी इंतज़ार में हैं, उन्हें SMS जाएगा कि काम बंद है। काम पर रखे कामगारों पर असर नहीं होगा।',
-  closeJob: 'काम बंद करें', closeConfirm: 'हाँ, काम बंद करें', closing: 'बंद हो रहा है…',
-  smsWithCode: 'कामगारों को जाने वाला SMS (काम-कोड {code})',
-  checkResult: 'जाँच का नतीजा',
-  crPublished: 'प्रकाशित', crPublishedBody: 'आपका काम जाँच में पास हुआ।',
-  crReview: 'जाँच में', crReviewBody: 'कामगारों के देखने से पहले काम लाइन के एडमिन इसे देखेंगे। नतीजा यहीं दिखेगा।',
-  crRejected: 'अस्वीकृत', crRejectedBody: 'यह काम प्रकाशित नहीं हो सकता। नीचे की कमियाँ ठीक करके नया काम डालें।',
-  crClosed: 'बंद', crClosedBody: 'यह काम बंद है।',
-  crNotes: 'जाँच की टिप्पणियाँ', crWhy: 'क्यों', crAlerted: 'जिन कामगारों को SMS गया:', crRisk: 'जोखिम स्कोर 100 में से {n}',
-  applicantsTitle: 'आवेदक',
-  applicantsSub: 'जिन कामगारों ने आपके काम के लिए हाँ कहा। फ़ोन नंबर तभी दिखता है जब आप कामगार को मिलने बुलाते हैं।',
-  fJob: 'काम', allJobs: 'सभी काम', fStatus: 'स्थिति',
-  loadingApplicants: 'आवेदक खुल रहे हैं…', applicantsError: 'आवेदक नहीं खुल पाए।',
-  noApplicants: 'अभी कोई आवेदक नहीं', noApplicantsFiltered: 'इन फ़िल्टर से कोई आवेदक नहीं मिला।',
-  noApplicantsBody: 'जब कोई कामगार आपके काम के SMS पर 1 भेजेगा, वह यहाँ दिखेगा।',
-  worker: 'कामगार', itiVerified: 'ITI सत्यापित', noVillage: 'गाँव नहीं बताया', kmAway: '{km} km दूर',
-  forJob: 'काम: {title} (काम-कोड {code})', skills: 'हुनर', whyMatched: 'क्यों मिलाया:',
-  phoneHidden: 'फ़ोन नंबर तब तक छिपा है जब तक आप इस कामगार को मिलने नहीं बुलाते।',
-  screeningLabel: 'मुलाक़ात:', screeningWhere: '{when} IST, जगह: {place}', willCome: 'कामगार आएगा', waitingReply: 'कामगार के जवाब का इंतज़ार',
-  agreedWage: 'तय मज़दूरी:', agreedWageBody: '₹{wage}/दिन। कामगार के पास इसकी SMS रसीद है।',
-  whenIndia: 'तारीख़ और समय (भारतीय समय)', place: 'जगह', placeHint: 'कामगार कहाँ आए, जैसे “साइट ऑफ़िस, रामपुर”।',
-  inviteNote: 'कामगार को इसका SMS जाएगा। उसका फ़ोन नंबर आपको दिखने लगेगा।',
-  sendInvite: 'बुलावा भेजें', sending: 'भेजा जा रहा है…',
-  agreedDailyWage: 'तय रोज़ की मज़दूरी (₹)', agreedWageHint: 'डाली गई ₹{wage} की मज़दूरी से कम नहीं हो सकती। कामगार को इसकी SMS रसीद मिलेगी।',
-  confirmHire: 'काम पर रखना पक्का करें', hiring: 'हो रहा है…',
-  actInvite: 'मिलने बुलाएँ', actHire: 'काम पर रखें', actReschedule: 'समय बदलें', actReject: 'मना करें', rejecting: 'मना किया जा रहा है…',
-  actFinish: 'काम पूरा हुआ', actLeftEarly: 'कामगार ने बीच में छोड़ा',
-  complaintsTitle: 'शिकायतें',
-  complaintsSub: 'कामगारों ने आपके कामों के बारे में क्या बताया। खुली शिकायतें तब तक आपका भरोसा स्कोर घटाती हैं जब तक एडमिन उन्हें सुलझा न दें।',
-  suspendedTitle: 'आपका खाता निलंबित है',
-  suspendedBody: 'दो अलग-अलग कामगारों ने पैसों की शिकायत की है। आपके काम बंद कर दिए गए हैं। नीचे की शिकायतों का जवाब दें; एडमिन आपके खाते की जाँच करेंगे।',
-  loadingComplaints: 'शिकायतें खुल रही हैं…', complaintsError: 'शिकायतें नहीं खुल पाईं।',
-  noComplaints: 'कोई शिकायत नहीं', noComplaintsBody: 'आपके कामों के बारे में कोई शिकायत नहीं आई।',
-  noDetails: 'कामगार ने ब्योरा नहीं दिया।', nameHidden: 'कामगार का नाम नियोक्ताओं को नहीं बताया जाता।',
-  yourReply: 'आपका जवाब', reply: 'जवाब', updateReply: 'अपना जवाब बदलें', replyHint: 'काम लाइन एडमिन आपका जवाब पढ़ते हैं।', sendReply: 'जवाब भेजें',
-  'cat.farm': 'खेती का काम', 'cat.construction': 'निर्माण', 'cat.factory': 'फ़ैक्टरी', 'cat.shop': 'दुकान', 'cat.delivery': 'डिलीवरी',
-  'cat.driving': 'ड्राइविंग', 'cat.electrical': 'बिजली का काम', 'cat.plumbing': 'प्लंबिंग', 'cat.tailoring': 'सिलाई',
-  'cat.domestic': 'घरेलू काम', 'cat.other': 'अन्य',
-  'pay.daily': 'रोज़', 'pay.weekly': 'हर हफ़्ते', 'pay.monthly': 'हर महीने',
-  'ben.food': 'खाना', 'ben.stay': 'रहना', 'ben.transport': 'आना-जाना',
-  'job.draft': 'ड्राफ़्ट', 'job.in_review': 'जाँच में', 'job.published': 'प्रकाशित', 'job.rejected': 'अस्वीकृत', 'job.closed': 'बंद',
-  'app.applied': 'आवेदन किया', 'app.screening': 'मिलने बुलाया', 'app.hired': 'काम पर रखा', 'app.rejected': 'नहीं चुना',
-  'app.withdrawn': 'कामगार ने नाम वापस लिया', 'app.completed': 'काम पूरा', 'app.left_early': 'बीच में छोड़ा',
-  'kind.paid_less': 'वादे से कम भुगतान', 'kind.not_paid': 'भुगतान नहीं हुआ', 'kind.unsafe': 'असुरक्षित काम',
-  'kind.asked_money': 'कामगार से पैसे माँगे', 'kind.other': 'अन्य समस्या',
-  'cst.open': 'खुली', 'cst.resolved': 'सुलझी', 'cst.dismissed': 'ख़ारिज',
-  'err.INVALID_CREDENTIALS': 'ईमेल या पासवर्ड गलत है।', 'err.EMAIL_TAKEN': 'इस ईमेल से खाता पहले से है।',
-  'err.PHONE_TAKEN': 'इस फ़ोन नंबर से खाता पहले से है।', 'err.RATE_LIMITED': 'बहुत ज़्यादा कोशिशें। एक मिनट रुककर फिर करें।',
-  'err.EMPLOYER_SUSPENDED': 'आपका खाता निलंबित है।', 'err.OPENINGS_FILLED': 'इस काम की सभी जगहें भर गई हैं।',
-  'err.WAGE_BELOW_POSTED': 'तय मज़दूरी डाली गई मज़दूरी से कम नहीं हो सकती।', 'err.VALIDATION': 'कृपया जाँचें: {message}',
+/** The languages Sarvam handles, each named in its own script. Odia is 'or' (ISO 639-1); Sarvam calls it od-IN. */
+export const LANGUAGES = [
+  { code: 'en', name: 'English', english: 'English' },
+  { code: 'hi', name: 'हिन्दी', english: 'Hindi' },
+  { code: 'bn', name: 'বাংলা', english: 'Bengali' },
+  { code: 'mr', name: 'मराठी', english: 'Marathi' },
+  { code: 'te', name: 'తెలుగు', english: 'Telugu' },
+  { code: 'ta', name: 'தமிழ்', english: 'Tamil' },
+  { code: 'gu', name: 'ગુજરાતી', english: 'Gujarati' },
+  { code: 'kn', name: 'ಕನ್ನಡ', english: 'Kannada' },
+  { code: 'ml', name: 'മലയാളം', english: 'Malayalam' },
+  { code: 'pa', name: 'ਪੰਜਾਬੀ', english: 'Punjabi' },
+  { code: 'or', name: 'ଓଡ଼ିଆ', english: 'Odia' },
+] as const
+export type Lang = (typeof LANGUAGES)[number]['code']
+
+/** One translation. `msgs` is typed against English, so a missing string is a build error. */
+export type Locale = {
+  msgs: Record<MsgKey, string>
+  /** Listing-check reasons arrive from the server in English; known ones are translated. */
+  reasons: Record<string, string>
+  /** Replaces the start of "Rejected by Kaam Line admin: …". */
+  adminRejected: string
 }
 
-/** Listing-check reasons come from the server in English; known ones are shown in Hindi. */
-const REASONS_HI: Record<string, string> = {
-  'Asks workers to pay money (a fee, deposit or registration charge). Kaam Line workers never pay.': 'कामगारों से पैसे माँगे गए हैं (फ़ीस, जमा राशि या रजिस्ट्रेशन शुल्क)। काम लाइन पर कामगार कभी पैसे नहीं देते।',
-  'Discriminatory wording. Jobs cannot be limited by gender, caste or religion.': 'भेदभाव वाली भाषा। काम को लिंग, जाति या धर्म के आधार पर सीमित नहीं किया जा सकता।',
-  'Work for people under 18 is not allowed.': '18 साल से कम उम्र के लोगों से काम करवाना मना है।',
-  'Contains a phone number, link or WhatsApp request. Workers must reply through Kaam Line.': 'इसमें फ़ोन नंबर, लिंक या WhatsApp की बात है। कामगारों को काम लाइन से ही जवाब देना होता है।',
-  'The daily wage is more than twice the usual for this type of work.': 'रोज़ की मज़दूरी इस तरह के काम की आम मज़दूरी से दोगुनी से ज़्यादा है।',
-  'Vague promises such as “easy money” or “work from home, no skill needed”.': 'अस्पष्ट वादे, जैसे “आसान पैसा” या “घर बैठे काम, कोई हुनर नहीं चाहिए”।',
-  'Your business is not verified yet.': 'आपका व्यवसाय अभी सत्यापित नहीं है।',
-  'The same text was posted by another employer.': 'यही विवरण किसी दूसरे नियोक्ता ने भी डाला है।',
-  'Employer account suspended.': 'नियोक्ता का खाता निलंबित है।',
-  'An AI review flagged this listing as risky.': 'AI जाँच ने इस विज्ञापन को जोखिम भरा बताया।',
-}
-
-export type Lang = 'en' | 'hi'
 const STORE = 'kaamline_lang'
-const DICTS: Record<Lang, Record<MsgKey, string>> = { en, hi }
+const isLang = (v: string | null): v is Lang => LANGUAGES.some((l) => l.code === v)
+// Each language is its own small file, loaded only when someone picks it.
+const loaders = import.meta.glob<{ default: Locale }>('../locales/*.ts')
+const loaded: Partial<Record<Lang, Locale>> = {}
+const load = async (l: Lang) => {
+  if (l === 'en' || loaded[l]) return
+  loaded[l] = (await loaders[`../locales/${l}.ts`]()).default
+}
 
 type I18n = { lang: Lang; setLang: (l: Lang) => void; t: (key: MsgKey, vars?: Record<string, string | number>) => string; reason: (r: string) => string }
 const Ctx = createContext<I18n | null>(null)
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [lang, setLangState] = useState<Lang>(() => (localStorage.getItem(STORE) === 'hi' ? 'hi' : 'en'))
-  useEffect(() => { document.documentElement.lang = lang === 'hi' ? 'hi' : 'en' }, [lang])
+  const [lang, setLangState] = useState<Lang>(() => { const v = localStorage.getItem(STORE); return isLang(v) ? v : 'en' })
+  // English shows until the file arrives (a few milliseconds), so the page never waits blank.
+  const [ready, setReady] = useState<Lang>('en')
+  useEffect(() => {
+    let live = true
+    load(lang).then(() => { if (live) setReady(lang) }, () => { if (live) setReady('en') })
+    return () => { live = false }
+  }, [lang])
+  useEffect(() => { document.documentElement.lang = ready }, [ready])
   const setLang = useCallback((l: Lang) => { localStorage.setItem(STORE, l); setLangState(l) }, [])
-  const value = useMemo<I18n>(() => ({
-    lang, setLang,
-    t: (key, vars) => (DICTS[lang][key] ?? en[key]).replace(/\{(\w+)\}/g, (_, k) => String(vars?.[k] ?? `{${k}}`)),
-    reason: (r) => {
-      if (lang !== 'hi') return r
-      if (r.startsWith('Rejected by Kaam Line admin')) return 'काम लाइन एडमिन ने अस्वीकार किया' + r.slice('Rejected by Kaam Line admin'.length)
-      return REASONS_HI[r] ?? r
-    },
-  }), [lang, setLang])
+  const value = useMemo<I18n>(() => {
+    const loc = ready === 'en' ? undefined : loaded[ready]
+    return {
+      lang: ready, setLang,
+      t: (key, vars) => (loc?.msgs[key] ?? en[key]).replace(/\{(\w+)\}/g, (_, k) => String(vars?.[k] ?? `{${k}}`)),
+      reason: (r) => {
+        if (!loc) return r
+        if (r.startsWith('Rejected by Kaam Line admin')) return loc.adminRejected + r.slice('Rejected by Kaam Line admin'.length)
+        return loc.reasons[r] ?? r
+      },
+    }
+  }, [ready, setLang])
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
 
@@ -359,7 +235,7 @@ export function useI18n() {
   return c
 }
 
-/** Message for an error from api(): Hindi for known codes, else the server's message. */
+/** Message for an error from api(): translated for known codes, else the server's message. */
 export function useErrorText() {
   const { t } = useI18n()
   return (e: unknown) => {

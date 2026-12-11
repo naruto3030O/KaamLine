@@ -11,6 +11,12 @@ import time
 from conftest import API, WEB
 
 
+def choose(page, code):
+    """Open the language list and pick one (the first visible language button on the page)."""
+    page.locator('[data-testid^="lang-toggle"]:visible').first.click()
+    page.get_by_test_id(f"lang-{code}").click()
+
+
 def test_employer_happy_path(page):
     run = str(int(time.time() * 1000))[-9:]
     email, phone = f"e2e{run}@demo.example", "9" + run
@@ -19,10 +25,13 @@ def test_employer_happy_path(page):
     # 1. Landing page, Hindi and back
     page.goto(WEB + "/")
     page.get_by_role("heading", name=re.compile("^Hire reliable workers")).wait_for()
-    page.get_by_test_id("lang-toggle").click()
+    choose(page, "hi")
     page.get_by_role("heading", name=re.compile("^भरोसेमंद कामगार पाएँ")).wait_for()
     assert page.evaluate("document.documentElement.lang") == "hi"
-    page.get_by_test_id("lang-toggle").click()
+    choose(page, "ta")
+    page.get_by_role("heading", name=re.compile("^நம்பகமான தொழிலாளர்கள்")).wait_for()
+    assert page.evaluate("document.documentElement.lang") == "ta"
+    choose(page, "en")
     page.get_by_role("heading", name=re.compile("^Hire reliable workers")).wait_for()
 
     # 2. Sign up
@@ -74,8 +83,11 @@ def test_employer_happy_path(page):
     result.get_by_role("heading", name="Rejected").wait_for()
     assert "Asks workers to pay money" in result.inner_text()
 
-    # 6. The same result in Hindi, including the reason
-    page.get_by_test_id("lang-toggle").click()
+    # 6. The same result in Bengali and Hindi, including the reason
+    choose(page, "bn")
+    result.get_by_role("heading", name="বাতিল").wait_for()
+    assert "কর্মীদের কাছে টাকা চাওয়া হয়েছে" in result.inner_text()
+    choose(page, "hi")
     result.get_by_role("heading", name="अस्वीकृत").wait_for()
     assert "कामगारों से पैसे माँगे गए हैं" in result.inner_text()
     page.get_by_role("link", name="डैशबोर्ड").first.click()
@@ -83,7 +95,7 @@ def test_employer_happy_path(page):
     page.set_viewport_size({"width": 360, "height": 740})
     assert page.evaluate("document.documentElement.scrollWidth") <= 360, "Hindi dashboard overflows at 360 px"
     page.set_viewport_size({"width": 1280, "height": 900})
-    page.get_by_test_id("lang-toggle").click()
+    choose(page, "en")
     page.get_by_role("button", name="Log out").click()
     page.wait_for_url("**/login")
 
