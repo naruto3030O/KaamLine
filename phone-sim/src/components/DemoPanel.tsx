@@ -70,86 +70,87 @@ export function DemoPanel() {
   };
 
   return (
-    <aside className="flex w-full max-w-sm flex-col gap-4 rounded-2xl border border-slate-800 bg-slate-900/75 p-5 shadow-xl">
-      {/* Mode switch */}
-      <div>
-        <div className="mb-2 text-xs font-semibold tracking-wider text-slate-400 uppercase">
-          Handset Mode
+    <aside className="flex w-full flex-col gap-5 rounded-2xl border border-[#E4E7EB] bg-white p-5 shadow-sm sm:p-6">
+      {/* Mode & Call Agent Grid */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div>
+          <div className="mb-2 text-[11px] font-semibold tracking-wider text-[#475569] uppercase">
+            Handset Mode
+          </div>
+          <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-[#F1F3F5] p-1">
+            <button
+              type="button"
+              onClick={() => setMode('keypad')}
+              className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-all duration-150 ${
+                mode === 'keypad'
+                  ? 'bg-[#1E3A5F] text-white shadow-sm'
+                  : 'text-[#475569] hover:text-[#0F172A]'
+              }`}
+            >
+              <Grip className="h-3.5 w-3.5" />
+              Keypad
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode('smartphone')}
+              className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-all duration-150 ${
+                mode === 'smartphone'
+                  ? 'bg-[#1E3A5F] text-white shadow-sm'
+                  : 'text-[#475569] hover:text-[#0F172A]'
+              }`}
+            >
+              <SmartphoneIcon className="h-3.5 w-3.5" />
+              Smartphone
+            </button>
+          </div>
         </div>
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            onClick={() => setMode('keypad')}
-            className={`flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${
-              mode === 'keypad'
-                ? 'bg-sky-500 text-slate-950 shadow-md'
-                : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-            }`}
-          >
-            <Grip className="h-4 w-4" />
-            Keypad phone
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode('smartphone')}
-            className={`flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${
-              mode === 'smartphone'
-                ? 'bg-sky-500 text-slate-950 shadow-md'
-                : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-            }`}
-          >
-            <SmartphoneIcon className="h-4 w-4" />
-            Smartphone
-          </button>
-        </div>
-      </div>
 
-      {/* Call Agent Mode */}
-      <div>
-        <div className="mb-1.5 text-xs font-semibold tracking-wider text-slate-400 uppercase">
-          Call Agent
-        </div>
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            onClick={() => setCallMode('ai')}
-            className={`rounded-xl px-2.5 py-2 text-xs font-semibold transition ${
-              callMode === 'ai'
-                ? 'bg-emerald-500 text-slate-950 shadow-md'
-                : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-            }`}
-          >
-            AI Voice (120B)
-          </button>
-          <button
-            type="button"
-            onClick={() => setCallMode('ivr')}
-            className={`rounded-xl px-2.5 py-2 text-xs font-semibold transition ${
-              callMode === 'ivr'
-                ? 'bg-emerald-500 text-slate-950 shadow-md'
-                : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-            }`}
-          >
-            Classic IVR (1/2)
-          </button>
+        <div>
+          <div className="mb-2 text-[11px] font-semibold tracking-wider text-[#475569] uppercase">
+            Call Agent
+          </div>
+          <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-[#F1F3F5] p-1">
+            <button
+              type="button"
+              onClick={() => setCallMode('ai')}
+              className={`cursor-pointer rounded-lg px-2.5 py-2 text-xs font-semibold transition-all duration-150 ${
+                callMode === 'ai'
+                  ? 'bg-[#2563EB] text-white shadow-sm'
+                  : 'text-[#475569] hover:text-[#0F172A]'
+              }`}
+            >
+              AI Voice (120B)
+            </button>
+            <button
+              type="button"
+              onClick={() => setCallMode('ivr')}
+              className={`cursor-pointer rounded-lg px-2.5 py-2 text-xs font-semibold transition-all duration-150 ${
+                callMode === 'ivr'
+                  ? 'bg-[#2563EB] text-white shadow-sm'
+                  : 'text-[#475569] hover:text-[#0F172A]'
+              }`}
+            >
+              Classic IVR
+            </button>
+          </div>
         </div>
       </div>
 
       {/* SIM Picker + Sound */}
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-2 border-t border-[#E4E7EB] pt-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <label
               htmlFor="sim-picker"
-              className="text-xs font-semibold tracking-wider text-slate-400 uppercase"
+              className="text-[11px] font-semibold tracking-wider text-[#475569] uppercase"
             >
-              SIM Number
+              SIM Account
             </label>
             <span
-              className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+              className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
                 registered
-                  ? 'bg-emerald-500/15 text-emerald-300'
-                  : 'bg-amber-500/15 text-amber-300'
+                  ? 'bg-emerald-50 text-[#059669] ring-1 ring-emerald-200'
+                  : 'bg-amber-50 text-amber-700 ring-1 ring-amber-200'
               }`}
             >
               {registered ? 'Registered' : 'New'}
@@ -157,10 +158,10 @@ export function DemoPanel() {
           </div>
           <div className="flex items-center gap-1.5">
             <span
-              className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
+              className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
                 backendOnline
-                  ? 'bg-emerald-500/15 text-emerald-300'
-                  : 'bg-rose-500/20 text-rose-300'
+                  ? 'bg-emerald-50 text-[#059669]'
+                  : 'bg-red-50 text-[#DC2626]'
               }`}
             >
               {backendOnline ? 'API OK' : 'Offline'}
@@ -168,9 +169,9 @@ export function DemoPanel() {
             <button
               type="button"
               onClick={() => setSoundEnabled(!soundEnabled)}
-              className="flex items-center gap-1 rounded-lg bg-slate-800 px-2 py-1 text-xs text-slate-300 hover:bg-slate-700"
+              className="flex cursor-pointer items-center gap-1 rounded-lg border border-[#E4E7EB] bg-[#F8FAFC] px-2.5 py-1 text-xs font-medium text-[#0F172A] transition hover:bg-[#F1F3F5]"
             >
-              {soundEnabled ? <Volume2 className="h-3.5 w-3.5 text-emerald-400" /> : <VolumeX className="h-3.5 w-3.5 text-slate-500" />}
+              {soundEnabled ? <Volume2 className="h-3.5 w-3.5 text-[#059669]" /> : <VolumeX className="h-3.5 w-3.5 text-[#475569]" />}
               {soundEnabled ? 'Sound on' : 'Muted'}
             </button>
           </div>
@@ -180,7 +181,7 @@ export function DemoPanel() {
             id="sim-picker"
             value={simPhone}
             onChange={(e) => setSimPhone(e.target.value)}
-            className="min-w-0 flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
+            className="min-w-0 flex-1 cursor-pointer rounded-xl border border-[#E4E7EB] bg-[#F8FAFC] px-3 py-2 text-sm font-medium text-[#0F172A]"
           >
             {!DEMO_SIMS.some((s) => s.phone === simPhone) && (
               <option value={simPhone}>New Account ({simPhone}) — Unregistered</option>
@@ -194,7 +195,7 @@ export function DemoPanel() {
           <button
             type="button"
             onClick={createNewSim}
-            className="shrink-0 rounded-xl bg-emerald-500 px-3 py-2 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400"
+            className="shrink-0 cursor-pointer rounded-xl bg-[#059669] px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-700"
             title="Generate a fresh unregistered phone number"
           >
             + New
@@ -203,42 +204,42 @@ export function DemoPanel() {
       </div>
 
       {/* Demo Actions */}
-      <div>
-        <div className="mb-2 text-xs font-semibold tracking-wider text-slate-400 uppercase">
-          Demo Controls
+      <div className="border-t border-[#E4E7EB] pt-4">
+        <div className="mb-2.5 text-[11px] font-semibold tracking-wider text-[#475569] uppercase">
+          Demo &amp; Reminder Controls
         </div>
         <div className="grid grid-cols-3 gap-2">
           <button
             type="button"
             onClick={() => triggerScam('sms')}
-            className="flex flex-col items-center gap-1 rounded-xl border border-amber-500/30 bg-amber-500/10 px-2 py-2 text-[11px] font-medium text-amber-200 transition hover:bg-amber-500/20"
+            className="flex cursor-pointer flex-col items-center gap-1 rounded-xl border border-amber-200 bg-amber-50/70 px-2 py-2.5 text-[11px] font-semibold text-amber-800 transition hover:bg-amber-100"
           >
-            <ShieldAlert className="h-4 w-4 text-amber-400" />
+            <ShieldAlert className="h-4 w-4 text-amber-600" />
             Send scam SMS
           </button>
           <button
             type="button"
             onClick={() => triggerScam('call')}
-            className="flex flex-col items-center gap-1 rounded-xl border border-rose-500/30 bg-rose-500/10 px-2 py-2 text-[11px] font-medium text-rose-200 transition hover:bg-rose-500/20"
+            className="flex cursor-pointer flex-col items-center gap-1 rounded-xl border border-red-200 bg-red-50/70 px-2 py-2.5 text-[11px] font-semibold text-[#DC2626] transition hover:bg-red-100"
           >
-            <PhoneIncoming className="h-4 w-4 text-rose-400" />
+            <PhoneIncoming className="h-4 w-4 text-[#DC2626]" />
             Scam call
           </button>
           <button
             type="button"
             onClick={triggerFollowupsDemo}
-            className="flex flex-col items-center gap-1 rounded-xl border border-sky-500/30 bg-sky-500/10 px-2 py-2 text-[11px] font-medium text-sky-200 transition hover:bg-sky-500/20"
+            className="flex cursor-pointer flex-col items-center gap-1 rounded-xl border border-blue-200 bg-blue-50/70 px-2 py-2.5 text-[11px] font-semibold text-[#2563EB] transition hover:bg-blue-100"
           >
-            <Clock className="h-4 w-4 text-sky-400" />
+            <Clock className="h-4 w-4 text-[#2563EB]" />
             Run follow-ups
           </button>
         </div>
-        <div className="mt-2 flex items-center gap-2">
+        <div className="mt-2.5 flex items-center gap-2">
           <select
             aria-label="Reminder time"
             value={reminderDelaySec}
             onChange={(e) => setReminderDelaySec(Number(e.target.value))}
-            className="min-w-0 flex-1 rounded-xl border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-200"
+            className="min-w-0 flex-1 cursor-pointer rounded-xl border border-[#E4E7EB] bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-[#0F172A]"
           >
             <option value={10}>Reminder: 10 sec (Demo)</option>
             <option value={30}>Reminder: 30 sec</option>
@@ -248,7 +249,7 @@ export function DemoPanel() {
           <button
             type="button"
             onClick={() => triggerRemindersDemo(true)}
-            className="shrink-0 rounded-xl border border-emerald-500/30 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/25"
+            className="shrink-0 cursor-pointer rounded-xl bg-[#1E3A5F] px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-[#162d4a]"
           >
             Reminder Call
           </button>
@@ -256,7 +257,7 @@ export function DemoPanel() {
       </div>
 
       {/* Live state & transcript */}
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-2.5 border-t border-[#E4E7EB] pt-4">
         {call.status === 'active' && !call.ended && call.expect === 'speech' && (
           <form
             onSubmit={(e) => {
@@ -265,19 +266,19 @@ export function DemoPanel() {
               submitSpeechText(speechText);
               setSpeechText('');
             }}
-            className="flex flex-col gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3"
+            className="flex flex-col gap-2 rounded-xl border border-blue-200 bg-blue-50/60 p-3"
           >
             <label
               htmlFor="mock-speech-input"
-              className="flex items-center justify-between text-xs font-semibold text-amber-200"
+              className="flex items-center justify-between text-xs font-semibold text-[#1E3A5F]"
             >
               <span className="flex items-center gap-1.5">
-                <Mic className="h-3.5 w-3.5 text-amber-400" />
+                <Mic className="h-3.5 w-3.5 text-[#2563EB]" />
                 Voice / Text Answer
               </span>
               {recording && (
-                <span className="animate-pulse text-[11px] font-medium text-rose-300">
-                  ● Listening… click Stop
+                <span className="animate-pulse text-[11px] font-semibold text-[#DC2626]">
+                  Listening… click Stop
                 </span>
               )}
             </label>
@@ -288,22 +289,22 @@ export function DemoPanel() {
                 value={speechText}
                 onChange={(e) => setSpeechText(e.target.value)}
                 placeholder={recording ? 'Listening… click Stop when done' : 'Click Mic to speak or type…'}
-                className="flex-1 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white"
+                className="flex-1 rounded-lg border border-[#E4E7EB] bg-white px-3 py-1.5 text-xs text-[#0F172A] placeholder:text-[#475569]/60"
               />
               <button
                 type="submit"
-                className="rounded-lg bg-amber-400 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-amber-300"
+                className="cursor-pointer rounded-lg bg-[#1E3A5F] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#162d4a]"
               >
-                Speak
+                Send
               </button>
               <button
                 type="button"
                 onClick={toggleRecord}
                 aria-label={recording ? 'Stop recording' : 'Record microphone'}
-                className={`flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold ${
+                className={`flex cursor-pointer items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                   recording
-                    ? 'animate-pulse bg-red-600 text-white'
-                    : 'bg-slate-800 text-amber-200 hover:bg-slate-700'
+                    ? 'animate-pulse bg-[#DC2626] text-white'
+                    : 'bg-[#059669] text-white hover:bg-emerald-700'
                 }`}
               >
                 {recording ? <Square className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
@@ -314,45 +315,45 @@ export function DemoPanel() {
         )}
 
         <div className="flex items-center justify-between text-xs">
-          <span className="font-semibold tracking-wider text-slate-400 uppercase">
+          <span className="text-[11px] font-semibold tracking-wider text-[#475569] uppercase">
             Live Transcript
           </span>
           <div className="flex items-center gap-1.5">
-            <span className="rounded-md bg-slate-800 px-2 py-0.5 font-mono text-[11px] text-sky-300">
+            <span className="rounded-md bg-[#F1F3F5] px-2 py-0.5 font-mono text-[11px] font-medium text-[#1E3A5F]">
               step: {call.step}
             </span>
             <button
               type="button"
               onClick={clearTranscript}
               aria-label="Clear transcript"
-              className="rounded-md bg-slate-800 p-1 text-slate-400 hover:bg-slate-700 hover:text-white"
+              className="cursor-pointer rounded-md border border-[#E4E7EB] bg-[#F8FAFC] p-1 text-[#475569] transition hover:bg-[#F1F3F5] hover:text-[#0F172A]"
             >
-              <Trash2 className="h-3 w-3" />
+              <Trash2 className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>
-        <div className="rounded-xl border border-slate-800 bg-slate-950/80 px-3 py-2 text-xs text-slate-400">
+        <div className="flex items-center justify-between rounded-xl border border-[#E4E7EB] bg-[#F8FAFC] px-3 py-2 text-xs text-[#475569]">
           <div>
-            Dialed: <span className="font-mono text-white">{dialed || '—'}</span>
+            Dialed: <span className="font-mono font-semibold text-[#0F172A]">{dialed || '—'}</span>
           </div>
-          <div className="mt-0.5 text-[11px] text-slate-500">
-            Kaam Line number: <span className="font-mono text-slate-300">{KAAMLINE_NUMBER}</span>
+          <div className="text-[11px]">
+            Kaam Line: <span className="font-mono font-semibold text-[#1E3A5F]">{KAAMLINE_NUMBER}</span>
           </div>
         </div>
         <div
           ref={logRef}
-          className="max-h-48 space-y-1.5 overflow-y-auto rounded-xl border border-slate-800 bg-slate-950/90 p-3 text-xs"
+          className="max-h-52 space-y-2 overflow-y-auto rounded-xl border border-[#E4E7EB] bg-[#F8FAFC] p-3 text-xs"
         >
           {transcript.map((item) => (
             <div key={item.id} className="leading-relaxed">
-              <span className="mr-1.5 font-mono text-[10px] text-slate-500">{item.time}</span>
+              <span className="mr-2 font-mono text-[10px] text-[#475569]">{item.time}</span>
               <span
                 className={
                   item.who === 'agent'
-                    ? 'text-sky-300'
+                    ? 'font-medium text-[#1E3A5F]'
                     : item.who === 'worker'
-                      ? 'text-emerald-300'
-                      : 'text-slate-300'
+                      ? 'font-semibold text-[#059669]'
+                      : 'text-[#475569]'
                 }
               >
                 {item.text}
