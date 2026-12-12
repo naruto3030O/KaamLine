@@ -41,11 +41,13 @@ TEMPLATES: dict[str, dict[str, str]] = {
     "job_alert": {
         "en-IN": (
             "Job {job_code}: {title}, Rs {wage}/day, {hours}h x {days}d, {village} ({km} km). "
-            "Reply 1 to apply, 2 to skip. Kaam Line never asks for money."
+            "To apply: Call 1800 1800, say your secret word, press 4, and enter code {job_code}. "
+            "Kaam Line never asks for money."
         ),
         "hi-IN": (
-            "काम {job_code}: {title}, ₹{wage}/दिन, {hours}घं x {days}दिन, {village} ({km}km). "
-            "1=आवेदन, 2=नहीं। काम लाइन कभी पैसे नहीं मांगती।"
+            "काम कोड {job_code}: {title}, ₹{wage}/दिन, {hours} घं x {days} दिन, {village} ({km} km)। "
+            "आवेदन करने के लिए 1800 1800 पर कॉल करें, अपना गुप्त शब्द बोलें, 4 दबाएँ और कोड {job_code} डालें। "
+            "काम लाइन कभी पैसे नहीं मांगती।"
         ),
     },
     "applied": {
