@@ -43,9 +43,15 @@ export default function JobDetail() {
   const s = STATUS_LABEL[j.status]
   const rows: [string, string][] = [
     [t('typeOfWork'), t(`cat.${j.category}` as MsgKey)], [t('rowWorkers'), String(j.openings)],
-    [t('rowWage'), t('rowWageValue', { wage: j.daily_wage, cycle: t(`pay.${j.pay_cycle}` as MsgKey).toLowerCase() })],
+    j.pay_unit === 'month' && j.monthly_salary
+      ? [t('rowPay'), t('rowPayMonth', { salary: j.monthly_salary, day: j.daily_wage })]
+      : [t('rowWage'), t('rowWageValue', { wage: j.daily_wage, cycle: t(`pay.${j.pay_cycle}` as MsgKey).toLowerCase() })],
+    [t('rowLength'), t(`len.${j.job_length}` as MsgKey)],
+    ...(j.payment_method ? [[t('rowPayment'), t(`pm.${j.payment_method}` as MsgKey)] as [string, string]] : []),
+    ...(j.training_given || j.pf_esi ? [[t('rowExtras'), [j.training_given && t('trainingGiven'), j.pf_esi && t('pfEsi')].filter(Boolean).join(', ')] as [string, string]] : []),
     [t('rowHours'), t('rowHoursValue', { h: j.hours_per_day, d: j.days_per_week })],
-    [t('rowDates'), j.end_date ? t('rowDatesTo', { start: j.start_date, end: j.end_date }) : t('rowNoEnd', { start: j.start_date })],
+    [t('rowDates'), j.end_date ? t('rowDatesTo', { start: j.start_date, end: j.end_date })
+      : j.job_length === 'long_term' ? t('rowFrom', { start: j.start_date }) : t('rowNoEnd', { start: j.start_date })],
     [t('rowBenefits'), j.benefits.length ? j.benefits.map((b) => t(`ben.${b}` as MsgKey)).join(', ') : t('none')],
     ...(j.apply_by ? [[t('rowApplyBy'), j.apply_by] as [string, string]] : []),
     [t('rowLocation'), `${j.place}, ${j.district}, ${j.state} (${j.pincode})`],

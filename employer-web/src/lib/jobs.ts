@@ -5,6 +5,8 @@ export type Job = {
   daily_wage: number; pay_cycle: string; hours_per_day: number; days_per_week: number
   start_date: string; end_date: string | null; openings: number; pincode: string
   apply_by: string | null; applications_open: boolean; place: string
+  pay_unit: 'day' | 'month'; monthly_salary: number | null; job_length: 'short' | 'seasonal' | 'long_term'
+  payment_method: 'cash' | 'upi' | 'bank' | null; training_given: boolean; pf_esi: boolean
   village: string; district: string; state: string; lat: number; lng: number
   benefits: string[]; status: 'draft' | 'in_review' | 'published' | 'rejected' | 'closed'
   risk_score: number; risk_reasons: string[]; created_at: string; published_at: string | null

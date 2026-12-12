@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.core.auth import ApiError
 from app.core.events import log_event
 from app.models import Application, ConsentLog, Employer, Job, JobAlert, Worker
-from app.services import followup, sms
+from app.services import followup, pay, sms
 # Module import, not 'from matching import openings_left': B's sms.py imports this module, and matching.py
 # imports sms.py, so the name may not exist yet while the modules load (circular import).
 from app.services import matching
@@ -112,21 +112,35 @@ def invite_to_screening(db: Session, app: Application, job: Job, employer: Emplo
     db.commit()
 
 
-def hire(db: Session, app: Application, job: Job, employer: Employer, agreed_daily_wage: int) -> None:
+def hire(db: Session, app: Application, job: Job, employer: Employer, agreed_daily_wage: int | None = None,
+         agreed_monthly_salary: int | None = None) -> None:
+    """Daily jobs agree a daily wage, monthly jobs a monthly salary (its per-day value is stored too)."""
     from datetime import datetime
     if app.status != "screening":
         raise _err("INVALID_STATUS", "A worker can be hired only after the screening invitation.")
-    if agreed_daily_wage < job.daily_wage:
+    if job.pay_unit == "month":
+        if not agreed_monthly_salary:
+            raise _err("VALIDATION", "Enter the agreed monthly salary in whole rupees.", 422)
+        if agreed_monthly_salary < (job.monthly_salary or 0):
+            raise _err("WAGE_BELOW_POSTED", f"The agreed salary cannot be below the posted ₹{job.monthly_salary} a month.", 422)
+        agreed_daily_wage = pay.per_day(agreed_monthly_salary, job.days_per_week)
+    elif not agreed_daily_wage:
+        raise _err("VALIDATION", "Enter the agreed daily wage in whole rupees.", 422)
+    elif agreed_daily_wage < job.daily_wage:
         raise _err("WAGE_BELOW_POSTED", f"The agreed wage cannot be below the posted wage of ₹{job.daily_wage}.", 422)
     if matching.openings_left(db, job) <= 0:
         raise _err("OPENINGS_FILLED", "All openings for this job are filled.")
     app.status, app.agreed_daily_wage, app.hired_at = "hired", agreed_daily_wage, datetime.now(timezone.utc)
+    app.agreed_monthly_salary = agreed_monthly_salary if job.pay_unit == "month" else None
     log_event(db, "consent", "hired", {"application_id": app.id, "agreed_daily_wage": agreed_daily_wage},
               job_id=job.id, worker_id=app.worker_id)
     worker = db.get(Worker, app.worker_id)
     _notify(db, worker.phone, "hired_receipt", worker.language,
             {"business": employer.business_name, "wage": agreed_daily_wage, "hours": float(job.hours_per_day),
-             "pay_cycle": job.pay_cycle, "start_date": job.start_date.isoformat()}, job.id, app.id)
+             "pay_cycle": job.pay_cycle, "start_date": job.start_date.isoformat(),
+             "pay_unit": job.pay_unit, "monthly_salary": app.agreed_monthly_salary,
+             "pay": pay.pay_text(job.pay_unit, agreed_daily_wage, app.agreed_monthly_salary),
+             "payment_method": job.payment_method or "", "job_length": job.job_length}, job.id, app.id)
     db.commit()
     try:
         followup.on_hired(db, app.id)

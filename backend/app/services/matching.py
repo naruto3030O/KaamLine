@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.core.events import log_event
 from app.models import Employer, Job, JobAlert, Pincode, Worker
-from app.services import sms
+from app.services import pay, sms
 
 log = logging.getLogger(__name__)
 
@@ -83,7 +83,10 @@ def _send_alert(db: Session, worker: Worker, job: Job, village: str, km) -> bool
             sms.send_sms(db, worker.phone, "job_alert", worker.language,
                          {"job_code": job.job_code, "title": job.title, "wage": job.daily_wage,
                           "hours": float(job.hours_per_day), "days": job.days_per_week, "village": village,
-                          "km": float(km), "trust": db.get(Employer, job.employer_id).trust_score},
+                          "km": float(km), "trust": db.get(Employer, job.employer_id).trust_score,
+                          "pay_unit": job.pay_unit, "monthly_salary": job.monthly_salary,
+                          "job_length": job.job_length, "training_given": job.training_given,
+                          "pay": pay.pay_text(job.pay_unit, job.daily_wage, job.monthly_salary)},
                          job_id=job.id)
             log_event(db, "matching", "alert_sent", {"distance_km": float(km)}, job_id=job.id, worker_id=worker.id)
         return True
@@ -139,5 +142,7 @@ def jobs_for_worker(db: Session, worker_id: int, limit: int = 3) -> list[dict]:
                     "days_per_week": job.days_per_week, "village": place_name(db, job),
                     "distance_km": float(row["distance_km"]),
                     "trust_score": db.get(Employer, job.employer_id).trust_score,
+                    "pay_unit": job.pay_unit, "monthly_salary": job.monthly_salary, "job_length": job.job_length,
+                    "training_given": job.training_given, "payment_method": job.payment_method,
                     "apply_by": job.apply_by.isoformat() if job.apply_by else None})
     return out

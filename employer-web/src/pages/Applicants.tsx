@@ -20,12 +20,13 @@ function ApplicantCard({ a }: { a: Applicant }) {
   const [panel, setPanel] = useState<'invite' | 'hire' | null>(null)
   const [when, setWhen] = useState('')
   const [place, setPlace] = useState(a.screening_place ?? '')
-  const [wage, setWage] = useState(String(a.job_daily_wage))
+  const monthly = a.job_pay_unit === 'month'
+  const [wage, setWage] = useState(String(monthly ? a.job_monthly_salary ?? '' : a.job_daily_wage))
   const refresh = () => { setPanel(null); qc.invalidateQueries({ queryKey: ['applications'] }); qc.invalidateQueries({ queryKey: ['jobs'] }) }
   const act = (path: string, json?: unknown) => () => api(`/applications/${a.id}/${path}`, { method: 'POST', json })
   // The field says India time, so send India time explicitly whatever the browser's time zone is
   const invite = useMutation({ mutationFn: () => act('screening', { screening_at: `${when}:00+05:30`, place })(), onSuccess: refresh })
-  const hire = useMutation({ mutationFn: () => act('hire', { agreed_daily_wage: Number(wage) })(), onSuccess: refresh })
+  const hire = useMutation({ mutationFn: () => act('hire', monthly ? { agreed_monthly_salary: Number(wage) } : { agreed_daily_wage: Number(wage) })(), onSuccess: refresh })
   const reject = useMutation({ mutationFn: act('reject'), onSuccess: refresh })
   const end = useMutation({ mutationFn: (leftEarly: boolean) => act('end', { left_early: leftEarly })(), onSuccess: refresh })
   const error = [invite, hire, reject, end].map((m) => m.error).find(Boolean)
@@ -53,7 +54,8 @@ function ApplicantCard({ a }: { a: Applicant }) {
       </p>
       {a.screening_at && <p className="mt-2 text-sm"><strong>{t('screeningLabel')}</strong> {t('screeningWhere', { when: formatIST(a.screening_at), place: a.screening_place ?? '' })}
         {a.status === 'screening' && <span className={`pill ml-2 ${a.screening_confirmed ? 'text-accent' : 'text-muted'}`}>{a.screening_confirmed ? t('willCome') : t('waitingReply')}</span>}</p>}
-      {a.agreed_daily_wage && <p className="mt-2 text-sm"><strong>{t('agreedWage')}</strong> {t('agreedWageBody', { wage: a.agreed_daily_wage })}</p>}
+      {a.agreed_daily_wage && <p className="mt-2 text-sm"><strong>{t('agreedWage')}</strong> {a.agreed_monthly_salary
+        ? t('agreedSalaryBody', { salary: a.agreed_monthly_salary }) : t('agreedWageBody', { wage: a.agreed_daily_wage })}</p>}
 
       {error && <p role="alert" className="mt-3 rounded-xl border border-danger/40 p-2.5 text-sm font-medium text-danger">{errorText(error)}</p>}
 
@@ -67,8 +69,9 @@ function ApplicantCard({ a }: { a: Applicant }) {
       )}
       {panel === 'hire' && (
         <form noValidate className="mt-4 space-y-3 rounded-2xl border border-dashed border-accent/40 p-4" onSubmit={(e) => { e.preventDefault(); hire.mutate() }}>
-          <Field id={`wage-${a.id}`} label={t('agreedDailyWage')} hint={t('agreedWageHint', { wage: a.job_daily_wage })}>
-            <Input id={`wage-${a.id}`} type="number" inputMode="numeric" min={a.job_daily_wage} required value={wage} onChange={(e) => setWage(e.target.value)} /></Field>
+          <Field id={`wage-${a.id}`} label={monthly ? t('agreedMonthlySalary') : t('agreedDailyWage')}
+            hint={monthly ? t('agreedSalaryHint', { salary: a.job_monthly_salary ?? '' }) : t('agreedWageHint', { wage: a.job_daily_wage })}>
+            <Input id={`wage-${a.id}`} type="number" inputMode="numeric" min={monthly ? a.job_monthly_salary ?? 1 : a.job_daily_wage} required value={wage} onChange={(e) => setWage(e.target.value)} /></Field>
           <div className="flex gap-2"><Button type="submit" disabled={busy}>{hire.isPending ? t('hiring') : t('confirmHire')}</Button><Button type="button" variant="outline" onClick={() => setPanel(null)}>{t('cancel')}</Button></div>
         </form>
       )}

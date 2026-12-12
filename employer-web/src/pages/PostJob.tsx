@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, type UseFormRegister } from 'react-hook-form'
 import { Link, useNavigate } from 'react-router-dom'
 import { z } from 'zod'
 import { Field } from '@/components/field'
@@ -24,12 +24,23 @@ const today = () => iso(new Date())
 const dayBefore = (s: string) => { const d = new Date(`${s}T12:00:00`); d.setDate(d.getDate() - 1); return iso(d) }
 type T = (k: MsgKey) => string
 
+const toNumber = (v: unknown) => (v === '' || v === null || v === undefined || Number.isNaN(Number(v)) ? undefined : Number(v))
+/** Salary per working day, as the API works it out (an average month has 52/12 weeks). */
+const perDay = (salary: number, days: number) => Math.max(1, Math.round(salary / (days * 52 / 12)))
+
 const makeSchema = (t: T) => z.object({
   category: z.string().min(1, t('errCategory')),
   title: z.string().trim().min(3, t('errTitleMin')).max(80, t('errTitleMax')),
   description: z.string().trim().min(10, t('errDescMin')).max(1000, t('errDescMax')),
   openings: z.number({ error: t('errOpeningsReq') }).int(t('errWhole')).min(1, t('errOpeningsMin')).max(500, t('errOpeningsMax')),
-  daily_wage: z.number({ error: t('errWageReq') }).int(t('errWageWhole')).min(1, t('errWageMin')),
+  pay_unit: z.enum(['day', 'month']),
+  // Which one is needed depends on pay_unit (see the checks below). An empty box is "not filled in" (toNumber).
+  daily_wage: z.number().int(t('errWageWhole')).min(1, t('errWageMin')).optional(),
+  monthly_salary: z.number().int(t('errWageWhole')).min(1000, t('errSalaryMin')).optional(),
+  job_length: z.enum(['short', 'seasonal', 'long_term']),
+  payment_method: z.string({ error: t('errPaymentMethod') }).min(1, t('errPaymentMethod')),
+  training_given: z.boolean(),
+  pf_esi: z.boolean(),
   pay_cycle: z.string().min(1, t('errPay')),
   hours_per_day: z.number({ error: t('errHoursReq') }).gt(0, t('errHoursMin')).max(12, t('errHoursMax')),
   days_per_week: z.number({ error: t('errDaysReq') }).int(t('errDaysWhole')).min(1, t('errDaysMin')).max(6, t('errDaysMax')),
@@ -41,11 +52,13 @@ const makeSchema = (t: T) => z.object({
   pincode: z.string().regex(/^\d{6}$/, t('errPin')),
 }).refine((v) => !v.end_date || !v.start_date || v.end_date >= v.start_date, { path: ['end_date'], message: t('errEndBefore') })
   .refine((v) => !v.apply_by || !v.start_date || v.apply_by < v.start_date, { path: ['apply_by'], message: t('errApplyByAfterStart') })
+  .refine((v) => v.pay_unit !== 'day' || v.daily_wage !== undefined, { path: ['daily_wage'], message: t('errWageReq') })
+  .refine((v) => v.pay_unit !== 'month' || v.monthly_salary !== undefined, { path: ['monthly_salary'], message: t('errSalaryReq') })
 type Form = z.infer<ReturnType<typeof makeSchema>>
 
 const STEPS: { title: MsgKey; fields: (keyof Form)[] }[] = [
   { title: 'stepWork', fields: ['category', 'title', 'description', 'openings'] },
-  { title: 'stepPay', fields: ['daily_wage', 'pay_cycle', 'hours_per_day', 'days_per_week', 'start_date', 'end_date', 'apply_by', 'benefits'] },
+  { title: 'stepPay', fields: ['job_length', 'pay_unit', 'daily_wage', 'monthly_salary', 'pay_cycle', 'hours_per_day', 'days_per_week', 'start_date', 'end_date', 'apply_by', 'payment_method', 'benefits', 'training_given', 'pf_esi'] },
   { title: 'stepPlace', fields: ['pincode'] },
 ]
 
@@ -60,7 +73,8 @@ export default function PostJob() {
   const [serverError, setServerError] = useState('')
   const schema = useMemo(() => makeSchema(t), [lang]) // eslint-disable-line react-hooks/exhaustive-deps
   const { register, handleSubmit, trigger, setValue, getValues, watch, clearErrors, formState: { errors, isSubmitting } } = useForm<Form>({
-    resolver: zodResolver(schema), defaultValues: { benefits: [], pay_cycle: 'weekly', days_per_week: 6, hours_per_day: 8, category: '', pincode: '', place: '' },
+    resolver: zodResolver(schema), defaultValues: { benefits: [], pay_cycle: 'weekly', days_per_week: 6, hours_per_day: 8, category: '', pincode: '', place: '',
+      pay_unit: 'day', job_length: 'short', payment_method: '', training_given: false, pf_esi: false },
   })
   register('pincode')
   register('place')
@@ -74,10 +88,17 @@ export default function PostJob() {
 
   const payload = () => {
     const v = getValues()
-    return { ...v, end_date: v.end_date || null }
+    const monthly = v.pay_unit === 'month'
+    return { ...v, end_date: v.job_length === 'long_term' ? null : v.end_date || null,
+      daily_wage: monthly ? null : v.daily_wage, monthly_salary: monthly ? v.monthly_salary : null,
+      pay_cycle: monthly ? 'monthly' : v.pay_cycle }
   }
   const pinValue = watch('pincode')
   const startValue = watch('start_date')
+  const payUnit = watch('pay_unit')
+  const jobLength = watch('job_length')
+  const salary = watch('monthly_salary')
+  const days = watch('days_per_week')
   const preview = useQuery({
     queryKey: ['sms-preview', step === 2 ? JSON.stringify(payload()) : null],
     queryFn: () => api<{ sms_preview: string }>('/jobs/sms-preview', { method: 'POST', json: payload() }),
@@ -145,12 +166,23 @@ export default function PostJob() {
         </div>
 
         <div hidden={step !== 1} className="space-y-4">
-          <Field id="daily_wage" label={t('dailyWage')} hint={t('dailyWageHint')} error={errors.daily_wage?.message}>
-            <Input id="daily_wage" type="number" inputMode="numeric" min={1} aria-invalid={!!errors.daily_wage} {...register('daily_wage', { valueAsNumber: true })} />
-          </Field>
-          <Field id="pay_cycle" label={t('payCycleQ')} error={errors.pay_cycle?.message}>
-            <Select id="pay_cycle" {...register('pay_cycle')}>{PAY_CYCLES.map(([k]) => <option key={k} value={k}>{t(`pay.${k}` as MsgKey)}</option>)}</Select>
-          </Field>
+          <Choice legend={t('jobLengthQ')} name="job_length" register={register} options={[['short', t('len.short')], ['seasonal', t('len.seasonal')], ['long_term', t('len.long_term')]]} />
+          <Choice legend={t('payUnitQ')} name="pay_unit" register={register} options={[['day', t('payUnitDay')], ['month', t('payUnitMonth')]]} />
+          {payUnit === 'month' ? (
+            <Field id="monthly_salary" label={t('monthlySalary')} error={errors.monthly_salary?.message}
+              hint={salary && days ? t('monthlySalaryHint', { day: perDay(Number(salary), Number(days)) }) : t('monthlySalaryHintEmpty')}>
+              <Input id="monthly_salary" type="number" inputMode="numeric" min={1000} step={500} aria-invalid={!!errors.monthly_salary} {...register('monthly_salary', { setValueAs: toNumber })} />
+            </Field>
+          ) : (
+            <>
+              <Field id="daily_wage" label={t('dailyWage')} hint={t('dailyWageHint')} error={errors.daily_wage?.message}>
+                <Input id="daily_wage" type="number" inputMode="numeric" min={1} aria-invalid={!!errors.daily_wage} {...register('daily_wage', { setValueAs: toNumber })} />
+              </Field>
+              <Field id="pay_cycle" label={t('payCycleQ')} error={errors.pay_cycle?.message}>
+                <Select id="pay_cycle" {...register('pay_cycle')}>{PAY_CYCLES.map(([k]) => <option key={k} value={k}>{t(`pay.${k}` as MsgKey)}</option>)}</Select>
+              </Field>
+            </>
+          )}
           <div className="grid grid-cols-2 gap-3">
             <Field id="hours_per_day" label={t('hoursPerDay')} error={errors.hours_per_day?.message}>
               <Input id="hours_per_day" type="number" inputMode="decimal" step="0.5" min={0.5} max={12} aria-invalid={!!errors.hours_per_day} {...register('hours_per_day', { valueAsNumber: true })} />
@@ -163,20 +195,29 @@ export default function PostJob() {
             <Field id="start_date" label={t('startDate')} error={errors.start_date?.message}>
               <Input id="start_date" type="date" min={today()} aria-invalid={!!errors.start_date} {...register('start_date')} />
             </Field>
-            <Field id="end_date" label={t('endDate')} optional error={errors.end_date?.message}>
-              <Input id="end_date" type="date" aria-invalid={!!errors.end_date} {...register('end_date')} />
-            </Field>
+            {jobLength !== 'long_term' && (
+              <Field id="end_date" label={t('endDate')} optional error={errors.end_date?.message}>
+                <Input id="end_date" type="date" aria-invalid={!!errors.end_date} {...register('end_date')} />
+              </Field>
+            )}
           </div>
           <Field id="apply_by" label={t('applyBy')} hint={t('applyByHint')} error={errors.apply_by?.message}>
             <Input id="apply_by" type="date" min={today()} max={startValue ? dayBefore(startValue) : undefined}
               aria-invalid={!!errors.apply_by} {...register('apply_by')} />
           </Field>
+          <Choice legend={t('paymentMethodQ')} hint={t('paymentMethodHint')} error={errors.payment_method?.message} name="payment_method" register={register}
+            options={[['upi', t('pm.upi')], ['bank', t('pm.bank')], ['cash', t('pm.cash')]]} />
           <fieldset>
             <legend className="mb-1.5 text-[0.9375rem] text-accent">{t('benefitsProvided')} <span className="font-normal text-muted">{t('optional')}</span></legend>
             <div className="flex flex-wrap gap-3">
               {BENEFITS.map(([k]) => (
                 <label key={k} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-accent/40 px-4 has-[:checked]:border-accent has-[:checked]:text-accent">
                   <input type="checkbox" value={k} className="size-4 accent-accent" {...register('benefits')} /> {t(`ben.${k}` as MsgKey)}
+                </label>
+              ))}
+              {(['training_given', 'pf_esi'] as const).map((k) => (
+                <label key={k} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-accent/40 px-4 has-[:checked]:border-accent has-[:checked]:text-accent">
+                  <input type="checkbox" className="size-4 accent-accent" {...register(k)} /> {t(k === 'training_given' ? 'trainingGiven' : 'pfEsi')}
                 </label>
               ))}
             </div>
@@ -213,5 +254,26 @@ export default function PostJob() {
         </div>
       </form>
     </div>
+  )
+}
+
+/** A short set of options as outlined pills, one of which is picked (radio buttons underneath). */
+function Choice({ legend, name, options, register, hint, error }: {
+  legend: string; name: 'job_length' | 'pay_unit' | 'payment_method'; options: [string, string][]
+  register: UseFormRegister<Form>; hint?: string; error?: string
+}) {
+  return (
+    <fieldset aria-describedby={error ? `${name}-err` : hint ? `${name}-hint` : undefined}>
+      <legend className="mb-1.5 text-[0.9375rem] text-accent">{legend}</legend>
+      <div className="flex flex-wrap gap-3">
+        {options.map(([value, label]) => (
+          <label key={value} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-accent/40 px-4 has-[:checked]:border-2 has-[:checked]:border-accent has-[:checked]:font-medium has-[:checked]:text-accent has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent">
+            <input type="radio" value={value} className="sr-only" {...register(name)} /> {label}
+          </label>
+        ))}
+      </div>
+      {hint && !error && <p id={`${name}-hint`} className="mt-1 text-sm text-muted">{hint}</p>}
+      {error && <p id={`${name}-err`} role="alert" className="mt-1 text-sm text-danger">{error}</p>}
+    </fieldset>
   )
 }

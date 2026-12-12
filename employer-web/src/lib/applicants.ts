@@ -8,6 +8,7 @@ export type Applicant = {
   why_matched: string | null; phone: string | null; applied_at: string
   screening_at: string | null; screening_place: string | null; screening_confirmed: boolean
   agreed_daily_wage: number | null; hired_at: string | null; ended_at: string | null
+  agreed_monthly_salary: number | null; job_pay_unit: 'day' | 'month'; job_monthly_salary: number | null
 }
 
 export const APP_STATUS: Record<AppStatus, { label: string; tone: string }> = {

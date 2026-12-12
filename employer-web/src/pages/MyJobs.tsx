@@ -33,7 +33,8 @@ export default function MyJobs() {
                 <span className={`pill ${STATUS_LABEL[j.status].tone}`}>{t(`job.${j.status}` as MsgKey)}</span>
               </div>
               <p className="mt-1 text-sm text-muted">
-                {t(`cat.${j.category}` as MsgKey)}<span className="mx-2 text-accent/30" aria-hidden>|</span>₹{j.daily_wage}/{t('perDay')}
+                {t(`cat.${j.category}` as MsgKey)}<span className="mx-2 text-accent/30" aria-hidden>|</span>{j.pay_unit === 'month' && j.monthly_salary ? t('metaMonth', { salary: j.monthly_salary }) : `₹${j.daily_wage}/${t('perDay')}`}
+                {j.job_length !== 'short' && (<><span className="mx-2 text-accent/30" aria-hidden>|</span>{t(`len.${j.job_length}` as MsgKey)}</>)}
                 <span className="mx-2 text-accent/30" aria-hidden>|</span>{j.village}<span className="mx-2 text-accent/30" aria-hidden>|</span>{t('jobCode', { code: j.job_code })}
                 {j.status === 'published' && j.apply_by && (<><span className="mx-2 text-accent/30" aria-hidden>|</span>
                   {j.applications_open ? t('metaApplyBy', { date: j.apply_by }) : <span className="font-medium text-accent">{t('pillApplyClosed')}</span>}</>)}

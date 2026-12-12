@@ -15,6 +15,7 @@ from app.routers.employer.ratelimit import submit_limiter
 from app.routers.employer.sms_preview import render_job_alert_preview
 from app.services import applications as app_svc
 from app.services import complaints, pincode_places
+from app.services.pay import JOB_LENGTHS, PAY_UNITS, PAYMENT_METHODS, per_day
 from app.services.listing_check import check_job
 from app.services.matching import alert_job
 
@@ -26,8 +27,11 @@ CATEGORIES = ["farm", "construction", "factory", "shop", "delivery", "driving", 
 PAY_CYCLES = ["daily", "weekly", "monthly"]
 BENEFITS = ["food", "stay", "transport"]
 EDITABLE = {"category", "title", "description", "openings", "daily_wage", "pay_cycle", "hours_per_day",
-            "days_per_week", "start_date", "end_date", "apply_by", "pincode", "place", "benefits"}
-REQUIRED = EDITABLE - {"end_date", "benefits", "place"}
+            "days_per_week", "start_date", "end_date", "apply_by", "pincode", "place", "benefits",
+            "pay_unit", "monthly_salary", "job_length", "payment_method", "training_given", "pf_esi"}
+# daily_wage or monthly_salary is required depending on pay_unit (see finalize_job).
+REQUIRED = EDITABLE - {"end_date", "benefits", "place", "daily_wage", "monthly_salary", "pay_unit", "job_length",
+                       "payment_method", "training_given", "pf_esi"}
 IST = timezone(timedelta(hours=5, minutes=30))
 
 
@@ -86,7 +90,7 @@ def clean_job_fields(db: Session, data: dict, partial: bool) -> dict:
         out["description"] = d
     if "openings" in data:
         out["openings"] = _int(data, "openings", "Openings", 1, 500)
-    if "daily_wage" in data:
+    if data.get("daily_wage") not in (None, ""):            # empty for monthly jobs: worked out from the salary
         out["daily_wage"] = _int(data, "daily_wage", "Daily wage", 1, 100000)
     if "pay_cycle" in data:
         if data["pay_cycle"] not in PAY_CYCLES:
@@ -116,6 +120,24 @@ def clean_job_fields(db: Session, data: dict, partial: bool) -> dict:
         out["apply_by"] = ab
     if "place" in data:
         out["place"] = str(data["place"]).strip()[:80] or None
+    if "pay_unit" in data:
+        if data["pay_unit"] not in PAY_UNITS:
+            raise _err("Pay must be per day or per month.")
+        out["pay_unit"] = data["pay_unit"]
+    if "monthly_salary" in data:
+        out["monthly_salary"] = (_int(data, "monthly_salary", "Monthly salary", 1000, 1000000)
+                                 if data["monthly_salary"] not in (None, "") else None)
+    if "job_length" in data:
+        if data["job_length"] not in JOB_LENGTHS:
+            raise _err("Choose how long the job lasts.")
+        out["job_length"] = data["job_length"]
+    if "payment_method" in data:
+        if data["payment_method"] not in (*PAYMENT_METHODS, None, ""):
+            raise _err("Payment can be by cash, UPI or bank transfer.")
+        out["payment_method"] = data["payment_method"] or None
+    for flag in ("training_given", "pf_esi"):
+        if flag in data:
+            out[flag] = data[flag] is True
     if "benefits" in data:
         b = data["benefits"]
         if not isinstance(b, list) or any(x not in BENEFITS for x in b):
@@ -127,6 +149,25 @@ def clean_job_fields(db: Session, data: dict, partial: bool) -> dict:
             raise _err("Choose a work location from the PIN list.")
         out["pincode"] = pin
     return out
+
+
+def finalize_job(job: Job) -> None:
+    """Fill the fields that follow from others, then check the whole job. Raises VALIDATION."""
+    job.pay_unit = job.pay_unit or "day"
+    job.job_length = job.job_length or "short"
+    if job.pay_unit == "month":
+        if not job.monthly_salary:
+            raise _err("Enter the monthly salary.")
+        job.daily_wage = per_day(job.monthly_salary, job.days_per_week)
+        job.pay_cycle = "monthly"
+    else:
+        if not job.daily_wage:
+            raise _err("Missing required fields: daily_wage.")
+        job.monthly_salary = None
+    if job.job_length == "long_term":
+        job.end_date = None                    # a long-term job has no end date
+    job.training_given, job.pf_esi = bool(job.training_given), bool(job.pf_esi)
+    check_dates(job.start_date, job.end_date, job.apply_by)
 
 
 def check_dates(start: date, end: date | None, apply_by: date | None) -> None:
@@ -174,8 +215,9 @@ def job_out(db: Session, j: Job, extras: tuple[dict, dict, dict] | None = None, 
         "published_at": j.published_at.isoformat() if j.published_at else None,
         "alerts_sent": a,
         "funnel": {"alerts": a, "applied": f[0], "screening": f[1], "hired": f[2]},
-        "sms_preview": render_job_alert_preview(j.job_code, j.title, j.daily_wage, j.hours_per_day,
-                                                j.days_per_week, place, trust),
+        "pay_unit": j.pay_unit, "monthly_salary": j.monthly_salary, "job_length": j.job_length,
+        "payment_method": j.payment_method, "training_given": j.training_given, "pf_esi": j.pf_esi,
+        "sms_preview": render_job_alert_preview(j.job_code, j, place, trust),
     }
 
 
@@ -204,9 +246,10 @@ def search_pincodes(q: str = Query(default="", max_length=60), db: Session = Dep
 def sms_preview(body: dict = Body(...), db: Session = Depends(get_db), emp: Employer = Depends(current_employer)):
     """Preview before saving. The real job code is assigned on save, so a placeholder is shown here."""
     f = clean_job_fields(db, body, partial=False)
+    job = Job(**f)
+    finalize_job(job)
     village = f.get("place") or db.get(Pincode, f["pincode"]).village
-    return {"sms_preview": render_job_alert_preview("0000", f["title"], f["daily_wage"], f["hours_per_day"],
-                                                    f["days_per_week"], village, emp.trust_score),
+    return {"sms_preview": render_job_alert_preview("0000", job, village, emp.trust_score),
             "job_code_note": "The real 4-digit job code is assigned when you save."}
 
 
@@ -216,9 +259,10 @@ def create_job(body: dict = Body(...), db: Session = Depends(get_db), emp: Emplo
         raise ApiError("EMPLOYER_SUSPENDED", "Your account is suspended and cannot post jobs.", 403)
     _trust_gate(emp)
     f = clean_job_fields(db, body, partial=False)
-    check_dates(f["start_date"], f.get("end_date"), f.get("apply_by"))
+    finalize_job(Job(**f))                     # validate before trying codes
     for _ in range(20):
         job = Job(employer_id=emp.id, job_code=f"{random.randint(1000, 9999)}", status="draft", **f)
+        finalize_job(job)
         db.add(job)
         try:
             db.commit()
@@ -252,7 +296,7 @@ def patch_job(job_id: int, body: dict = Body(...), db: Session = Depends(get_db)
     for k, v in clean_job_fields(db, body, partial=True).items():
         setattr(job, k, v)
     try:
-        check_dates(job.start_date, job.end_date, job.apply_by)
+        finalize_job(job)
     except ApiError:
         db.rollback()
         raise

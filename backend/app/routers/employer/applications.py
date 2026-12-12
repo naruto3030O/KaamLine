@@ -49,7 +49,8 @@ def applicant_out(db: Session, app: Application, job: Job, worker: Worker, alert
         "applied_at": app.created_at.isoformat(),
         "screening_at": app.screening_at.isoformat() if app.screening_at else None,
         "screening_place": app.screening_place, "screening_confirmed": _screening_confirmed(db, app),
-        "agreed_daily_wage": app.agreed_daily_wage,
+        "agreed_daily_wage": app.agreed_daily_wage, "agreed_monthly_salary": app.agreed_monthly_salary,
+        "job_pay_unit": job.pay_unit, "job_monthly_salary": job.monthly_salary,
         "hired_at": app.hired_at.isoformat() if app.hired_at else None,
         "ended_at": app.ended_at.isoformat() if app.ended_at else None,
     }
@@ -103,10 +104,14 @@ def invite(app_id: int, body: dict = Body(...), db: Session = Depends(get_db), e
 def hire(app_id: int, body: dict = Body(...), db: Session = Depends(get_db), emp: Employer = Depends(current_employer)):
     _writable(emp)
     app, job = _own(db, emp, app_id)
-    wage = body.get("agreed_daily_wage")
-    if isinstance(wage, bool) or not isinstance(wage, int) or wage <= 0:
-        raise ApiError("VALIDATION", "Enter the agreed daily wage in whole rupees.", 422)
-    svc.hire(db, app, job, emp, wage)
+    def whole(key):
+        v = body.get(key)
+        if v is None:
+            return None
+        if isinstance(v, bool) or not isinstance(v, int) or v <= 0:
+            raise ApiError("VALIDATION", "Enter the agreed pay in whole rupees.", 422)
+        return v
+    svc.hire(db, app, job, emp, whole("agreed_daily_wage"), whole("agreed_monthly_salary"))
     return _one(db, app_id, emp)
 
 

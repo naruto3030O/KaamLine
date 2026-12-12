@@ -216,14 +216,41 @@ people. The full address goes only to the one worker who confirms a screening (n
 
 ---
 
-## 6. What changes in the code
+## 6. Long-term jobs and how workers are paid
+
+**Built (A, 2026-12-13).** Many rural youth want a steady job, not a few days of work. When an employer
+posts a job they now say:
+
+| Question on Post a job | Choices | What the worker gets |
+|---|---|---|
+| How long is the job? | A few days · Seasonal (1–3 months) · Long-term (no end date) | "Long-term job" or "Seasonal job" in the SMS, so a youth looking for steady work can spot it |
+| Is the pay per day or per month? | Per day · Per month | The pay as offered: "Rs 12000/month" or "Rs 500/day". The form shows the per-day value ("about ₹462 a working day") |
+| How will you pay the worker? | UPI · Bank transfer · Cash | The method is in the hiring receipt SMS. The form explains that UPI or bank keeps a record of every payment, which protects both sides in a dispute |
+| Extras | Training given · PF / ESI provided | "Training given" in the SMS. A long-term job with training is effectively an apprenticeship |
+
+How the money reaches the worker: **the employer pays the worker directly**, by the method chosen. Kaam Line never
+touches money (that is a core promise). What Kaam Line does:
+
+1. **Receipt:** on hiring, the worker gets an SMS with the agreed pay (per day or per month), the payment method,
+   how often they are paid and the start date. For a monthly job the employer agrees a monthly salary, and it
+   cannot be below the posted one.
+2. **Follow-up calls** ask whether the worker was paid properly; "paid less" or "not paid" becomes a complaint,
+   which lowers the employer's trust score (below 60 they cannot post jobs).
+3. **Low-wage check:** a monthly salary is judged by its per-day value, like any other job.
+
+**Still for B (phone and SMS):** use the new `pay` text and `job_length` in the `job_alert` and `hired_receipt`
+templates (`docs/CONTRACT.md` 2.8), and for monthly jobs time a follow-up after the first payday.
+
+---
+
+## 7. What changes in the code
 
 **Contract changes for A and B to agree on (proposed)**
 
 - `jobs.category` → `jobs.role` with the 48 codes above, plus `group` derived from the role.
   Existing data is moved with the mapping in section 2.
 - `workers.categories` → roles and/or whole groups.
-- New: `workers.education`, `jobs.freshers_ok`, `jobs.training_given`, `jobs.landmark`,
+- New: `workers.education`, `jobs.freshers_ok`, `jobs.landmark` (`jobs.training_given` is already built, section 6),
   `applications.screening_address`.
 - SMS templates: `job_alert` gains `landmark`; `screening_invite` is split into the invite and a
   `screening_details` SMS (address, employer number, safety lines) sent after the worker replies 1;
@@ -231,7 +258,7 @@ people. The full address goes only to the one worker who confirms a screening (n
 
 **A (employer website)**
 
-- Post a job: grouped role list, *freshers welcome* / *training given* ticks, landmark.
+- Post a job: grouped role list, *freshers welcome* tick, landmark (*training given* is built).
 - Screening invite: address and landmark fields, daytime-only times.
 - Matching by role, whole-group match, the youth rules, education.
 - Usual-wage table per role for the listing check; the 48 role names in all 11 languages.

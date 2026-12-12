@@ -61,7 +61,8 @@ export const DEMO_ACCOUNTS = [
 
 const inDays = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 
-const base = { openings: 3, daily_wage: 500, pay_cycle: 'weekly', hours_per_day: 8, days_per_week: 6, end_date: '', benefits: ['food'], pincode: '999001' }
+const base = { openings: 3, daily_wage: 500, pay_cycle: 'weekly', hours_per_day: 8, days_per_week: 6, end_date: '', benefits: ['food'], pincode: '999001',
+  pay_unit: 'day', monthly_salary: undefined, job_length: 'short', payment_method: 'upi', training_given: false, pf_esi: false }
 
 /** Job texts with a known result. 999001 is Rampur, where the demo workers live. */
 export const DEMO_JOBS = [
@@ -69,6 +70,13 @@ export const DEMO_JOBS = [
     id: 'honest', label: 'Honest job', result: 'Publishes, 3 workers alerted',
     values: () => ({ ...base, category: 'construction', title: 'Mason helper', start_date: inDays(1), apply_by: inDays(0),
       description: 'Help our masons build a house near the temple road. Lunch is given at the site.' }),
+  },
+  {
+    id: 'longterm', label: 'Long-term salaried job', result: 'Publishes; Rs 12000/month, training given',
+    values: () => ({ ...base, category: 'shop', title: 'Shop assistant', start_date: inDays(7), apply_by: inDays(5),
+      pay_unit: 'month', daily_wage: undefined, monthly_salary: 12000, pay_cycle: 'monthly', job_length: 'long_term',
+      payment_method: 'bank', training_given: true, pf_esi: true, benefits: [], openings: 2,
+      description: 'Help customers and keep the shelves in order at our grocery shop. We will train you. Freshers welcome.' }),
   },
   {
     id: 'fee', label: 'Fee scam', result: 'Blocked: asks workers for money',
