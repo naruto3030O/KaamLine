@@ -1,8 +1,11 @@
-import { Sparkles, X } from 'lucide-react'
+import { ExternalLink, Smartphone, Sparkles, X } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '@/lib/auth'
 import { DEMO_ACCOUNTS, DEMO_JOBS, DEMO_PASSWORD, newEmployerValues, sendDemoFill, useDevMode } from '@/lib/demo'
+
+/** The worker side of the demo. Set VITE_PHONE_SIM_URL on Vercel if it ever moves. */
+const PHONE_SIM_URL = import.meta.env.VITE_PHONE_SIM_URL ?? 'https://kaam-line-phone.vercel.app'
 
 const RAINBOW = 'linear-gradient(90deg, #f7c5ee 0%, #c9f3c5 45%, #bde8ff 80%, #d2d6ff 100%)'
 
@@ -32,9 +35,18 @@ export function DevMode() {
           <div className="h-1" style={{ background: RAINBOW }} />
           <div className="max-h-[min(34rem,70svh)] overflow-y-auto p-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-accent">Demo accounts</h2>
+              <h2 className="text-sm font-semibold text-accent">Worker's phone</h2>
               <button type="button" onClick={() => setOpen(false)} aria-label="Hide demo panel"
                 className="-mr-1.5 grid size-9 cursor-pointer place-items-center rounded-full text-muted hover:text-accent"><X size={18} aria-hidden /></button>
+            </div>
+            <p className="text-xs text-muted">How workers use Kaam Line: missed call, voice and SMS.</p>
+            <a href={PHONE_SIM_URL} target="_blank" rel="noreferrer" className={`${row} mt-3`}>
+              <span className="flex items-center gap-2 font-medium text-accent"><Smartphone size={16} aria-hidden /> Open the phone simulator</span>
+              <ExternalLink size={14} aria-hidden className="text-muted" />
+            </a>
+
+            <div className="mt-5 flex items-center justify-between">
+              <h2 className="text-sm font-semibold text-accent">Demo accounts</h2>
             </div>
             <p className="text-xs text-muted">Fills the login. Password for all: {DEMO_PASSWORD}</p>
             <ul className="mt-3 space-y-2">
