@@ -319,6 +319,12 @@ export const usePhoneStore = create<PhoneStore>((set, get) => ({
 
     // During active DTMF call step
     if (call.status === 'active' && call.expect === 'dtmf' && !call.ended) {
+      if (digit === '*' && (call.step === 'pincode' || call.step === 'menu_edit_pincode')) {
+        if (call.dtmfBuffer.length > 0) {
+          set((s) => ({ call: { ...s.call, dtmfBuffer: s.call.dtmfBuffer.slice(0, -1) } }));
+        }
+        return;
+      }
       if (digit === '#') {
         if (call.dtmfBuffer.length > 0) {
           get().submitDtmfBuffer();

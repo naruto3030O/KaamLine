@@ -105,8 +105,14 @@ def test_missed_call_callback_and_full_registration(client, monkeypatch):
     step = send_input(digit="000000")
     assert step["step"] == "pincode"
 
-    # Valid demo PIN 999001
+    # Valid demo PIN 999001 -> confirm (2 to re-enter, then 1 to confirm)
     step = send_input(digit="999001")
+    assert step["step"] == "pincode_confirm"
+    step = send_input(digit="2")
+    assert step["step"] == "pincode"
+    step = send_input(digit="999001")
+    assert step["step"] == "pincode_confirm"
+    step = send_input(digit="1")
     assert step["step"] == "work"
 
     # Work (voice-only): speak work type -> confirm -> distance -> wage -> hours -> days

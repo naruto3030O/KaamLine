@@ -92,12 +92,16 @@ PROMPTS: dict[str, dict[str, str]] = {
         "en-IN": "You said {value}. Press 1 to confirm, or 2 to say it again.",
     },
     "pincode": {
-        "hi-IN": "अपना 6 अंकों का पिन कोड दर्ज करें।",
-        "en-IN": "Enter your 6-digit PIN code.",
+        "hi-IN": "अपना 6 अंकों का पिन कोड दर्ज करें। गलत अंक होने पर * दबाकर सुधारें।",
+        "en-IN": "Enter your 6-digit PIN code. Press * to erase a wrong digit.",
     },
     "pincode_invalid": {
-        "hi-IN": "यह पिन कोड नहीं मिला। कृपया अपना 6 अंकों का पिन कोड दोबारा दर्ज करें।",
-        "en-IN": "PIN code not found. Please enter your 6-digit PIN code again.",
+        "hi-IN": "यह पिन कोड नहीं मिला। कृपया 6 अंकों का सही पिन कोड दर्ज करें। गलत अंक होने पर * दबाएँ।",
+        "en-IN": "PIN code not found. Please enter a valid 6-digit PIN code. Press * to erase a wrong digit.",
+    },
+    "pincode_confirm": {
+        "hi-IN": "आपने पिन कोड {value} दर्ज किया है। सही होने पर 1 दबाएँ, या बदलने के लिए 2 दबाएँ।",
+        "en-IN": "You entered PIN code {value}. Press 1 to confirm, or 2 to change it.",
     },
     "work": {
         "hi-IN": "बीप के बाद बताइए कि आप किस तरह का काम करना चाहते हैं, जैसे प्लंबिंग, फैक्ट्री, दुकान या डिलीवरी।",
@@ -200,8 +204,8 @@ PROMPTS: dict[str, dict[str, str]] = {
         "en-IN": "Please say your new village or area and district after the beep.",
     },
     "menu_edit_pincode": {
-        "hi-IN": "अपना नया 6 अंकों का पिन कोड दर्ज करें।",
-        "en-IN": "Enter your new 6-digit PIN code.",
+        "hi-IN": "अपना नया 6 अंकों का पिन कोड दर्ज करें। गलत अंक होने पर * दबाकर सुधारें।",
+        "en-IN": "Enter your new 6-digit PIN code. Press * to erase a wrong digit.",
     },
     "menu_edit_work": {
         "hi-IN": "बीप के बाद बताइए कि आप अब किस तरह का काम करना चाहते हैं?",
@@ -335,6 +339,7 @@ STEP_EXPECT: dict[str, tuple[str, int, int]] = {
     "address": ("speech", 0, 10),
     "address_confirm": ("dtmf", 1, 0),
     "pincode": ("dtmf", 6, 0),
+    "pincode_confirm": ("dtmf", 1, 0),
     "work": ("speech", 0, 10),
     "work_voice_confirm": ("dtmf", 1, 0),
     "distance": ("speech", 0, 10),
@@ -775,9 +780,20 @@ def _handle_register_input(
         exists = db.scalar(select(Pincode).where(Pincode.pincode == pin))
         if not exists:
             return make_step(call, "pincode_invalid")
-        w = _get_or_create_registering_worker(db, call.phone)
-        w.pincode = pin
-        call.step = "work"
+        ctx["pending_pincode"] = pin
+        call.context = ctx
+        call.step = "pincode_confirm"
+        db.flush()
+        return make_step(call, value=" ".join(pin))
+
+    if step == "pincode_confirm":
+        if d == "1":
+            w = _get_or_create_registering_worker(db, call.phone)
+            w.pincode = ctx.get("pending_pincode", "")
+            call.step = "work"
+            db.flush()
+            return make_step(call)
+        call.step = "pincode"
         db.flush()
         return make_step(call)
 
