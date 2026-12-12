@@ -37,7 +37,7 @@ def _openai_chat(url: str, api_key: str, model: str, prompt: str, *, json_mode: 
         "model": model,
         "messages": [{"role": "user", "content": prompt}],
         "temperature": 0.1,
-        "max_tokens": 900,
+        "max_tokens": 450,
     }
     if json_mode:
         payload["response_format"] = {"type": "json_object"}
@@ -54,7 +54,7 @@ def _openai_chat(url: str, api_key: str, model: str, prompt: str, *, json_mode: 
     return str(choices[0].get("message", {}).get("content", "")).strip()
 
 
-def _llm_generate(prompt: str, *, json_mode: bool = False, timeout: float = 8.0) -> str:
+def _llm_generate(prompt: str, *, json_mode: bool = False, timeout: float = 4.5) -> str:
     """Call Groq when GROQ_API_KEY is set, NVIDIA NIM if NVIDIA_API_KEY is set, else local Ollama."""
     groq_key = os.getenv("GROQ_API_KEY", "").strip()
     if groq_key:
@@ -162,18 +162,23 @@ def translate_with_llm(text: str, source_lang: str, target_lang: str) -> str:
 
 
 def extract_field_value(text: str, field: str, lang: str = "hi-IN") -> str:
-    """Extract a clean single field (`name` or `address_text`) from conversational speech."""
+    """Extract and phonetically clean a single field (`name` or `address_text`) from STT speech."""
     cleaned = (text or "").strip()
-    if not cleaned or len(cleaned.split()) < 2:
+    if not cleaned:
+        return cleaned
+    fillers = {"mera", "naam", "hai", "my", "name", "is", "main", "rehta", "hoon", "मेरा", "नाम", "है", "मैं", "रहता", "हूँ"}
+    words = cleaned.split()
+    if len(words) <= 2 and not any(w.lower().strip(".,।") in fillers for w in words):
         return cleaned
     label = "person's full name" if field == "name" else "village, area, and district/city"
     prompt = (
-        f"Extract ONLY the {label} from this caller utterance: {cleaned!r}. "
-        "Return just the extracted value with no extra words, quotes, or punctuation. "
+        f"The following text came from speech-to-text (STT) and may have phonetic mishearings or spelling errors: {cleaned!r}. "
+        f"Infer and extract ONLY the corrected {label}. "
+        "Return just the clean value with no extra words, quotes, or punctuation. "
         f"Keep the original script ({lang})."
     )
     try:
-        out = _llm_generate(prompt, json_mode=False, timeout=5.0)
+        out = _llm_generate(prompt, json_mode=False, timeout=4.0)
         return out.strip().strip('"\'।.') or cleaned
     except Exception as exc:
         log.warning("NLU field extraction fallback: %s", exc)
@@ -219,18 +224,18 @@ def rank_jobs_for_worker(
             "title": str(j.get("title") or "Helper"),
             "category": str(j.get("category") or ""),
             "daily_wage": int(j.get("daily_wage") or 0),
+            "distance_km": j.get("distance_km"),
             "hours_per_day": float(j.get("hours_per_day") or 8),
             "days_per_week": int(j.get("days_per_week") or 6),
-            "pay_cycle": str(j.get("pay_cycle") or "daily"),
         }
-        for j in jobs[:8]
+        for j in jobs[:6]
     ]
     prompt = (
-        f"You are a polite Indian job helpline executive speaking in {lang}. "
-        f"Worker profile: {json.dumps(worker_profile, ensure_ascii=False)}. "
-        f"Available jobs: {json.dumps(compact_jobs, ensure_ascii=False)}. "
-        "Rank the jobs from best fit to least fit for this worker (consider wage, hours, category). "
-        'Return JSON: {"ranked": [{"job_code": "...", "pitch": "ONE polite spoken sentence explaining the job and why it fits (Hindi in Devanagari + English loanwords in Latin, no bullets/symbols)"}]}.'
+        f"Speak in {lang} as a concise Indian job helpline executive. "
+        f"Worker: {json.dumps(worker_profile, ensure_ascii=False)}. "
+        f"Jobs: {json.dumps(compact_jobs, ensure_ascii=False)}. "
+        "Rank the jobs best-to-worst fit (closest distance_km within max_km, wage, category). "
+        'Return JSON: {"ranked": [{"job_code": "...", "pitch": "ONE short spoken sentence (under 15 words) with role, wage in rupees, and distance_km if present; Hindi in Devanagari + English loanwords in Latin, no symbols"}]}.'
     )
     try:
         raw = _llm_generate(prompt, json_mode=True, timeout=6.0)
@@ -268,12 +273,13 @@ def extract_work_preferences(text: str, lang: str = "hi-IN") -> dict[str, Any]:
     if not cleaned:
         return {}
     prompt = (
-        "Extract worker job preferences from this utterance as JSON with keys: "
+        "This text came from speech-to-text (STT) and may have phonetic mishearings. "
+        "Infer the closest work category and job preferences as JSON with keys: "
         f"categories (array from {sorted(VALID_CATEGORIES)}), "
         "min_daily_wage (integer rupees/day or null), "
         "daily_hours (integer 1-12 or null), "
         "weekly_days (integer 1-7 or null), "
-        f"summary (short 1-sentence polite confirmation in {lang}, Hindi in Devanagari + English loanwords in Latin). "
+        f"summary (very short 1-sentence confirmation in {lang}). "
         f"Utterance: {cleaned!r}"
     )
     try:
@@ -362,21 +368,22 @@ def extract_distance_km(text: str, lang: str = "hi-IN") -> int | None:
     cleaned = (text or "").strip()
     if not cleaned:
         return None
-    prompt = (
-        f"Extract the maximum travel distance in kilometres as an integer from this caller utterance ({lang}): "
-        f"{cleaned!r}. Return JSON: {{\"km\": <integer or null>}}. "
-        "If they say 'nearby' or 'walking distance', return 5."
-    )
-    try:
-        raw = _llm_generate(prompt, json_mode=True, timeout=6.0)
-        data = json.loads(raw)
-        if isinstance(data, dict) and isinstance(data.get("km"), (int, float)) and int(data["km"]) > 0:
-            return min(200, int(data["km"]))
-    except Exception as exc:
-        log.warning("NLU distance extraction fallback: %s", exc)
     m = re.search(r"\d+", cleaned)
     if m:
         val = int(m.group(0))
         if val > 0:
             return min(200, val)
+    prompt = (
+        f"This text came from speech-to-text (STT) in {lang} and may have phonetic mishearings: {cleaned!r}. "
+        "Infer the maximum travel distance in kilometres as an integer. "
+        'Return JSON: {"km": <integer or null>}. '
+        "If they say 'nearby', 'paas', or 'walking', return 5."
+    )
+    try:
+        raw = _llm_generate(prompt, json_mode=True, timeout=4.5)
+        data = json.loads(raw)
+        if isinstance(data, dict) and isinstance(data.get("km"), (int, float)) and int(data["km"]) > 0:
+            return min(200, int(data["km"]))
+    except Exception as exc:
+        log.warning("NLU distance extraction fallback: %s", exc)
     return None

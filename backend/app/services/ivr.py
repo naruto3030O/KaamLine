@@ -144,8 +144,8 @@ PROMPTS: dict[str, dict[str, str]] = {
         "en-IN": "Your secret word is {value}. Press 1 if correct, 2 to say again.",
     },
     "done": {
-        "hi-IN": "धन्यवाद {value} जी! आपका पंजीकरण पूरा हो गया है और काम के SMS इसी नंबर पर आएँगे। अगर आपको कोई भी समस्या या जानकारी चाहिए हो तो कृपया फिर से 1800 1800 पर कॉल करें। नमस्ते।",
-        "en-IN": "Thank you {value}! Your registration is complete and job alerts will arrive by SMS. If you have any problem or need any information, please call 1800 1800 again. Goodbye.",
+        "hi-IN": "धन्यवाद {value} जी! पंजीकरण हो गया है, काम के SMS आएँगे। जरूरत हो तो 1800 1800 पर कॉल करें।",
+        "en-IN": "Thank you {value}! Registration is complete and job alerts will arrive by SMS. Call 1800 1800 anytime if needed.",
     },
     "ended_polite": {
         "hi-IN": "ठीक है। जरूरत होने पर 1800 1800 पर कॉल करें। धन्यवाद।",
@@ -164,16 +164,16 @@ PROMPTS: dict[str, dict[str, str]] = {
         "en-IN": "That secret word did not match. Please say your secret word again after the beep.",
     },
     "menu_verified": {
-        "hi-IN": "धन्यवाद {value} जी, आपकी पहचान सत्यापित हो गई है। नए काम सुनने के लिए 1 दबाएँ, अपनी शिकायत दर्ज करने के लिए 2 दबाएँ, अपनी जानकारी बदलने के लिए 3 दबाएँ, जॉब कोड से आवेदन करने के लिए 4 दबाएँ, अपनी शिकायत का जवाब जानने के लिए 5 दबाएँ, या अपने पुराने आवेदनों की स्थिति जानने के लिए 6 दबाएँ।",
-        "en-IN": "Thank you {value}, your identity is verified. Press 1 to hear new jobs, press 2 to file a complaint, press 3 to update your details, press 4 to apply using a job code, press 5 to check your complaint reply, or press 6 to check your past job applications.",
+        "hi-IN": "पहचान सत्यापित हुई, {value} जी। 1 नए काम, 2 शिकायत, 3 जानकारी बदलें, 4 कोड से आवेदन, 5 शिकायत जवाब, 6 मेरे आवेदन।",
+        "en-IN": "Verified, {value}. Press 1 jobs, 2 complaint, 3 edit details, 4 apply by code, 5 complaint reply, 6 my applications.",
     },
     "menu": {
-        "hi-IN": "नमस्ते {value} जी, काम लाइन में आपका स्वागत है। नए काम सुनने के लिए 1 दबाएँ, अपनी शिकायत दर्ज करने के लिए 2 दबाएँ, अपनी जानकारी बदलने के लिए 3 दबाएँ, जॉब कोड से आवेदन करने के लिए 4 दबाएँ, अपनी शिकायत का जवाब जानने के लिए 5 दबाएँ, या अपने पुराने आवेदनों की स्थिति जानने के लिए 6 दबाएँ।",
-        "en-IN": "Namaste {value}, welcome to Kaam Line. Press 1 to hear new jobs, press 2 to file a complaint, press 3 to update your details, press 4 to apply using a job code, press 5 to check your complaint reply, or press 6 to check your past job applications.",
+        "hi-IN": "नमस्ते {value} जी। 1 नए काम, 2 शिकायत, 3 जानकारी बदलें, 4 कोड से आवेदन, 5 शिकायत जवाब, 6 मेरे आवेदन।",
+        "en-IN": "Namaste {value}. Press 1 jobs, 2 complaint, 3 edit details, 4 apply by code, 5 complaint reply, 6 my applications.",
     },
     "menu_edit": {
-        "hi-IN": "आप अपनी कौन सी जानकारी बदलना चाहते हैं? अपना पता बदलने के लिए 1 दबाएँ, पिन कोड बदलने के लिए 2 दबाएँ, काम की दूरी किलोमीटर में बदलने के लिए 3 दबाएँ, काम का प्रकार बदलने के लिए 4 दबाएँ, या कम से कम दिहाड़ी बदलने के लिए 5 दबाएँ। मुख्य मेनू के लिए 0 दबाएँ।",
-        "en-IN": "Which detail would you like to update? Press 1 to change your address, press 2 for PIN code, press 3 for travel distance in km, press 4 for work type, or press 5 for minimum daily wage. Press 0 for the main menu.",
+        "hi-IN": "क्या बदलना है? 1 पता, 2 पिन कोड, 3 दूरी, 4 काम, 5 दिहाड़ी, 0 मेनू।",
+        "en-IN": "What to update? 1 address, 2 PIN, 3 distance, 4 work, 5 wage, 0 menu.",
     },
     "menu_edit_distance": {
         "hi-IN": "बीप के बाद बताइए कि आप अब कितने किलोमीटर दूर तक काम करने जा सकते हैं?",
@@ -224,8 +224,8 @@ PROMPTS: dict[str, dict[str, str]] = {
         "en-IN": "There are no more jobs to show right now. Press 0 for the main menu.",
     },
     "menu_job_item": {
-        "hi-IN": "{value} यदि आप इस काम के लिए आवेदन करना चाहते हैं तो 1 दबाएँ, अगला काम सुनने के लिए 2 दबाएँ, इसकी जानकारी SMS पर मंगाने के लिए 3 दबाएँ, या मुख्य मेनू पर जाने के लिए 0 दबाएँ।",
-        "en-IN": "{value} Press 1 if you would like to apply for this job, press 2 for the next job, press 3 to receive details by SMS, or press 0 for the main menu.",
+        "hi-IN": "{value} आवेदन के लिए 1, अगला काम 2, SMS के लिए 3, मेनू 0 दबाएँ।",
+        "en-IN": "{value} Press 1 to apply, 2 next job, 3 send SMS, 0 menu.",
     },
     "menu_sms_sent": {
         "hi-IN": "इस काम की पूरी जानकारी आपके SMS पर भेज दी गई है। आप मुख्य मेनू के लिए 0 दबा सकते हैं, या मेनू में 4 दबाकर जॉब कोड से आवेदन कर सकते हैं।",
@@ -981,6 +981,26 @@ def _handle_register_input(
     return _end_call(call, "ended_polite")
 
 
+def _haversine_km(db: Session, pin1: str | None, pin2: str | None) -> float | None:
+    """Compute distance in km between two 6-digit pincodes using `pincodes` lat/lng."""
+    import math
+
+    if not pin1 or not pin2:
+        return None
+    if pin1 == pin2:
+        return 0.0
+    p1 = db.get(Pincode, pin1)
+    p2 = db.get(Pincode, pin2)
+    if p1 is None or p2 is None:
+        return None
+    lat1, lon1 = math.radians(float(p1.lat)), math.radians(float(p1.lng))
+    lat2, lon2 = math.radians(float(p2.lat)), math.radians(float(p2.lng))
+    dlat = lat2 - lat1
+    dlon = lon2 - lon1
+    a = math.sin(dlat / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin(dlon / 2) ** 2
+    return round(6371.0 * 2 * math.asin(math.sqrt(a)), 1)
+
+
 def _applied_job_keys(db: Session, worker_id: int) -> tuple[set[int], set[str]]:
     """Return `(applied_job_ids, applied_job_codes)` across local DB and Supabase events."""
     rows = db.execute(
@@ -1072,15 +1092,27 @@ def _handle_menu_input(
                 supa_jobs = supabase_sync.fetch_published_jobs(worker.categories, worker.min_daily_wage, limit=10)
                 jobs = [*local_jobs, *supa_jobs]
             job_dicts = []
+            max_km = worker.max_km or 10
             for j in jobs:
                 if isinstance(j, dict):
                     jid = int(j.get("id") or j.get("job_id") or 0)
                     jcode = str(j.get("job_code") or "")
                     if (jid and jid in applied_ids) or (jcode and jcode in applied_codes):
                         continue
-                    job_dicts.append(j)
+                    dist = j.get("distance_km")
+                    if dist is None:
+                        dist = _haversine_km(db, worker.pincode, j.get("pincode"))
+                    if dist is not None and float(dist) > max_km:
+                        continue
+                    row_dict = dict(j)
+                    if dist is not None:
+                        row_dict["distance_km"] = round(float(dist), 1)
+                    job_dicts.append(row_dict)
                 else:
                     if j.id in applied_ids or (j.job_code and j.job_code in applied_codes):
+                        continue
+                    dist = _haversine_km(db, worker.pincode, j.pincode)
+                    if dist is not None and dist > max_km:
                         continue
                     job_dicts.append(
                         {
@@ -1089,6 +1121,7 @@ def _handle_menu_input(
                             "title": j.title,
                             "category": j.category,
                             "daily_wage": j.daily_wage,
+                            "distance_km": dist,
                             "hours_per_day": float(getattr(j, "hours_per_day", 8)),
                             "days_per_week": int(getattr(j, "days_per_week", 6)),
                             "pay_cycle": getattr(j, "pay_cycle", "daily"),
@@ -1101,6 +1134,7 @@ def _handle_menu_input(
             worker_profile = {
                 "categories": worker.categories or [],
                 "min_daily_wage": worker.min_daily_wage,
+                "max_km": max_km,
                 "address_text": worker.address_text or "",
                 "pincode": worker.pincode or "",
             }
