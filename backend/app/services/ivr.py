@@ -1,7 +1,7 @@
 """Server-side IVR state machine for registration (B3), Sarvam audio (B4), and returning menu (B5)."""
 from datetime import datetime, timezone
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -998,23 +998,23 @@ def _handle_register_input(
 
 
 def _haversine_km(db: Session, pin1: str | None, pin2: str | None) -> float | None:
-    """Compute distance in km between two 6-digit pincodes using `pincodes` lat/lng."""
-    import math
-
+    """Compute distance in km between two 6-digit pincodes using PostGIS `pincodes.geo`."""
     if not pin1 or not pin2:
         return None
     if pin1 == pin2:
         return 0.0
-    p1 = db.get(Pincode, pin1)
-    p2 = db.get(Pincode, pin2)
-    if p1 is None or p2 is None:
+    try:
+        dist = db.execute(
+            text(
+                "SELECT round((ST_Distance(p1.geo, p2.geo) / 1000)::numeric, 1) "
+                "FROM pincodes p1, pincodes p2 "
+                "WHERE p1.pincode = :p1 AND p2.pincode = :p2"
+            ),
+            {"p1": str(pin1).strip()[:6], "p2": str(pin2).strip()[:6]},
+        ).scalar()
+        return float(dist) if dist is not None else None
+    except Exception:
         return None
-    lat1, lon1 = math.radians(float(p1.lat)), math.radians(float(p1.lng))
-    lat2, lon2 = math.radians(float(p2.lat)), math.radians(float(p2.lng))
-    dlat = lat2 - lat1
-    dlon = lon2 - lon1
-    a = math.sin(dlat / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin(dlon / 2) ** 2
-    return round(6371.0 * 2 * math.asin(math.sqrt(a)), 1)
 
 
 def _applied_job_keys(db: Session, worker_id: int) -> tuple[set[int], set[str]]:
