@@ -101,7 +101,8 @@ Rules for this call:
   items, because nobody keeps 10 options in their head on a call.
 - **Short lists:** never more than 8 items in one go.
 - **More than one job:** after a choice, "कोई और काम भी? 1 हाँ, 2 बस" (up to 3).
-- **Then:** education (youth), how far they will travel, the least daily wage they accept, as today.
+- **Then:** education (youth) and how far they will travel. B's call of 2026-12-12 no longer asks the least
+  daily wage the worker accepts (so matching treats every wage as acceptable); see decision 4 below.
 
 ### Saved audio instead of new speech every time
 
@@ -228,3 +229,5 @@ people. The full address goes only to the one worker who confirms a screening (n
 1. Are 8 groups and 48 roles right for our demo districts, or should some roles go or be added?
 2. Should "I want to learn" workers also get jobs that are *not* marked freshers welcome?
 3. Is 8 AM to 6 PM right for screenings, or should the employer be able to choose a wider window?
+4. Should the call ask the worker's least acceptable daily wage again? Without it a worker can be sent
+   jobs that pay less than they would take, which is one reason hires leave early.
