@@ -19,6 +19,7 @@ from app.services.listing_check import check_job
 from app.services.matching import alert_job
 
 router = APIRouter()
+pincode_places.warm_up()
 
 CATEGORIES = ["farm", "construction", "factory", "shop", "delivery", "driving", "electrical", "plumbing",
               "tailoring", "domestic", "other"]

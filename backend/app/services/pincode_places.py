@@ -132,3 +132,8 @@ def search(db: Session, q: str, limit: int = 12) -> list[dict]:
     contains.sort(key=lambda p: (not p.main, p.pincode))
     found = [d for d in demo if ql in d["village"].lower() or ql in d["district"].lower()]
     return (found + [_out(p) for p in starts + contains])[:limit]
+
+
+def warm_up() -> None:
+    """Read the place list in the background when the API starts, so the first search after a wake-up is quick."""
+    threading.Thread(target=places, name="pincode-places", daemon=True).start()
