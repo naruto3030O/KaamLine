@@ -157,10 +157,10 @@ export function KeypadPhone() {
 
       {/* Non-touchable 4:5 colour screen */}
       <div
-        className="pointer-events-none flex aspect-[4/5] w-full flex-col justify-between overflow-hidden rounded-xl border-[3px] border-slate-950 bg-gradient-to-b from-sky-950 via-slate-900 to-slate-950 bg-cover bg-bottom p-2.5 text-slate-100 shadow-[inset_0_2px_8px_rgba(0,0,0,0.8)] select-none"
-        style={keypadScreen === 'home' ? { backgroundImage: `linear-gradient(to top, rgba(0,0,0,.7), transparent 32%), url(${wallpaper})` } : undefined}
+        className="pointer-events-none relative isolate flex aspect-[4/5] w-full flex-col justify-between overflow-hidden rounded-xl border-[3px] border-slate-950 bg-slate-950 p-2.5 text-slate-100 shadow-[inset_0_2px_8px_rgba(0,0,0,0.8)] select-none"
         aria-live="polite"
       >
+        <Wallpaper src={wallpaper} sharp={keypadScreen === 'home'} position="bottom" />
         {/* Top status bar */}
         <div className="flex items-center justify-between border-b border-white/10 pb-1 text-[10px] text-sky-200/90">
           <div className="flex items-center gap-1">
@@ -516,4 +516,13 @@ function formatMsgIst(iso: string | null): string {
     minute: '2-digit',
     hour12: false,
   });
+}
+
+/** The home screen shows the wallpaper sharp; every other screen shows it blurred and dimmed behind the text. */
+export function Wallpaper({ src, sharp, position = 'center' }: { src: string; sharp: boolean; position?: 'center' | 'bottom' }) {
+  return (
+    <div aria-hidden
+      className={`absolute inset-0 -z-10 bg-cover transition-[filter,transform] duration-300 motion-reduce:transition-none ${position === 'bottom' ? 'bg-bottom' : 'bg-center'} ${sharp ? '' : 'scale-110 blur-md brightness-[.35]'}`}
+      style={{ backgroundImage: `url(${src})` }} />
+  );
 }

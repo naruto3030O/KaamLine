@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Phone, PhoneOff, MessageSquare, Delete, ArrowLeft, Wifi, BatteryFull, Send, Mic, Square } from 'lucide-react';
 import wallpaper from '../assets/wallpaper/smartphone.webp';
 import { startMicRecording, type ActiveRecording } from '../audio/voice';
+import { Wallpaper } from './KeypadPhone';
 import { KAAMLINE_NUMBER, useCall, useMessages, usePhoneStore } from '../store/phoneStore';
 
 const SMART_KEYS = [
@@ -122,9 +123,8 @@ export function Smartphone() {
       </div>
 
       {/* Main screen */}
-      <div className="flex flex-1 flex-col overflow-hidden bg-gradient-to-b from-slate-900 via-slate-950 to-slate-950 bg-cover bg-center"
-        style={call.status === 'idle' && smartApp === 'home'
-          ? { backgroundImage: `linear-gradient(to top, rgba(0,0,0,.75), transparent 38%), url(${wallpaper})` } : undefined}>
+      <div className="relative isolate flex flex-1 flex-col overflow-hidden bg-slate-950">
+        <Wallpaper src={wallpaper} sharp={call.status === 'idle' && smartApp === 'home'} />
         {call.status !== 'idle' ? (
           <div className="flex flex-1 flex-col justify-between px-5 py-6 text-center">
             <div>
