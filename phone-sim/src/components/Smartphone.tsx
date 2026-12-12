@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Phone, PhoneOff, MessageSquare, Delete, ArrowLeft, Wifi, BatteryFull, Send, Mic, Square } from 'lucide-react';
+import wallpaper from '../assets/wallpaper/smartphone.webp';
 import { startMicRecording, type ActiveRecording } from '../audio/voice';
 import { KAAMLINE_NUMBER, useCall, useMessages, usePhoneStore } from '../store/phoneStore';
 
@@ -121,7 +122,9 @@ export function Smartphone() {
       </div>
 
       {/* Main screen */}
-      <div className="flex flex-1 flex-col overflow-hidden bg-gradient-to-b from-slate-900 via-slate-950 to-slate-950">
+      <div className="flex flex-1 flex-col overflow-hidden bg-gradient-to-b from-slate-900 via-slate-950 to-slate-950 bg-cover bg-center"
+        style={call.status === 'idle' && smartApp === 'home'
+          ? { backgroundImage: `linear-gradient(to top, rgba(0,0,0,.75), transparent 38%), url(${wallpaper})` } : undefined}>
         {call.status !== 'idle' ? (
           <div className="flex flex-1 flex-col justify-between px-5 py-6 text-center">
             <div>
@@ -244,11 +247,11 @@ export function Smartphone() {
         ) : smartApp === 'home' ? (
           <div className="flex flex-1 flex-col justify-between p-6">
             <div className="mt-4 text-center">
-              <div className="text-4xl font-bold tracking-tight text-white tabular-nums">
+              <div className="text-4xl font-bold tracking-tight text-white tabular-nums drop-shadow">
                 {clock}
               </div>
               <div className="mt-1 text-xs text-slate-400">SIM: {simPhone}</div>
-              <div className="mt-3 inline-block rounded-full bg-sky-500/15 px-3 py-1 text-[11px] font-medium text-sky-300 ring-1 ring-sky-400/25">
+              <div className="mt-3 inline-block rounded-full bg-black/55 px-3 py-1 text-[11px] font-medium text-white ring-1 ring-white/15">
                 Kaam Line: {KAAMLINE_NUMBER}
               </div>
             </div>

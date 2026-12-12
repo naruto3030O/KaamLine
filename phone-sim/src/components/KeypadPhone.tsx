@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Phone, PhoneOff, Mail, ChevronUp, ChevronDown, Wifi } from 'lucide-react';
+import wallpaper from '../assets/wallpaper/keypad.webp';
 import { KAAMLINE_NUMBER, useCall, useMessages, usePhoneStore } from '../store/phoneStore';
 
 interface KeyDef {
@@ -156,7 +157,8 @@ export function KeypadPhone() {
 
       {/* Non-touchable 4:5 colour screen */}
       <div
-        className="pointer-events-none flex aspect-[4/5] w-full flex-col justify-between overflow-hidden rounded-xl border-[3px] border-slate-950 bg-gradient-to-b from-sky-950 via-slate-900 to-slate-950 p-2.5 text-slate-100 shadow-[inset_0_2px_8px_rgba(0,0,0,0.8)] select-none"
+        className="pointer-events-none flex aspect-[4/5] w-full flex-col justify-between overflow-hidden rounded-xl border-[3px] border-slate-950 bg-gradient-to-b from-sky-950 via-slate-900 to-slate-950 bg-cover bg-bottom p-2.5 text-slate-100 shadow-[inset_0_2px_8px_rgba(0,0,0,0.8)] select-none"
+        style={keypadScreen === 'home' ? { backgroundImage: `linear-gradient(to top, rgba(0,0,0,.7), transparent 32%), url(${wallpaper})` } : undefined}
         aria-live="polite"
       >
         {/* Top status bar */}
@@ -175,12 +177,14 @@ export function KeypadPhone() {
         </div>
 
         {/* Screen body */}
-        <div className="flex flex-1 flex-col justify-center py-2">
+        <div className={`flex flex-1 flex-col py-2 ${keypadScreen === 'home' ? 'justify-between' : 'justify-center'}`}>
           {keypadScreen === 'home' && (
-            <div className="flex flex-col items-center text-center">
-              <div className="text-3xl font-bold tracking-tight text-white tabular-nums">{clock}</div>
-              <div className="mt-0.5 text-[11px] text-sky-200/80">{dateStr}</div>
-              <div className="mt-4 rounded-md bg-sky-500/15 px-2.5 py-1 text-[11px] font-medium text-sky-200 ring-1 ring-sky-400/25">
+            <div className="flex flex-1 flex-col items-center justify-between text-center">
+              <div>
+                <div className="text-2xl font-bold tracking-tight text-white tabular-nums drop-shadow">{clock}</div>
+                <div className="text-[10px] text-white/80">{dateStr}</div>
+              </div>
+              <div className="rounded-md bg-black/55 px-2.5 py-1 text-[11px] font-medium text-white ring-1 ring-white/15">
                 Kaam Line: {KAAMLINE_NUMBER}
               </div>
               {unreadCount > 0 && (

@@ -37,9 +37,14 @@ export interface SimProfile {
   phone: string;
   label: string;
   note: string;
+  youth?: boolean;
 }
 
 export const DEMO_SIMS: SimProfile[] = [
+  // Young first-job seekers first (seeded by backend/seed_demo.py): rural youth are who Kaam Line is for.
+  { phone: '+919100000007', label: 'Pooja Kumari', note: '999002 · shop/tailoring · first job', youth: true },
+  { phone: '+919100000008', label: 'Rahul Verma', note: '999001 · shop/delivery · first job', youth: true },
+  { phone: '+919100000009', label: 'Sneha Patel', note: '999003 · tailoring · first job (en-IN)', youth: true },
   { phone: '+919100000001', label: 'Asha Kumari', note: '999001 · construction/farm' },
   { phone: '+919100000002', label: 'Bablu Yadav', note: '999001 · construction' },
   { phone: '+919100000003', label: 'Chandni Devi', note: '999002 · farm/domestic' },
@@ -248,7 +253,7 @@ function applyStep(
 export const usePhoneStore = create<PhoneStore>((set, get) => ({
   mode: 'keypad',
   callMode: 'ivr',
-  simPhone: DEMO_SIMS[6].phone, // Default to New Worker for quick registration testing
+  simPhone: DEMO_SIMS.find((s) => s.label === 'New Worker')!.phone, // New Worker: quick registration testing
   soundEnabled: true,
   dialed: '',
   registered: false,
