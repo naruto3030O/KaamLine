@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Smartphone as SmartphoneIcon, Grip, Volume2, VolumeX, ShieldAlert, PhoneIncoming, Clock, Mic, Square, Trash2 } from 'lucide-react';
+import { Smartphone as SmartphoneIcon, Grip, Languages, Volume2, VolumeX, ShieldAlert, PhoneIncoming, Clock, Mic, Square, Trash2 } from 'lucide-react';
 import { startMicRecording, type ActiveRecording } from '../audio/voice';
 import { DEMO_SIMS, KAAMLINE_NUMBER, usePhoneStore } from '../store/phoneStore';
 
@@ -360,6 +360,39 @@ export function DemoPanel() {
               </span>
             </div>
           ))}
+        </div>
+
+        {/* English Transcription */}
+        <div className="mt-1 flex items-center justify-between text-xs">
+          <span className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-[#475569] uppercase">
+            <Languages className="h-3.5 w-3.5 text-[#2563EB]" />
+            English Transcription
+          </span>
+        </div>
+        <div className="max-h-44 space-y-2 overflow-y-auto rounded-xl border border-[#E4E7EB] bg-[#F8FAFC] p-3 text-xs">
+          {transcript.filter((item) => item.who !== 'system').length === 0 ? (
+            <div className="text-[11px] text-[#475569]">
+              English translation of the call conversation will appear here.
+            </div>
+          ) : (
+            transcript
+              .filter((item) => item.who !== 'system')
+              .map((item) => (
+                <div key={`${item.id}-en`} className="leading-relaxed">
+                  <span className="mr-1.5 font-mono text-[10px] text-[#475569]">{item.time}</span>
+                  <span
+                    className={`mr-1.5 font-semibold ${
+                      item.who === 'agent' ? 'text-[#2563EB]' : 'text-[#059669]'
+                    }`}
+                  >
+                    {item.who === 'agent' ? 'AI:' : 'Worker:'}
+                  </span>
+                  <span className="text-[#0F172A]">
+                    {item.englishText || item.text}
+                  </span>
+                </div>
+              ))
+          )}
         </div>
       </div>
     </aside>

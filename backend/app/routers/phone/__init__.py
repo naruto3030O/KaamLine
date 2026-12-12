@@ -10,7 +10,7 @@ from app.core.auth import ApiError, require_sim_key
 from app.core.config import settings
 from app.core.db import get_db
 from app.models import Call, Message, Worker
-from app.services import followup, ivr, sarvam, shield
+from app.services import followup, ivr, nlu, sarvam, shield
 from app.services.sms import handle_inbound_sms
 
 router = APIRouter(
@@ -224,6 +224,18 @@ def demo_run_reminders(payload: ReminderDemoRequest | None = None, db: Session =
     )
     db.commit()
     return {"triggered": triggered}
+
+
+class TranslateRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=2000)
+    source_lang: str = Field(default="hi-IN")
+
+
+@router.post("/translate")
+def translate_text(payload: TranslateRequest):
+    if payload.source_lang.startswith("en") or payload.text.isascii():
+        return {"english": payload.text}
+    return {"english": nlu.translate_with_llm(payload.text, payload.source_lang, "en-IN")}
 
 
 @router.post("/demo/scam")

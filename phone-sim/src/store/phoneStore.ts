@@ -10,6 +10,7 @@ import {
   runRemindersDemo,
   sendCallInput,
   sendInboundSms,
+  translateToEnglish,
   triggerScamDemo,
   type ApiPhoneMessage,
   type IvrStep,
@@ -70,6 +71,7 @@ export interface TranscriptEntry {
   id: string;
   who: 'system' | 'agent' | 'worker';
   text: string;
+  englishText?: string;
   time: string;
 }
 
@@ -148,6 +150,30 @@ function nowTime(): string {
   });
 }
 
+function queueEnglishTranslation(
+  entryId: string,
+  rawText: string,
+  lang: string,
+  set: (fn: (s: PhoneStore) => Partial<PhoneStore>) => void
+) {
+  const clean = rawText.trim();
+  if (!clean) return;
+  if (lang.startsWith('en') || /^[\x00-\x7F]+$/.test(clean)) {
+    set((s) => ({
+      transcript: s.transcript.map((e) => (e.id === entryId ? { ...e, englishText: clean } : e)),
+    }));
+    return;
+  }
+  translateToEnglish(clean, lang)
+    .then((res) => {
+      if (!res?.english) return;
+      set((s) => ({
+        transcript: s.transcript.map((e) => (e.id === entryId ? { ...e, englishText: res.english } : e)),
+      }));
+    })
+    .catch(() => {});
+}
+
 function applyStep(
   step: IvrStep,
   set: (fn: (s: PhoneStore) => Partial<PhoneStore>) => void,
@@ -160,24 +186,33 @@ function applyStep(
       playBeep(soundEnabled);
     }
   });
+  const nowId = Date.now();
+  const workerId = `${nowId}-w`;
+  const agentId = `${nowId}-a`;
+  const workerRaw = step.transcript
+    ? step.step === 'safety_word_confirm'
+      ? '[safety word spoken]'
+      : step.transcript
+    : '';
+  const safePrompt =
+    step.step === 'safety_word_confirm'
+      ? '[Secret safety word confirmation prompt]'
+      : step.step === 'followup_wage'
+        ? '[Safety word spoken] Did you get the promised daily wage?'
+        : step.prompt_text;
+
   set((s) => {
     const entries = [...s.transcript];
-    if (step.transcript) {
+    if (workerRaw) {
       entries.push({
-        id: `${Date.now()}-w`,
+        id: workerId,
         who: 'worker',
-        text: step.step === 'safety_word_confirm' ? '[safety word spoken]' : step.transcript,
+        text: workerRaw,
         time: nowTime(),
       });
     }
-    const safePrompt =
-      step.step === 'safety_word_confirm'
-        ? '[Secret safety word confirmation prompt]'
-        : step.step === 'followup_wage'
-          ? '[Safety word spoken] Did you get the promised daily wage?'
-          : step.prompt_text;
     entries.push({
-      id: `${Date.now()}-a`,
+      id: agentId,
       who: 'agent',
       text: `[${step.step}] ${safePrompt}`,
       time: nowTime(),
@@ -201,6 +236,9 @@ function applyStep(
       backendOnline: true,
     };
   });
+
+  if (workerRaw) queueEnglishTranslation(workerId, workerRaw, lang, set);
+  queueEnglishTranslation(agentId, safePrompt, lang, set);
 
   if (step.ended) {
     get().pollState();

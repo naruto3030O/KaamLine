@@ -132,3 +132,13 @@ export function triggerScamDemo(
     body: JSON.stringify({ phone, type }),
   });
 }
+
+export function translateToEnglish(
+  text: string,
+  sourceLang: string
+): Promise<{ english: string }> {
+  return phoneFetch('/api/phone/translate', {
+    method: 'POST',
+    body: JSON.stringify({ text, source_lang: sourceLang }),
+  });
+}
