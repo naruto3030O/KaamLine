@@ -101,8 +101,23 @@ Rules for this call:
   items, because nobody keeps 10 options in their head on a call.
 - **Short lists:** never more than 8 items in one go.
 - **More than one job:** after a choice, "कोई और काम भी? 1 हाँ, 2 बस" (up to 3).
-- **Then:** education (youth) and how far they will travel. B's call of 2026-12-12 no longer asks the least
-  daily wage the worker accepts (so matching treats every wage as acceptable); see decision 4 below.
+- **Then:** education (youth) and how far they will travel. **The call does not ask for a wage** (decided
+  2026-12-13, see below).
+
+### Why the call does not ask "how much do you want per day?"
+
+Decided by the team after testing the call on 2026-12-12/13. Many rural workers do not know what their
+work is worth and cannot name a number on a call, but they can judge a concrete offer. The job SMS shows
+the wage first, so a worker who replies **1** has accepted that wage; one who replies **2** has not. So
+matching no longer filters by wage (every worker's minimum is 0).
+
+Because workers no longer state a floor, the system protects them from low offers instead:
+
+- **Proposed (A):** the listing check sends a job to admin review if its daily wage is **below the legal
+  minimum wage or far below the usual wage** for that work (today it only flags wages that are
+  suspiciously *high*).
+- **Proposed (B, optional):** the job SMS shows the usual range, e.g. "Rs 500/day (usual here: Rs 450-550)",
+  so the worker has a reference without being asked anything.
 
 ### Saved audio instead of new speech every time
 
@@ -229,5 +244,5 @@ people. The full address goes only to the one worker who confirms a screening (n
 1. Are 8 groups and 48 roles right for our demo districts, or should some roles go or be added?
 2. Should "I want to learn" workers also get jobs that are *not* marked freshers welcome?
 3. Is 8 AM to 6 PM right for screenings, or should the employer be able to choose a wider window?
-4. Should the call ask the worker's least acceptable daily wage again? Without it a worker can be sent
-   jobs that pay less than they would take, which is one reason hires leave early.
+4. ~~Should the call ask the worker's least acceptable daily wage?~~ Decided: no (see section 3). Still
+   open: should the SMS show the usual wage range?
