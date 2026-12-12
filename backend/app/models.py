@@ -79,6 +79,8 @@ class Job(Base):
     days_per_week: Mapped[int] = mapped_column(Integer)
     start_date: Mapped[date] = mapped_column(Date)
     end_date: Mapped[date | None] = mapped_column(Date)
+    apply_by: Mapped[date | None] = mapped_column(Date)
+    place: Mapped[str | None] = mapped_column(Text)
     openings: Mapped[int] = mapped_column(Integer)
     pincode: Mapped[str] = mapped_column(String(6), ForeignKey("pincodes.pincode"))
     benefits: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default=text("'{}'"))

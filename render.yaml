@@ -6,6 +6,7 @@ services:
     dockerfilePath: ./backend/Dockerfile
     dockerContext: .
     plan: free
+    region: singapore          # next to Supabase in Mumbai; the default (Oregon) adds ~250 ms to every database query
     healthCheckPath: /health
     envVars:
       - key: DATABASE_URL        # Supabase connection string, postgresql+psycopg://...  (see docs/DEPLOY.md)

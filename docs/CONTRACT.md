@@ -129,6 +129,8 @@ CREATE TABLE jobs (
   days_per_week  INT NOT NULL CHECK (days_per_week BETWEEN 1 AND 6),
   start_date     DATE NOT NULL,
   end_date       DATE,
+  apply_by       DATE,            -- last day workers can apply; must be before start_date
+  place          TEXT,            -- the locality the employer picked inside the PIN code (shown in SMS)
   openings       INT NOT NULL CHECK (openings > 0),
   pincode        CHAR(6) NOT NULL REFERENCES pincodes(pincode),
   benefits       TEXT[] NOT NULL DEFAULT '{}',
@@ -256,6 +258,12 @@ INSERT INTO pincodes (pincode, village, district, state, geo) VALUES
  ('999004','Far Village','Demo District','Demo State', ST_MakePoint(80.8000,26.4000)::geography);
 ```
 
+**Real PIN codes (added 2026-12-12).** Besides these four demo PINs, `reset_demo.py` and `load_pincodes.py` load
+every Indian PIN code (19,238, with coordinates) from `backend/data/pincodes_in.tsv.gz`, built from GeoNames
+(www.geonames.org, CC BY 4.0). `pincodes.village` is the best-known locality of the PIN code (110030 = Mehrauli).
+Schema changes are applied by the files in `db/migrations/` (safe to run more than once); `reset_demo.py` and
+`load_pincodes.py` run them.
+
 Phase 0 also adds a Python script `backend/seed_demo.py` that creates: 1 admin, 2 verified employers, 6 workers across the 4 PINs, 4 published jobs and 1 obviously fake job ("pay ₹500 registration fee") that the listing check rejects. All names and numbers are invented.
 
 ## 2.7 Matching query (tested against the schema above)
@@ -271,10 +279,14 @@ JOIN workers  w  ON w.status = 'active' AND w.is_adult
 JOIN pincodes wp ON wp.pincode = w.pincode
                 AND ST_DWithin(wp.geo, jp.geo, w.max_km * 1000)
 WHERE j.id = :job_id AND j.status = 'published'
+  AND (j.apply_by IS NULL OR j.apply_by >= (now() AT TIME ZONE 'Asia/Kolkata')::date)
   AND NOT EXISTS (SELECT 1 FROM job_alerts a WHERE a.job_id = j.id AND a.worker_id = w.id)
 ORDER BY distance_km
 LIMIT 50;
 ```
+
+**Last day to apply (2026-12-12).** After `apply_by` (India time) a job alerts nobody new, is left out of
+`jobs_for_worker`, and `apply` raises `JOB_CLOSED`. Workers who already applied can still be invited, screened and hired.
 
 Matching uses only distance, work type, expected wage and the 18+ flag. No gender, caste or religion is ever collected. `match_reason` is a plain sentence such as "5.5 km away, construction work, pays ₹500 (you asked ₹300+)".
 
@@ -297,7 +309,8 @@ followup.on_hired(db, application_id) -> None               # schedules day3 and
 followup.on_job_ended(db, application_id) -> None           # sends feedback SMS and rings the worker
 ```
 
-`apply` raises `JOB_CLOSED`, `NOT_ALERTED` or `ALREADY_APPLIED`.
+`apply` raises `JOB_CLOSED` (also after the job's `apply_by` date), `NOT_ALERTED` or `ALREADY_APPLIED`.
+- `jobs_for_worker` items also carry `trust_score` (the employer's, 0-100) and `apply_by` (ISO date or null), so the voice menu can say them.
 
 **Added by A after Phase 0 (A1 to A7). Nothing above was renamed.**
 
@@ -322,7 +335,7 @@ listing_check.scan_text(text, language=None, *, use_llm=True) -> dict   # scam c
 - `decline` is used for both `2` replies: "not interested" on a `job_alert`, and "I cannot" on a `screening_invite` (an application in `applied` or `screening` becomes `withdrawn`). Safe to call twice.
 - **Commits:** `alert_worker`, `alert_job`, `apply`, `decline`, `confirm_screening`, `record_outcome` and `file_complaint` commit their own work. Do not wrap them in your own transaction.
 - `record_outcome` creates the `follow_ups` row if it does not exist yet, so `on_hired` must **update** an existing `(application_id, kind)` row rather than insert a second one.
-- A calls `send_sms` with these exact params: `job_alert` {job_code, title, wage, hours, days, village, km}, `applied` {job_code, business}, `screening_invite` {business, date_time, place}, `hired_receipt` {business, wage, hours, pay_cycle, start_date}, `rejected` {job_code}. `wage` is an int, `hours` and `km` are numbers, `date_time` is already formatted in IST (for example "11 Dec, 10:30 AM"). If `send_sms` raises, A logs it and the status change still stands.
+- A calls `send_sms` with these exact params: `job_alert` {job_code, title, wage, hours, days, village, km, trust}, `applied` {job_code, business}, `screening_invite` {business, date_time, place}, `hired_receipt` {business, wage, hours, pay_cycle, start_date}, `rejected` {job_code}. `wage` is an int, `hours` and `km` are numbers, `date_time` is already formatted in IST (for example "11 Dec, 10:30 AM"). If `send_sms` raises, A logs it and the status change still stands.
 
 ## 2.9 SMS templates and reply rules
 
@@ -331,7 +344,7 @@ Replies are **digits only**, so they work on any keypad.
 | template | params | what a reply means |
 |---|---|---|
 | `registered` | name | none |
-| `job_alert` | job_code, title, wage, hours, days, village, km | `1` apply, `2` not interested, `1 4821` apply to that job code |
+| `job_alert` | job_code, title, wage, hours, days, village, km, trust (employer trust score 0-100; please show it, e.g. "Employer trust 80/100") | `1` apply, `2` not interested, `1 4821` apply to that job code |
 | `applied` | job_code, business | none |
 | `screening_invite` | business, date_time, place | `1` I will come, `2` I cannot |
 | `hired_receipt` | business, wage, hours, pay_cycle, start_date | none (this is the worker's proof of the promise) |
@@ -367,7 +380,9 @@ Added by A: `POST /jobs/sms-preview` (the `job_alert` text for unsaved job field
 
 Added by A: `GET /complaints?status=`, `POST /complaints/{id}/resolve|dismiss`, `GET /employers?verification=`, `GET /workers?q=` (name or last phone digits). `POST /employers/{id}/verify` on a suspended employer restores them and reopens the jobs their suspension closed; it returns `jobs_reopened`. `GET /agent-events` without `after` returns the latest 50; each event has a plain `summary` sentence (first names only, never phone numbers).
 
-**Error codes used by A's endpoints** (all in the shape from 2.4): `VALIDATION`, `UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`, `METHOD_NOT_ALLOWED`, `RATE_LIMITED`, `EMAIL_TAKEN`, `PHONE_TAKEN`, `INVALID_CREDENTIALS`, `EMPLOYER_SUSPENDED`, `JOB_NOT_FOUND`, `JOB_NOT_EDITABLE`, `JOB_NOT_DRAFT`, `JOB_NOT_OPEN`, `JOB_NOT_IN_REVIEW`, `JOB_CLOSED`, `APPLICATION_NOT_FOUND`, `INVALID_STATUS`, `WAGE_BELOW_POSTED`, `OPENINGS_FILLED`, `NOT_ALERTED`, `ALREADY_APPLIED`, `WORKER_NOT_ACTIVE`, `NOT_HIRED`, `COMPLAINT_NOT_FOUND`, `COMPLAINT_NOT_OPEN`, `EMPLOYER_NOT_FOUND`, `WORKER_NOT_FOUND`, `CODE_EXHAUSTED`.
+**Error codes used by A's endpoints** (all in the shape from 2.4): `VALIDATION`, `UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`, `METHOD_NOT_ALLOWED`, `RATE_LIMITED`, `EMAIL_TAKEN`, `PHONE_TAKEN`, `INVALID_CREDENTIALS`, `EMPLOYER_SUSPENDED`, `JOB_NOT_FOUND`, `JOB_NOT_EDITABLE`, `JOB_NOT_DRAFT`, `JOB_NOT_OPEN`, `JOB_NOT_IN_REVIEW`, `JOB_CLOSED`, `APPLICATION_NOT_FOUND`, `INVALID_STATUS`, `WAGE_BELOW_POSTED`, `OPENINGS_FILLED`, `NOT_ALERTED`, `ALREADY_APPLIED`, `WORKER_NOT_ACTIVE`, `NOT_HIRED`, `COMPLAINT_NOT_FOUND`, `COMPLAINT_NOT_OPEN`, `EMPLOYER_NOT_FOUND`, `WORKER_NOT_FOUND`, `CODE_EXHAUSTED`, `TRUST_TOO_LOW` (trust score below 60: cannot create or publish jobs), `APPLY_BY_PASSED` (publishing a job whose last day to apply is over).
+
+**Trust score (2026-12-12).** Starts at 60, verified +20, each job finished "all good" +5, each open complaint -10 (paid less, unsafe) or -20 (not paid, asked for money). Below 60 an employer cannot post or publish jobs until an admin resolves or dismisses the complaints.
 
 **Phone (B)**, prefix `/api/phone` (stands in for telephony and SMS provider webhooks)
 

@@ -52,6 +52,8 @@ CREATE TABLE jobs (
   days_per_week  INT NOT NULL CHECK (days_per_week BETWEEN 1 AND 6),
   start_date     DATE NOT NULL,
   end_date       DATE,
+  apply_by       DATE,            -- last day workers can apply; must be before start_date
+  place          TEXT,            -- the locality the employer picked inside the PIN code (shown in SMS)
   openings       INT NOT NULL CHECK (openings > 0),
   pincode        CHAR(6) NOT NULL REFERENCES pincodes(pincode),
   benefits       TEXT[] NOT NULL DEFAULT '{}',
