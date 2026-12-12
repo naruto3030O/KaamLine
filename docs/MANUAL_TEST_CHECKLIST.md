@@ -20,12 +20,12 @@ For the person testing by hand. Go flow by flow. **Tick a box `[x]` only when yo
 | API docs | http://localhost:8000/docs | https://kaamline-api.onrender.com/docs |
 
 - [ ] Docker Desktop is running and `docker compose up -d` is done (local only)
-- [ ] The demo data is reset: `cd backend` then `.\.venv\Scripts\python reset_demo.py --yes`. It prints `Demo database reset: 4 pincodes, 3 employers, 6 workers, 5 jobs`. (On the live site, Sanjay resets it.)
+- [ ] The demo data is reset: `cd backend` then `.\.venv\Scripts\python reset_demo.py --yes`. It prints `Demo database reset: 19242 pincodes, 5 employers, 9 workers, 9 jobs`. (On the live site, Sanjay resets it.)
 - [ ] The API, the employer website and the phone simulator are all running and open (local: `uvicorn`, `npm run dev` in `employer-web`, `npm run dev -- --port 5174` in `phone-sim`)
 - [ ] The phone simulator shows **API OK** in the top right of its panel
 - [ ] A second browser window (or private window) is logged in as **admin** on **Live agent feed**, so you can watch the agents
 
-**Logins** (demo only, password `demo1234`): `sharma@demo.example` (verified employer, trust 70), `greenvalley@demo.example`, `admin@kaamline.demo`.
+**Logins** (demo only, password `demo1234`): employers who hire youth first, `annapurna@demo.example` and `sundar@demo.example`; then `sharma@demo.example` (verified employer, trust 80), `greenvalley@demo.example`, `admin@kaamline.demo`. Young workers: Pooja +919100000007, Rahul +919100000008, Sneha +919100000009 (see `docs/JOBS_YOUTH_AND_SCREENING.md` section 7).
 
 **SIM numbers in the simulator:** Asha Kumari `+919100000001` (PIN 999001, construction/farm, wants ₹300+), Bablu Yadav `…002` (999001, construction, ₹400+), Chandni Devi `…003` (999002, farm/domestic), Deepak Verma `…004` (999002, electrical/construction, ₹350+), Farhan Ali `…005` (999003, factory/tailoring, English), Geeta Rani `…006` (999004, far away), **New Worker `+919876543210`** (not registered).
 

@@ -54,6 +54,9 @@ export function useDemoFill(form: DemoForm, apply: (values: Record<string, unkno
 export const DEMO_PASSWORD = 'demo1234'
 
 export const DEMO_ACCOUNTS = [
+  // Employers who hire rural youth first: long-term jobs with training, no experience needed.
+  { email: 'annapurna@demo.example', name: 'Annapurna Mart', note: 'Hires youth' },
+  { email: 'sundar@demo.example', name: 'Sundar Silai & Beauty', note: 'Hires youth' },
   { email: 'sharma@demo.example', name: 'Sharma Builders', note: 'Employer' },
   { email: 'greenvalley@demo.example', name: 'Green Valley Farms', note: 'Employer' },
   { email: 'admin@kaamline.demo', name: 'Admin', note: 'Staff' },

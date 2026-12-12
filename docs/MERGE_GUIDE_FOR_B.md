@@ -65,7 +65,7 @@ Then:
 docker compose up -d                                   # recreates the database container for the new port line; your data stays
 cd backend && .venv\Scripts\python reset_demo.py --yes # back to the demo starting data
 ```
-**Expect:** `Demo database reset: 4 pincodes, 3 employers, 6 workers, 5 jobs`
+**Expect:** `Demo database reset: 19242 pincodes, 5 employers, 9 workers, 9 jobs`
 
 ## Step 5. Run the tests
 

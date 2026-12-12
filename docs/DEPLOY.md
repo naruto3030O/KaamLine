@@ -32,7 +32,7 @@ What is already in the repo and tested:
    .\.venv\Scripts\python reset_demo.py --yes --remote --create-schema
    Remove-Item Env:DATABASE_URL        # back to your local database
    ```
-   **Expect:** `Created the tables from db/schema.sql.` then `Demo database reset: 4 pincodes, 3 employers, 6 workers, 5 jobs`.
+   **Expect:** `Created the tables from db/schema.sql.` then `Demo database reset: 19242 pincodes, 5 employers, 9 workers, 9 jobs`.
    If `CREATE EXTENSION postgis` fails here, step 2 was skipped.
 
 ## 2. API: Render (15 minutes)

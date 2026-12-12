@@ -243,7 +243,42 @@ templates (`docs/CONTRACT.md` 2.8), and for monthly jobs time a follow-up after 
 
 ---
 
-## 7. What changes in the code
+## 7. Demo data for testers (rural youth first)
+
+`backend/reset_demo.py` loads this (all names and numbers invented). Password for every account: `demo1234`.
+
+**Employers who hire youth (listed first, also first in Dev Mode):**
+
+| Login | Business | Jobs |
+|---|---|---|
+| `annapurna@demo.example` | Annapurna Mart, Meena Gupta | 6101 **Shop assistant, freshers welcome**: ₹11,000/month, long-term, training, bank transfer (Rampur) · 6102 **Festival season delivery helper**: ₹450/day, seasonal, UPI (Rampur) |
+| `sundar@demo.example` | Sundar Silai & Beauty, Kavita Yadav | 6201 **Beauty parlour helper, we train you**: ₹8,000/month, long-term, training, UPI (Sitapur Khurd) · 6202 **Tailoring trainee**: ₹7,500/month, long-term, training, PF/ESI, bank (Bazaar Town) |
+
+The older demo employers (Sharma Builders, Green Valley Farms) and the admin stay as they were.
+
+**Young first-job seekers (workers):** none of them states a wage; they judge each offer.
+
+| Name | Phone | Village | Looks for | Jobs near me (phone menu) |
+|---|---|---|---|---|
+| Pooja Kumari | +919100000007 | Sitapur Khurd (999002) | shop, tailoring, other | 6201, 6101, 5311, 6202 |
+| Rahul Verma | +919100000008 | Rampur (999001) | shop, delivery | 6102, 6101 |
+| Sneha Patel (English) | +919100000009 | Bazaar Town (999003) | other, tailoring | 5311, 6202, 6201 |
+
+### To do for B (phone simulator)
+
+- [ ] Add Pooja, Rahul and Sneha to the phone simulator's demo users, at the **top** of the list (young
+      first-job seekers first), so a tester can open their phone in one tap.
+- [ ] Check their "jobs near me" in the call: the youth jobs above should be read out with pay as offered
+      ("12,000 rupees a month"), "long-term" and "training given" (see `docs/CONTRACT.md` 2.8: `pay`, `job_length`,
+      `training_given`).
+- [ ] Use `{pay}` and the job length in the `job_alert` and `hired_receipt` SMS templates.
+- [ ] A demo story for testers: Rahul calls, hears "Shop assistant, freshers welcome, 11,000 rupees a month,
+      long-term, training given", applies with code 6101; Meena (Annapurna Mart) invites him and hires him on a
+      monthly salary; Rahul gets the receipt SMS.
+
+---
+
+## 8. What changes in the code
 
 **Contract changes for A and B to agree on (proposed)**
 

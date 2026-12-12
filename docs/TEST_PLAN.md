@@ -17,14 +17,14 @@ Where B's side is described, it follows `docs/CONTRACT.md`. If B built something
    - `DEMO_MODE=true`, `SPEECH_MODE=mock` for the morning (switch to `sarvam` for the voice tests in section 4)
 3. Start the database: `docker compose up -d`.
 4. Reset the demo data: `cd backend && .venv\Scripts\python reset_demo.py --yes`
-   **Expect:** `Demo database reset: 4 pincodes, 3 employers, 6 workers, 5 jobs`
+   **Expect:** `Demo database reset: 19242 pincodes, 5 employers, 9 workers, 9 jobs`
 5. Start everything, each in its own terminal:
    - API: `cd backend && .venv\Scripts\python -m uvicorn app.main:app --reload` → http://localhost:8000/docs opens
    - Employer website: `cd employer-web && npm run dev` → http://localhost:5173
    - Phone simulator: `cd phone-sim && npm run dev` → http://localhost:5174
 6. Open three browser windows side by side: **employer website**, **phone simulator**, **admin** (a second browser profile or a private window, logged in as admin, on *Live agent feed*).
 
-**Demo logins** (demo data only, password `demo1234` for all): `sharma@demo.example` (verified employer, trust 70), `greenvalley@demo.example` (verified employer, trust 70), `admin@kaamline.demo` (admin).
+**Demo logins** (demo data only, password `demo1234` for all): `annapurna@demo.example` and `sundar@demo.example` (verified employers hiring youth, trust 80), `sharma@demo.example` and `greenvalley@demo.example` (verified employers, trust 80), `admin@kaamline.demo` (admin). Young workers: see `docs/JOBS_YOUTH_AND_SCREENING.md` section 7.
 
 **The six demo workers** (invented): Asha Kumari (PIN 999001, construction and farm, wants ₹300+), Bablu Yadav (999001, construction, ₹400+), Chandni Devi (999002, farm and domestic), Deepak Verma (999002, electrical and construction, ₹350+), Farhan Ali (999003, factory and tailoring, English), Geeta Rani (999004, far away, farm).
 
