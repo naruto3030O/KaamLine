@@ -4,7 +4,8 @@
     python reset_demo.py --yes --create-schema    # a brand-new database (for example on Supabase): creates the tables first
     python reset_demo.py --yes --remote ...       # needed when DATABASE_URL is not on this machine
 
-Empties every table, reloads db/seed.sql (PIN codes) and runs seed_demo.py (start dates relative to today).
+Applies db/migrations, empties every table, reloads db/seed.sql (demo PIN codes), loads every Indian PIN code
+(backend/data, from GeoNames) and runs seed_demo.py (start dates relative to today).
 Refuses unless DEMO_MODE is true and the database is on this machine. ALL DATA IN THAT DATABASE IS DELETED.
 """
 import sys
@@ -15,10 +16,17 @@ from sqlalchemy.engine import make_url
 
 from app.core.config import settings
 from app.core.db import engine
+from app.services import pincode_places
 
 ROOT = Path(__file__).resolve().parent.parent
 TABLES = ["agent_events", "fraud_reports", "complaints", "follow_ups", "calls", "messages", "consent_log",
           "applications", "job_alerts", "jobs", "workers", "employers", "pincodes"]
+
+
+def apply_migrations(conn) -> None:
+    """Run db/migrations/*.sql in name order. Each file is written to be safe to run more than once."""
+    for f in sorted((ROOT / "db" / "migrations").glob("*.sql")):
+        conn.exec_driver_sql(f.read_text(encoding="utf-8"))
 
 
 def main(argv: list[str]) -> int:
@@ -40,8 +48,10 @@ def main(argv: list[str]) -> int:
                 return 2
             conn.exec_driver_sql((ROOT / "db" / "schema.sql").read_text(encoding="utf-8"))
             print("Created the tables from db/schema.sql.")
+        apply_migrations(conn)
         conn.execute(text(f"TRUNCATE {', '.join(TABLES)} RESTART IDENTITY CASCADE"))
         conn.exec_driver_sql((ROOT / "db" / "seed.sql").read_text(encoding="utf-8"))
+        pincode_places.load_into_db(conn)
     import seed_demo
     seed_demo.main()
     with engine.connect() as conn:

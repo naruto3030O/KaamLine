@@ -74,7 +74,7 @@ def test_publishing_alerts_only_matching_workers_and_writes_rows(client, test_db
     assert msgs == [("+919200000001", "job_alert", "en-IN")]
     c = CALLS[0]
     assert c["template"] == "job_alert" and c["lang"] == "en-IN" and c["job_id"] == jid
-    assert set(c["params"]) == {"job_code", "title", "wage", "hours", "days", "village", "km"}
+    assert set(c["params"]) == {"job_code", "title", "wage", "hours", "days", "village", "km", "trust"}
     assert c["params"]["village"] == "Rampur" and c["params"]["wage"] == 500
     ev = test_db.execute("SELECT agent, action FROM agent_events WHERE job_id=%s AND agent='matching' ORDER BY id", (jid,)).fetchall()
     assert ev == [("matching", "alert_sent"), ("matching", "job_matched")]

@@ -59,7 +59,7 @@ export const DEMO_ACCOUNTS = [
   { email: 'admin@kaamline.demo', name: 'Admin', note: 'Staff' },
 ] as const
 
-const inDays = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10) }
+const inDays = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 
 const base = { openings: 3, daily_wage: 500, pay_cycle: 'weekly', hours_per_day: 8, days_per_week: 6, end_date: '', benefits: ['food'], pincode: '999001' }
 
@@ -67,17 +67,17 @@ const base = { openings: 3, daily_wage: 500, pay_cycle: 'weekly', hours_per_day:
 export const DEMO_JOBS = [
   {
     id: 'honest', label: 'Honest job', result: 'Publishes, 3 workers alerted',
-    values: () => ({ ...base, category: 'construction', title: 'Mason helper', start_date: inDays(1),
+    values: () => ({ ...base, category: 'construction', title: 'Mason helper', start_date: inDays(1), apply_by: inDays(0),
       description: 'Help our masons build a house near the temple road. Lunch is given at the site.' }),
   },
   {
     id: 'fee', label: 'Fee scam', result: 'Blocked: asks workers for money',
-    values: () => ({ ...base, category: 'other', title: 'Easy job', start_date: inDays(1), benefits: [],
+    values: () => ({ ...base, category: 'other', title: 'Easy job', start_date: inDays(1), apply_by: inDays(0), benefits: [],
       description: 'Pay ₹500 registration fee to join. WhatsApp me.' }),
   },
   {
     id: 'bengali', label: 'Bengali fee scam', result: 'Blocked by Sarvam',
-    values: () => ({ ...base, category: 'factory', title: 'Factory helper', start_date: inDays(2), benefits: [],
+    values: () => ({ ...base, category: 'factory', title: 'Factory helper', start_date: inDays(2), apply_by: inDays(1), benefits: [],
       description: 'কাজে যোগ দিতে ৫০০ টাকা রেজিস্ট্রেশন ফি জমা দিন।' }),
   },
 ] as const

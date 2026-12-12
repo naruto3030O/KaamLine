@@ -20,6 +20,7 @@ def choose(page, code):
 def test_employer_happy_path(page):
     run = str(int(time.time() * 1000))[-9:]
     email, phone = f"e2e{run}@demo.example", "9" + run
+    today = dt.date.today().isoformat()
     tomorrow = (dt.date.today() + dt.timedelta(days=1)).isoformat()
 
     # 1. Landing page, Hindi and back
@@ -53,6 +54,7 @@ def test_employer_happy_path(page):
     page.get_by_role("button", name="Next").click()
     page.get_by_label("Daily wage (₹)").fill("500")
     page.get_by_label("Start date").fill(tomorrow)
+    page.get_by_label("Last day to apply").fill(today)
     page.get_by_role("button", name="Next").click()
     page.get_by_label("Where is the work?").fill("999001")
     page.get_by_role("button", name=re.compile("999001")).click()
@@ -70,13 +72,13 @@ def test_employer_happy_path(page):
     job_code = re.search(r"job code (\d{4})", page.get_by_role("heading", name=re.compile("SMS workers will receive")).inner_text()).group(1)
 
     # 5. A job that asks workers for money is blocked, with reasons
-    fee_id = page.evaluate("""async ([api, start]) => {
+    fee_id = page.evaluate("""async ([api, start, start_today]) => {
         const r = await fetch(api + '/api/employer/jobs', {method: 'POST', headers: {'Content-Type': 'application/json',
           Authorization: 'Bearer ' + localStorage.getItem('kaamline_employer_token')}, body: JSON.stringify({
           category: 'other', title: 'Easy job', description: 'Pay ₹500 registration fee to join. WhatsApp me.',
           openings: 5, daily_wage: 500, pay_cycle: 'daily', hours_per_day: 8, days_per_week: 6, start_date: start,
-          pincode: '999001', benefits: []})});
-        return (await r.json()).id }""", [API, tomorrow])
+          apply_by: start_today, pincode: '999001', benefits: []})});
+        return (await r.json()).id }""", [API, tomorrow, today])
     page.goto(f"{WEB}/jobs/{fee_id}")
     page.get_by_role("button", name="Check and publish").click()
     result = page.get_by_test_id("check-result")

@@ -8,6 +8,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { api } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
 import { fetchComplaints, shortDate, STATUS_TONE, type Complaint } from '@/lib/complaints'
+import { ListSkeleton } from '@/components/loading'
 import { useErrorText, useI18n, type MsgKey } from '@/lib/i18n'
 
 function ComplaintCard({ c }: { c: Complaint }) {
@@ -54,7 +55,7 @@ export default function Complaints() {
         <Card className="mb-6 border-2 border-danger/50"><p role="status" className="font-semibold text-danger">{t('suspendedTitle')}</p>
           <p className="mt-1 text-sm">{t('suspendedBody')}</p></Card>
       )}
-      {isPending && <p className="text-muted" role="status">{t('loadingComplaints')}</p>}
+      {isPending && <ListSkeleton rows={2} label={t('loadingComplaints')} />}
       {isError && <ErrorState text={t('complaintsError')} onRetry={() => refetch()} />}
       {data?.length === 0 && <EmptyState title={t('noComplaints')} body={t('noComplaintsBody')} />}
       <div className="space-y-4">{data?.map((c) => <ComplaintCard key={c.id} c={c} />)}</div>

@@ -1,6 +1,6 @@
 """Applications: consent first, application second, in one transaction. Worker-side entry points are called by B."""
 import logging
-from datetime import timedelta, timezone
+from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -43,6 +43,8 @@ def apply(db: Session, worker_id: int, job_id: int, channel: str) -> Application
         raise _err("WORKER_NOT_ACTIVE", "This worker cannot apply.", 403)
     if job is None or job.status != "published" or matching.openings_left(db, job) <= 0:
         raise _err("JOB_CLOSED", "This job is closed.")
+    if job.apply_by and job.apply_by < datetime.now(IST).date():
+        raise _err("JOB_CLOSED", f"Applications for this job closed on {job.apply_by:%d %b}.")
     alert = db.scalar(select(JobAlert).where(JobAlert.job_id == job_id, JobAlert.worker_id == worker_id))
     if alert is None:
         raise _err("NOT_ALERTED", "This job was not sent to this worker.")

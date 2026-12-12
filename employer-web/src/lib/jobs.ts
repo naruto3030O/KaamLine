@@ -4,6 +4,7 @@ export type Job = {
   id: number; job_code: string; title: string; category: string; description: string
   daily_wage: number; pay_cycle: string; hours_per_day: number; days_per_week: number
   start_date: string; end_date: string | null; openings: number; pincode: string
+  apply_by: string | null; applications_open: boolean; place: string
   village: string; district: string; state: string; lat: number; lng: number
   benefits: string[]; status: 'draft' | 'in_review' | 'published' | 'rejected' | 'closed'
   risk_score: number; risk_reasons: string[]; created_at: string; published_at: string | null
@@ -12,7 +13,8 @@ export type Job = {
   funnel: { alerts: number; applied: number; screening: number; hired: number }
 }
 
-export type PinResult = { pincode: string; village: string; district: string; state: string; lat: number; lng: number }
+/** One locality inside a PIN code. `village` is the PIN code's best-known locality, `place` the one shown. */
+export type PinResult = { pincode: string; place: string; village: string; district: string; state: string; lat: number; lng: number }
 
 export const CATEGORIES = [
   ['farm', 'Farm work'], ['construction', 'Construction'], ['factory', 'Factory'], ['shop', 'Shop'],

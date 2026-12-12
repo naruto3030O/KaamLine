@@ -14,6 +14,7 @@ from app.models import Application, Employer, Job, JobAlert, Pincode
 from app.routers.employer.ratelimit import submit_limiter
 from app.routers.employer.sms_preview import render_job_alert_preview
 from app.services import applications as app_svc
+from app.services import complaints, pincode_places
 from app.services.listing_check import check_job
 from app.services.matching import alert_job
 
@@ -24,8 +25,13 @@ CATEGORIES = ["farm", "construction", "factory", "shop", "delivery", "driving", 
 PAY_CYCLES = ["daily", "weekly", "monthly"]
 BENEFITS = ["food", "stay", "transport"]
 EDITABLE = {"category", "title", "description", "openings", "daily_wage", "pay_cycle", "hours_per_day",
-            "days_per_week", "start_date", "end_date", "pincode", "benefits"}
-REQUIRED = EDITABLE - {"end_date", "benefits"}
+            "days_per_week", "start_date", "end_date", "apply_by", "pincode", "place", "benefits"}
+REQUIRED = EDITABLE - {"end_date", "benefits", "place"}
+IST = timezone(timedelta(hours=5, minutes=30))
+
+
+def today_ist() -> date:
+    return datetime.now(IST).date()
 
 
 def _err(msg: str):
@@ -102,6 +108,13 @@ def clean_job_fields(db: Session, data: dict, partial: bool) -> dict:
         out["start_date"] = sd
     if "end_date" in data:
         out["end_date"] = _date(data, "end_date", "End date") if data["end_date"] not in (None, "") else None
+    if "apply_by" in data:
+        ab = _date(data, "apply_by", "Last day to apply")
+        if ab < today_ist():
+            raise _err("The last day to apply cannot be in the past.")
+        out["apply_by"] = ab
+    if "place" in data:
+        out["place"] = str(data["place"]).strip()[:80] or None
     if "benefits" in data:
         b = data["benefits"]
         if not isinstance(b, list) or any(x not in BENEFITS for x in b):
@@ -109,37 +122,66 @@ def clean_job_fields(db: Session, data: dict, partial: bool) -> dict:
         out["benefits"] = sorted(set(b))
     if "pincode" in data:
         pin = str(data["pincode"]).strip()
-        if not re.fullmatch(r"\d{6}", pin) or db.get(Pincode, pin) is None:
+        if not re.fullmatch(r"\d{6}", pin) or not pincode_places.ensure_pincode(db, pin):
             raise _err("Choose a work location from the PIN list.")
         out["pincode"] = pin
     return out
 
 
-def job_out(db: Session, j: Job) -> dict:
-    pin = db.execute(text("SELECT village, district, state, ST_Y(geo::geometry) AS lat, ST_X(geo::geometry) AS lng "
-                          "FROM pincodes WHERE pincode = :p"), {"p": j.pincode}).mappings().one()
+def check_dates(start: date, end: date | None, apply_by: date | None) -> None:
+    if end and end < start:
+        raise _err("End date cannot be before the start date.")
+    if apply_by and apply_by >= start:
+        raise _err("The last day to apply must be before the start date.")
+
+
+def applications_open(j: Job) -> bool:
+    """Workers can apply until the end of the last day to apply (India time). Screening and hiring go on after it."""
+    return j.status == "published" and (j.apply_by is None or j.apply_by >= today_ist())
+
+
+def _extras(db: Session, jobs: list[Job]) -> tuple[dict, dict, dict]:
+    """Location, alert count and funnel for many jobs in three queries (not four per job)."""
+    ids = [j.id for j in jobs]
+    pins = {r["pincode"]: r for r in db.execute(text(
+        "SELECT pincode, village, district, state, ST_Y(geo::geometry) AS lat, ST_X(geo::geometry) AS lng "
+        "FROM pincodes WHERE pincode = ANY(:p)"), {"p": list({j.pincode for j in jobs})}).mappings()}
+    alerts = dict(db.execute(select(JobAlert.job_id, func.count()).where(JobAlert.job_id.in_(ids))
+                             .group_by(JobAlert.job_id)).all()) if ids else {}
+    funnel = {r[0]: r[1:] for r in db.execute(
+        select(Application.job_id, func.count(Application.id), func.count(Application.screening_at),
+               func.count(Application.hired_at)).where(Application.job_id.in_(ids)).group_by(Application.job_id)).all()} if ids else {}
+    return pins, alerts, funnel
+
+
+def job_out(db: Session, j: Job, extras: tuple[dict, dict, dict] | None = None, trust: int | None = None) -> dict:
+    pins, alerts, funnel = extras or _extras(db, [j])
+    pin = pins[j.pincode]
+    a = alerts.get(j.id, 0)
+    f = funnel.get(j.id, (0, 0, 0))
+    place = j.place or pin["village"]
     return {
         "id": j.id, "job_code": j.job_code, "title": j.title, "category": j.category, "description": j.description,
         "daily_wage": j.daily_wage, "pay_cycle": j.pay_cycle, "hours_per_day": float(j.hours_per_day),
         "days_per_week": j.days_per_week, "start_date": j.start_date.isoformat(),
-        "end_date": j.end_date.isoformat() if j.end_date else None, "openings": j.openings, "pincode": j.pincode,
-        "village": pin["village"], "district": pin["district"], "state": pin["state"],
+        "end_date": j.end_date.isoformat() if j.end_date else None,
+        "apply_by": j.apply_by.isoformat() if j.apply_by else None, "applications_open": applications_open(j),
+        "openings": j.openings, "pincode": j.pincode, "place": place,
+        "village": place, "district": pin["district"], "state": pin["state"],
         "lat": pin["lat"], "lng": pin["lng"], "benefits": j.benefits, "status": j.status,
         "risk_score": j.risk_score, "risk_reasons": j.risk_reasons, "created_at": j.created_at.isoformat(),
         "published_at": j.published_at.isoformat() if j.published_at else None,
-        "alerts_sent": db.scalar(select(func.count()).select_from(JobAlert).where(JobAlert.job_id == j.id)) or 0,
-        "funnel": _funnel(db, j),
+        "alerts_sent": a,
+        "funnel": {"alerts": a, "applied": f[0], "screening": f[1], "hired": f[2]},
         "sms_preview": render_job_alert_preview(j.job_code, j.title, j.daily_wage, j.hours_per_day,
-                                                j.days_per_week, pin["village"]),
+                                                j.days_per_week, place, trust),
     }
 
 
-def _funnel(db: Session, j: Job) -> dict:
-    """alerts sent -> applied -> screening -> hired (people who reached each step, even if they later left)."""
-    c = db.execute(select(func.count(Application.id), func.count(Application.screening_at), func.count(Application.hired_at))
-                   .where(Application.job_id == j.id)).one()
-    alerts = db.scalar(select(func.count()).select_from(JobAlert).where(JobAlert.job_id == j.id)) or 0
-    return {"alerts": alerts, "applied": c[0], "screening": c[1], "hired": c[2]}
+def _trust_gate(emp: Employer) -> None:
+    if emp.role != "admin" and emp.trust_score < complaints.POST_MIN_TRUST:
+        raise ApiError("TRUST_TOO_LOW", f"Your trust score is {emp.trust_score}. You can post jobs again when it is "
+                                        f"{complaints.POST_MIN_TRUST} or more.", 403)
 
 
 def own_job(db: Session, emp: Employer, job_id: int) -> Job:
@@ -153,22 +195,17 @@ def own_job(db: Session, emp: Employer, job_id: int) -> Job:
 @router.get("/pincodes")
 def search_pincodes(q: str = Query(default="", max_length=60), db: Session = Depends(get_db),
                     _: Employer = Depends(current_employer)):
-    q = q.strip()
-    esc = re.sub(r"([\\%_])", r"\\\1", q)
-    rows = db.execute(text(
-        "SELECT pincode, village, district, state, ST_Y(geo::geometry) AS lat, ST_X(geo::geometry) AS lng "
-        "FROM pincodes WHERE pincode LIKE :p OR village ILIKE :v OR district ILIKE :v ORDER BY pincode LIMIT 10"),
-        {"p": esc + "%", "v": "%" + esc + "%"}).mappings().all()
-    return [dict(r) for r in rows]
+    """Any Indian PIN code or locality: "110030" or "Mehrauli". One row per locality."""
+    return pincode_places.search(db, q)
 
 
 @router.post("/jobs/sms-preview")
-def sms_preview(body: dict = Body(...), db: Session = Depends(get_db), _: Employer = Depends(current_employer)):
+def sms_preview(body: dict = Body(...), db: Session = Depends(get_db), emp: Employer = Depends(current_employer)):
     """Preview before saving. The real job code is assigned on save, so a placeholder is shown here."""
     f = clean_job_fields(db, body, partial=False)
-    village = db.get(Pincode, f["pincode"]).village
+    village = f.get("place") or db.get(Pincode, f["pincode"]).village
     return {"sms_preview": render_job_alert_preview("0000", f["title"], f["daily_wage"], f["hours_per_day"],
-                                                    f["days_per_week"], village),
+                                                    f["days_per_week"], village, emp.trust_score),
             "job_code_note": "The real 4-digit job code is assigned when you save."}
 
 
@@ -176,15 +213,15 @@ def sms_preview(body: dict = Body(...), db: Session = Depends(get_db), _: Employ
 def create_job(body: dict = Body(...), db: Session = Depends(get_db), emp: Employer = Depends(current_employer)):
     if emp.verification == "suspended":
         raise ApiError("EMPLOYER_SUSPENDED", "Your account is suspended and cannot post jobs.", 403)
+    _trust_gate(emp)
     f = clean_job_fields(db, body, partial=False)
-    if f.get("end_date") and f["end_date"] < f["start_date"]:
-        raise _err("End date cannot be before the start date.")
+    check_dates(f["start_date"], f.get("end_date"), f.get("apply_by"))
     for _ in range(20):
         job = Job(employer_id=emp.id, job_code=f"{random.randint(1000, 9999)}", status="draft", **f)
         db.add(job)
         try:
             db.commit()
-            return job_out(db, job)
+            return job_out(db, job, trust=emp.trust_score)
         except IntegrityError:  # job_code collision: try another code
             db.rollback()
     raise ApiError("CODE_EXHAUSTED", "Could not assign a job code. Please try again.", 503)
@@ -195,12 +232,14 @@ def list_jobs(status: str | None = None, db: Session = Depends(get_db), emp: Emp
     stmt = select(Job).where(Job.employer_id == emp.id).order_by(Job.created_at.desc(), Job.id.desc())
     if status:
         stmt = stmt.where(Job.status == status)
-    return [job_out(db, j) for j in db.scalars(stmt)]
+    jobs = list(db.scalars(stmt))
+    extras = _extras(db, jobs)
+    return [job_out(db, j, extras, emp.trust_score) for j in jobs]
 
 
 @router.get("/jobs/{job_id}")
 def get_job(job_id: int, db: Session = Depends(get_db), emp: Employer = Depends(current_employer)):
-    return job_out(db, own_job(db, emp, job_id))
+    return job_out(db, own_job(db, emp, job_id), trust=emp.trust_score)
 
 
 @router.patch("/jobs/{job_id}")
@@ -211,11 +250,13 @@ def patch_job(job_id: int, body: dict = Body(...), db: Session = Depends(get_db)
         raise ApiError("JOB_NOT_EDITABLE", "Only draft jobs can be edited.", 409)
     for k, v in clean_job_fields(db, body, partial=True).items():
         setattr(job, k, v)
-    if job.end_date and job.end_date < job.start_date:
+    try:
+        check_dates(job.start_date, job.end_date, job.apply_by)
+    except ApiError:
         db.rollback()
-        raise _err("End date cannot be before the start date.")
+        raise
     db.commit()
-    return job_out(db, job)
+    return job_out(db, job, trust=emp.trust_score)
 
 
 @router.post("/jobs/{job_id}/submit", dependencies=[Depends(submit_limiter)])
@@ -226,6 +267,9 @@ def submit_job(job_id: int, db: Session = Depends(get_db), emp: Employer = Depen
         raise ApiError("JOB_NOT_DRAFT", "Only a draft job can be submitted.", 409)
     if emp.verification == "suspended":
         raise ApiError("EMPLOYER_SUSPENDED", "Your account is suspended and cannot post jobs.", 403)
+    _trust_gate(emp)
+    if job.apply_by and job.apply_by < today_ist():
+        raise ApiError("APPLY_BY_PASSED", "The last day to apply has passed. Choose a later date first.", 409)
     result = check_job(db, job, emp)
     job.risk_score, job.risk_reasons = result.score, result.reasons
     job.status = {"publish": "published", "review": "in_review", "reject": "rejected"}[result.decision]
@@ -234,7 +278,7 @@ def submit_job(job_id: int, db: Session = Depends(get_db), emp: Employer = Depen
     db.commit()
     alerts = alert_job(db, job.id) if job.status == "published" else 0
     return {"status": job.status, "risk_score": job.risk_score, "risk_reasons": job.risk_reasons,
-            "alerts_sent": alerts, "job": job_out(db, job)}
+            "alerts_sent": alerts, "job": job_out(db, job, trust=emp.trust_score)}
 
 
 @router.post("/jobs/{job_id}/close")
@@ -250,4 +294,4 @@ def close_job(job_id: int, db: Session = Depends(get_db), emp: Employer = Depend
                                                    Application.status.in_(("applied", "screening")))).all()
     for application in waiting:
         app_svc.reject(db, application, job)          # sends the "rejected" SMS
-    return {**job_out(db, job), "applicants_notified": len(waiting)}
+    return {**job_out(db, job, trust=emp.trust_score), "applicants_notified": len(waiting)}

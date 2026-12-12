@@ -8,7 +8,7 @@ def test_signup_login_me_flow(client):
     assert d["employer"]["phone"] == "+919876543210"           # normalised
     assert d["employer"]["email"] == "tara@test.example"       # lower-cased
     assert d["employer"]["role"] == "employer" and d["employer"]["verification"] == "pending"
-    assert d["employer"]["trust_score"] == 50
+    assert d["employer"]["trust_score"] == 60
     assert "password_hash" not in d["employer"]
 
     r = client.post("/api/employer/login", json={"email": "TARA@test.example", "password": "password123"})

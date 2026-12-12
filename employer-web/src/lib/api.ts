@@ -29,7 +29,27 @@ export type Employer = {
   trust_score: number
 }
 
+// Requests that are taking longer than SLOW_MS. The free API host sleeps when idle and needs up to a minute to wake.
+const SLOW_MS = 4000
+let pending = 0
+const slowListeners = new Set<(slow: boolean) => void>()
+let slowTimer: ReturnType<typeof setTimeout> | undefined
+const setSlow = (v: boolean) => slowListeners.forEach((l) => l(v))
+export function onSlowRequest(listener: (slow: boolean) => void) {
+  slowListeners.add(listener)
+  return () => { slowListeners.delete(listener) }
+}
+
 export async function api<T>(path: string, init: RequestInit & { json?: unknown; prefix?: 'employer' | 'admin' } = {}): Promise<T> {
+  if (pending++ === 0) slowTimer = setTimeout(() => setSlow(true), SLOW_MS)
+  try {
+    return await request<T>(path, init)
+  } finally {
+    if (--pending === 0) { clearTimeout(slowTimer); setSlow(false) }
+  }
+}
+
+async function request<T>(path: string, init: RequestInit & { json?: unknown; prefix?: 'employer' | 'admin' }): Promise<T> {
   const headers = new Headers(init.headers)
   const token = tokenStore.get()
   if (token) headers.set('Authorization', `Bearer ${token}`)

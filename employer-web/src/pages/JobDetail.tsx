@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { api, ApiError } from '@/lib/api'
 import { useErrorText, useI18n, type MsgKey } from '@/lib/i18n'
+import { DetailSkeleton } from '@/components/loading'
 import { fetchJob, STATUS_LABEL, type Job, type SubmitResult } from '@/lib/jobs'
 
 export default function JobDetail() {
@@ -18,7 +19,11 @@ export default function JobDetail() {
   const qc = useQueryClient()
   const { t } = useI18n()
   const errorText = useErrorText()
-  const { data: j, isPending, error, refetch } = useQuery({ queryKey: ['jobs', id], queryFn: () => fetchJob(id), retry: false })
+  // Opened from My jobs: show the row we already have at once, and refresh it in the background.
+  const { data: j, isPending, error, refetch } = useQuery({
+    queryKey: ['jobs', id], queryFn: () => fetchJob(id), retry: false,
+    placeholderData: () => qc.getQueryData<Job[]>(['jobs'])?.find((x) => String(x.id) === String(id)),
+  })
   const [confirmClose, setConfirmClose] = useState(false)
   const close = useMutation({
     mutationFn: () => api<Job & { applicants_notified: number }>(`/jobs/${id}/close`, { method: 'POST' }),
@@ -30,7 +35,7 @@ export default function JobDetail() {
   })
 
   const back = <Link to="/jobs" className="inline-flex min-h-11 items-center gap-2 text-sm text-accent hover:underline"><ArrowLeft size={16} aria-hidden /> {t('backToJobs')}</Link>
-  if (isPending) return <p className="text-muted" role="status">{t('loadingJob')}</p>
+  if (isPending) return <DetailSkeleton label={t('loadingJob')} />
   if (error || !j) {
     const notFound = error instanceof ApiError && error.status === 404
     return <div className="space-y-4">{back}<ErrorState text={notFound ? t('jobNotFound') : t('jobLoadError')} onRetry={() => refetch()} /></div>
@@ -42,7 +47,8 @@ export default function JobDetail() {
     [t('rowHours'), t('rowHoursValue', { h: j.hours_per_day, d: j.days_per_week })],
     [t('rowDates'), j.end_date ? t('rowDatesTo', { start: j.start_date, end: j.end_date }) : t('rowNoEnd', { start: j.start_date })],
     [t('rowBenefits'), j.benefits.length ? j.benefits.map((b) => t(`ben.${b}` as MsgKey)).join(', ') : t('none')],
-    [t('rowLocation'), `${j.village}, ${j.district} (${j.pincode})`],
+    ...(j.apply_by ? [[t('rowApplyBy'), j.apply_by] as [string, string]] : []),
+    [t('rowLocation'), `${j.place}, ${j.district}, ${j.state} (${j.pincode})`],
   ]
   return (
     <div className="space-y-8">
@@ -51,8 +57,14 @@ export default function JobDetail() {
         <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
           <h1 className="page-title">{j.title}</h1>
           <span className={`pill ${s.tone}`}>{t(`job.${j.status}` as MsgKey)}</span>
+          {j.status === 'published' && !j.applications_open && <span className="pill text-muted">{t('pillApplyClosed')}</span>}
         </div>
         <p className="mt-1 text-muted">{t('jobCode', { code: j.job_code })}</p>
+        {j.status === 'published' && j.apply_by && (
+          <p className="mt-3 max-w-2xl border-l-2 border-coral pl-3 text-sm text-muted">
+            {j.applications_open ? t('applyOpenUntil', { date: j.apply_by }) : t('applyClosed', { date: j.apply_by })}
+          </p>
+        )}
       </div>
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">

@@ -9,6 +9,7 @@ from app.core.auth import (ApiError, create_token, current_employer, hash_passwo
 from app.core.db import get_db
 from app.models import Employer
 from app.routers.employer.ratelimit import login_limiter, signup_limiter
+from app.services import complaints
 from app.services.listing_check import short_text_problems
 
 router = APIRouter()
@@ -71,7 +72,8 @@ def signup(body: SignupIn, db: Session = Depends(get_db)):
         raise ApiError("PHONE_TAKEN", "An account with this phone number already exists.", 409)
     # Role is always 'employer' and verification 'pending' here; admins are never created through signup.
     emp = Employer(business_name=business, contact_name=contact, email=email, phone=phone,
-                   password_hash=hash_password(body.password), udyam_or_gst=(body.udyam_or_gst or "").strip() or None)
+                   password_hash=hash_password(body.password), udyam_or_gst=(body.udyam_or_gst or "").strip() or None,
+                   trust_score=complaints.BASE_SCORE)
     db.add(emp)
     db.commit()
     return {"token": create_token(emp.id, emp.role), "employer": employer_out(emp)}

@@ -98,3 +98,28 @@ Then reset it, so the jury starts from clean data (step 1.5 again).
 - `JWT_SECRET` must be your long random string, never `change-me`.
 - The Sarvam key lives only in Render's settings: never in Vercel, never in the repo.
 - Telephone and SMS remain simulated. A real line needs a telephony provider and DLT registration (see the README's "Be ready for these questions").
+
+
+## Update of 2026-12-12: real PIN codes, last day to apply, trust block
+
+The live database needs two new `jobs` columns and the 19,238 real PIN codes **before** the new API runs.
+Nothing is deleted. From `backend/`, in PowerShell, with the Supabase connection string:
+
+```powershell
+$env:DATABASE_URL="postgresql+psycopg://...?sslmode=require"
+.\.venv\Scripts\python load_pincodes.py --remote
+Remove-Item Env:DATABASE_URL
+```
+
+It prints `Migrations applied. PIN codes: 4 before, 19242 now.` Then deploy the API (Render) and the websites (Vercel).
+
+## Speed: run the API next to the database
+
+Supabase is in Mumbai. A Render service created without a region runs in Oregon (USA), so every database
+query crosses the world (~250 ms each; one page makes 3 to 8). `render.yaml` now says `region: singapore`
+(~40-60 ms to Mumbai). Render cannot move an existing service, so:
+
+1. Render: open `kaamline-api` > Settings > copy the values of every environment variable somewhere private.
+2. Delete the service (Settings > Delete Web Service). The name `kaamline-api` becomes free again.
+3. New > Blueprint > the KaamLine repo, as in step 3 above. Paste the same values. The address stays
+   `https://kaamline-api.onrender.com`, so nothing changes on Vercel.

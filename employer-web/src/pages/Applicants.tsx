@@ -10,6 +10,7 @@ import { Select } from '@/components/ui/select'
 import { api } from '@/lib/api'
 import { APP_STATUS, fetchApplicants, formatIST, type Applicant, type AppStatus } from '@/lib/applicants'
 import { useErrorText, useI18n, type MsgKey } from '@/lib/i18n'
+import { ListSkeleton } from '@/components/loading'
 import { fetchJobs } from '@/lib/jobs'
 
 function ApplicantCard({ a }: { a: Applicant }) {
@@ -106,7 +107,7 @@ export default function Applicants() {
         <Field id="f_status" label={t('fStatus')}><Select id="f_status" value={status} onChange={(e) => setStatus(e.target.value)}>
           <option value="">{t('all')}</option>{Object.keys(APP_STATUS).map((k) => <option key={k} value={k}>{t(`app.${k}` as MsgKey)}</option>)}</Select></Field>
       </div>
-      {isPending && <p className="text-muted" role="status">{t('loadingApplicants')}</p>}
+      {isPending && <ListSkeleton label={t('loadingApplicants')} />}
       {isError && <ErrorState text={t('applicantsError')} onRetry={() => refetch()} />}
       {data?.length === 0 && <EmptyState title={t('noApplicants')} body={jobId || status ? t('noApplicantsFiltered') : t('noApplicantsBody')} />}
       <div className="space-y-5">{data?.map((a) => <ApplicantCard key={a.id} a={a} />)}</div>

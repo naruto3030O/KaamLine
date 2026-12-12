@@ -2,8 +2,9 @@ import { useQuery } from '@tanstack/react-query'
 import { BadgeCheck, Clock, Plus, ShieldAlert } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/loading'
 import { Card } from '@/components/ui/card'
-import { useAuth } from '@/lib/auth'
+import { POST_MIN_TRUST, useAuth } from '@/lib/auth'
 import { fetchApplicants } from '@/lib/applicants'
 import { fetchComplaints } from '@/lib/complaints'
 import { useI18n } from '@/lib/i18n'
@@ -49,7 +50,7 @@ export default function Dashboard() {
         {stats.map((s, i) => (
           <Link key={s.label} to={s.to}
             className={`group px-1 py-6 sm:px-6 ${i % 2 ? 'border-l border-accent/20 pl-5' : ''} ${i === 2 ? 'border-t border-accent/20 lg:border-l lg:border-t-0 lg:pl-6' : ''} ${i === 3 ? 'border-t border-accent/20 lg:border-t-0' : ''}`}>
-            <p className="font-display text-5xl font-bold leading-none text-accent" aria-label={s.value === undefined ? t('noDataYet') : undefined}>{s.value ?? '—'}</p>
+            <p className="font-display text-5xl font-bold leading-none text-accent" aria-label={s.value === undefined ? t('noDataYet') : undefined}>{s.value ?? <Skeleton className="h-12 w-12" />}</p>
             <p className="mt-2 text-sm text-muted group-hover:text-accent group-hover:underline">{s.label}</p>
           </Link>
         ))}
@@ -62,7 +63,12 @@ export default function Dashboard() {
           <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-accent/10" role="progressbar" aria-valuenow={employer.trust_score} aria-valuemin={0} aria-valuemax={100} aria-label={t('trustTitle')}>
             <div className="h-full rounded-full bg-accent" style={{ width: `${employer.trust_score}%` }} />
           </div>
-          <p className="mt-3 text-sm text-muted">{t('trustHelpShort')}</p>
+          <p className="mt-3 text-sm text-muted">{t('trustHelpShort')} {t('trustRule')}</p>
+          {employer.role !== 'admin' && employer.trust_score < POST_MIN_TRUST && (
+            <p role="alert" className="mt-3 rounded-xl border border-danger/40 p-3 text-sm font-medium text-danger">
+              {t('trustBlockedBody', { score: employer.trust_score })}
+            </p>
+          )}
         </Card>
         <Card>
           <h2 className="text-lg font-semibold text-accent">{t('verificationTitle')}</h2>

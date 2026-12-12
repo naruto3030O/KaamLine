@@ -1,7 +1,9 @@
 """Complaints, trust score and auto-suspend (README_A 1.6).
 
-Trust score: start 50. Verified +20. Each job finished "all good" +5. Each OPEN complaint: paid_less or unsafe -10,
+Trust score: start 60. Verified +20. Each job finished "all good" +5. Each OPEN complaint: paid_less or unsafe -10,
 not_paid or asked_money -20. Clamped 0 to 100. Resolved and dismissed complaints no longer count.
+Below POST_MIN_TRUST (60) an employer cannot post or publish jobs. Everyone starts on the line, so only open
+complaints push an employer below it; an admin resolving or dismissing them lifts the block.
 Two different workers with open money complaints: suspend the employer, close their jobs, send to admin.
 """
 import logging
@@ -16,7 +18,8 @@ from app.models import AgentEvent, Application, Complaint, Employer, FollowUp, J
 
 log = logging.getLogger(__name__)
 
-BASE_SCORE = 50
+BASE_SCORE = 60
+POST_MIN_TRUST = 60
 VERIFIED_BONUS = 20
 ALL_GOOD_BONUS = 5
 COMPLAINT_PENALTY = {"paid_less": 10, "unsafe": 10, "not_paid": 20, "asked_money": 20, "other": 0}

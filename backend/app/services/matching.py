@@ -9,7 +9,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.core.events import log_event
-from app.models import Job, JobAlert, Pincode, Worker
+from app.models import Employer, Job, JobAlert, Pincode, Worker
 from app.services import sms
 
 log = logging.getLogger(__name__)
@@ -29,6 +29,7 @@ JOIN workers  w  ON w.status = 'active' AND w.is_adult
 JOIN pincodes wp ON wp.pincode = w.pincode
                 AND ST_DWithin(wp.geo, jp.geo, w.max_km * 1000)
 WHERE j.id = :job_id AND j.status = 'published'
+  AND (j.apply_by IS NULL OR j.apply_by >= (now() AT TIME ZONE 'Asia/Kolkata')::date)
   AND NOT EXISTS (SELECT 1 FROM job_alerts a WHERE a.job_id = j.id AND a.worker_id = w.id)
 ORDER BY distance_km
 LIMIT 50;
@@ -41,6 +42,7 @@ SELECT j.id AS job_id,
 FROM workers w
 JOIN pincodes wp ON wp.pincode = w.pincode
 JOIN jobs j ON j.status = 'published'
+           AND (j.apply_by IS NULL OR j.apply_by >= (now() AT TIME ZONE 'Asia/Kolkata')::date)
            AND j.category = ANY(w.categories)
            AND j.daily_wage >= w.min_daily_wage
 JOIN pincodes jp ON jp.pincode = j.pincode AND ST_DWithin(wp.geo, jp.geo, w.max_km * 1000)
@@ -66,6 +68,11 @@ def match_reason(km, category: str, wage: int, asked: int) -> str:
     return f"{float(km):.1f} km away, {category} work, pays ₹{wage}{asked_part}"
 
 
+def place_name(db: Session, job: Job) -> str:
+    """The locality the employer picked, or the PIN code's best-known one."""
+    return job.place or db.get(Pincode, job.pincode).village
+
+
 def _send_alert(db: Session, worker: Worker, job: Job, village: str, km) -> bool:
     """Record the alert and send the SMS in one savepoint; if either fails neither is kept, so it can be retried."""
     try:
@@ -76,7 +83,7 @@ def _send_alert(db: Session, worker: Worker, job: Job, village: str, km) -> bool
             sms.send_sms(db, worker.phone, "job_alert", worker.language,
                          {"job_code": job.job_code, "title": job.title, "wage": job.daily_wage,
                           "hours": float(job.hours_per_day), "days": job.days_per_week, "village": village,
-                          "km": float(km)},
+                          "km": float(km), "trust": db.get(Employer, job.employer_id).trust_score},
                          job_id=job.id)
             log_event(db, "matching", "alert_sent", {"distance_km": float(km)}, job_id=job.id, worker_id=worker.id)
         return True
@@ -94,7 +101,7 @@ def alert_job(db: Session, job_id: int) -> int:
         log_event(db, "matching", "alerting_stopped_openings_filled", {}, job_id=job.id)
         db.commit()
         return 0
-    village = db.get(Pincode, job.pincode).village
+    village = place_name(db, job)
     sent = 0
     for row in db.execute(MATCH_WORKERS_FOR_JOB, {"job_id": job.id}).mappings().all():
         if _send_alert(db, db.get(Worker, row["worker_id"]), job, village, row["distance_km"]):
@@ -114,7 +121,7 @@ def alert_worker(db: Session, worker_id: int) -> int:
                       {"worker_id": worker_id, "limit": 3}).mappings().all()
     for row in rows:
         job = db.get(Job, row["job_id"])
-        if _send_alert(db, worker, job, db.get(Pincode, job.pincode).village, row["distance_km"]):
+        if _send_alert(db, worker, job, place_name(db, job), row["distance_km"]):
             sent += 1
     log_event(db, "matching", "worker_matched", {"alerts_sent": sent}, worker_id=worker_id)
     db.commit()
@@ -129,6 +136,8 @@ def jobs_for_worker(db: Session, worker_id: int, limit: int = 3) -> list[dict]:
         job = db.get(Job, row["job_id"])
         out.append({"job_id": job.id, "job_code": job.job_code, "title": job.title, "category": job.category,
                     "daily_wage": job.daily_wage, "hours_per_day": float(job.hours_per_day),
-                    "days_per_week": job.days_per_week, "village": db.get(Pincode, job.pincode).village,
-                    "distance_km": float(row["distance_km"])})
+                    "days_per_week": job.days_per_week, "village": place_name(db, job),
+                    "distance_km": float(row["distance_km"]),
+                    "trust_score": db.get(Employer, job.employer_id).trust_score,
+                    "apply_by": job.apply_by.isoformat() if job.apply_by else None})
     return out

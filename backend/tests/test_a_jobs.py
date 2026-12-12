@@ -2,10 +2,12 @@ import datetime as dt
 
 from tests.a_support import client, signup_token  # noqa: F401
 
-TOMORROW = (dt.date.today() + dt.timedelta(days=1)).isoformat()
+TODAY_IST = dt.datetime.now(dt.timezone(dt.timedelta(hours=5, minutes=30))).date()
+TOMORROW = (TODAY_IST + dt.timedelta(days=1)).isoformat()
 JOB = {"category": "construction", "title": "Mason helper", "description": "Help masons on a house build. Paid weekly.",
        "openings": 3, "daily_wage": 500, "pay_cycle": "weekly", "hours_per_day": 8, "days_per_week": 6,
-       "start_date": TOMORROW, "end_date": None, "benefits": ["food"], "pincode": "999001"}
+       "start_date": TOMORROW, "end_date": None, "apply_by": TODAY_IST.isoformat(), "benefits": ["food"],
+       "pincode": "999001"}
 
 
 def two_employers(client):
@@ -73,8 +75,13 @@ def test_pincode_search(client):
     h = signup_token(client)
     get = lambda q: client.get("/api/employer/pincodes", params={"q": q}, headers=h).json()
     assert [p["pincode"] for p in get("9990")] == ["999001", "999002", "999003", "999004"]
-    assert [p["village"] for p in get("sitapur")] == ["Sitapur Khurd"]
-    assert get("%") == [] and get("zzz") == []
+    sitapur = get("sitapur")
+    assert sitapur[0]["village"] == "Sitapur Khurd"                     # the demo PIN code comes first
+    assert any(p["place"] == "Sitapur" and p["state"] == "Uttar Pradesh" for p in sitapur)   # then real India
+    mehrauli = get("110030")
+    assert mehrauli[0]["place"] == "Mehrauli" and {"Lado Sarai", "Ghitorni"} <= {p["place"] for p in mehrauli}
+    assert all(p["pincode"] == "110030" and p["village"] == "Mehrauli" for p in mehrauli)
+    assert get("%") == [] and get("zzz") == [] and get("11") == []
     assert {"lat", "lng"} <= set(get("999001")[0])
     assert client.get("/api/employer/pincodes").status_code == 401
 
@@ -84,7 +91,8 @@ def test_sms_preview_without_saving(client):
     r = client.post("/api/employer/jobs/sms-preview", json=JOB, headers=h)
     assert r.status_code == 200
     sms = r.json()["sms_preview"]
-    assert "Mason helper" in sms and "Rs500/day" in sms and "Rampur" in sms and "never asks for money" in sms
+    assert "Mason helper" in sms and "Rs 500/day" in sms and "Rampur" in sms and "never asks for money" in sms
+    assert "Employer trust 60/100" in sms
     assert client.get("/api/employer/jobs", headers=h).json() == []   # nothing was saved
 
 

@@ -176,7 +176,7 @@ def test_employer_list_for_verification(client, test_db, admin, emp):
     pending = client.get(f"{ADM}/employers", params={"verification": "pending"}, headers=admin).json()
     assert [r["email"] for r in pending] == ["pending@test.example"]
     r = client.post(f"{ADM}/employers/{pending[0]['id']}/verify", headers=admin).json()
-    assert r["verification"] == "verified" and r["trust_score"] == 70
+    assert r["verification"] == "verified" and r["trust_score"] == 80
     assert client.get(f"{ADM}/employers", params={"verification": "pending"}, headers=admin).json() == []
 
 

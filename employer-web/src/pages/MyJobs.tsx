@@ -5,6 +5,7 @@ import { Funnel } from '@/components/funnel'
 import { Button } from '@/components/ui/button'
 import { EmptyState, ErrorState } from '@/components/states'
 import { useI18n, type MsgKey } from '@/lib/i18n'
+import { ListSkeleton } from '@/components/loading'
 import { fetchJobs, STATUS_LABEL } from '@/lib/jobs'
 
 export default function MyJobs() {
@@ -16,7 +17,7 @@ export default function MyJobs() {
         <h1 className="page-title">{t('myJobsTitle')}</h1>
         <Button asChild className="min-h-12 px-6"><Link to="/jobs/new"><Plus size={18} aria-hidden /> {t('navPostJob')}</Link></Button>
       </div>
-      {isPending && <p className="text-muted" role="status">{t('loadingJobs')}</p>}
+      {isPending && <ListSkeleton label={t('loadingJobs')} />}
       {isError && <ErrorState text={t('jobsLoadError')} onRetry={() => refetch()} />}
       {data?.length === 0 && (
         <EmptyState title={t('noJobsTitle')} body={t('jobsEmptyBody')}>
@@ -34,6 +35,8 @@ export default function MyJobs() {
               <p className="mt-1 text-sm text-muted">
                 {t(`cat.${j.category}` as MsgKey)}<span className="mx-2 text-accent/30" aria-hidden>|</span>₹{j.daily_wage}/{t('perDay')}
                 <span className="mx-2 text-accent/30" aria-hidden>|</span>{j.village}<span className="mx-2 text-accent/30" aria-hidden>|</span>{t('jobCode', { code: j.job_code })}
+                {j.status === 'published' && j.apply_by && (<><span className="mx-2 text-accent/30" aria-hidden>|</span>
+                  {j.applications_open ? t('metaApplyBy', { date: j.apply_by }) : <span className="font-medium text-accent">{t('pillApplyClosed')}</span>}</>)}
               </p>
               {(j.status === 'published' || j.status === 'closed') && <Funnel funnel={j.funnel} />}
             </Link>

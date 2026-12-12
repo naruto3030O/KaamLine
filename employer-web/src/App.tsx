@@ -1,20 +1,24 @@
+import { lazy } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import AppLayout from '@/components/app-layout'
 import { DevMode } from '@/components/dev-mode'
-import AdminEmployers from '@/pages/AdminEmployers'
-import AdminFeed from '@/pages/AdminFeed'
-import AdminFraud from '@/pages/AdminFraud'
-import AdminMetrics from '@/pages/AdminMetrics'
-import AdminWorkers from '@/pages/AdminWorkers'
-import AdminComplaints from '@/pages/AdminComplaints'
-import Applicants from '@/pages/Applicants'
-import AdminReview from '@/pages/AdminReview'
-import JobDetail from '@/pages/JobDetail'
-import MyJobs from '@/pages/MyJobs'
-import PostJob from '@/pages/PostJob'
-import Complaints from '@/pages/Complaints'
+import { SlowServerNotice, TopProgress } from '@/components/loading'
 import Dashboard from '@/pages/Dashboard'
 import Landing from '@/pages/Landing'
+
+// Pages after the dashboard load when first opened, so the first visit downloads less.
+const AdminEmployers = lazy(() => import('@/pages/AdminEmployers'))
+const AdminFeed = lazy(() => import('@/pages/AdminFeed'))
+const AdminFraud = lazy(() => import('@/pages/AdminFraud'))
+const AdminMetrics = lazy(() => import('@/pages/AdminMetrics'))
+const AdminWorkers = lazy(() => import('@/pages/AdminWorkers'))
+const AdminComplaints = lazy(() => import('@/pages/AdminComplaints'))
+const Applicants = lazy(() => import('@/pages/Applicants'))
+const AdminReview = lazy(() => import('@/pages/AdminReview'))
+const JobDetail = lazy(() => import('@/pages/JobDetail'))
+const MyJobs = lazy(() => import('@/pages/MyJobs'))
+const PostJob = lazy(() => import('@/pages/PostJob'))
+const Complaints = lazy(() => import('@/pages/Complaints'))
 
 export default function App() {
   return (
@@ -43,6 +47,8 @@ export default function App() {
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
     <DevMode />
+    <TopProgress />
+    <SlowServerNotice />
     </>
   )
 }

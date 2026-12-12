@@ -27,9 +27,9 @@ def main() -> None:
         admin = Employer(business_name="Kaam Line Admin", contact_name="Demo Admin", email="admin@kaamline.demo",
                          phone="+919000000001", password_hash=pw, role="admin", verification="verified", trust_score=100)
         e1 = Employer(business_name="Sharma Builders (demo)", contact_name="Ramesh Sharma", email="sharma@demo.example",
-                      phone="+919000000002", password_hash=pw, udyam_or_gst="UDYAM-XX-00-0000001", verification="verified", trust_score=70)
+                      phone="+919000000002", password_hash=pw, udyam_or_gst="UDYAM-XX-00-0000001", verification="verified", trust_score=80)
         e2 = Employer(business_name="Green Valley Farms (demo)", contact_name="Sunita Devi", email="greenvalley@demo.example",
-                      phone="+919000000003", password_hash=pw, udyam_or_gst="UDYAM-XX-00-0000002", verification="verified", trust_score=70)
+                      phone="+919000000003", password_hash=pw, udyam_or_gst="UDYAM-XX-00-0000002", verification="verified", trust_score=80)
         db.add_all([admin, e1, e2])
         db.flush()
 
@@ -51,7 +51,7 @@ def main() -> None:
         def job(emp, code, title, cat, desc, wage, pin, openings, status="published", **kw):
             return Job(employer_id=emp.id, job_code=code, title=title, category=cat, description=desc, daily_wage=wage,
                        pay_cycle=kw.get("pay_cycle", "weekly"), hours_per_day=kw.get("hours", 8), days_per_week=6,
-                       start_date=today + timedelta(days=3), openings=openings, pincode=pin, benefits=kw.get("benefits", []),
+                       start_date=today + timedelta(days=3), apply_by=today + timedelta(days=2), openings=openings, pincode=pin, benefits=kw.get("benefits", []),
                        status=status, risk_score=kw.get("risk", 0), risk_reasons=kw.get("reasons", []),
                        published_at=datetime.now(timezone.utc) if status == "published" else None)
 

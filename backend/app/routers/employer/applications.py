@@ -29,6 +29,8 @@ def _writable(emp: Employer) -> None:
 
 
 def _screening_confirmed(db: Session, app: Application) -> bool:
+    if app.status != "screening":            # only an open invitation can be confirmed; skip the query otherwise
+        return False
     last = db.execute(text("SELECT action FROM agent_events WHERE agent='consent' AND job_id=:j AND worker_id=:w "
                            "AND action IN ('screening_invited','screening_confirmed') ORDER BY id DESC LIMIT 1"),
                       {"j": app.job_id, "w": app.worker_id}).scalar()

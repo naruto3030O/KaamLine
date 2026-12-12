@@ -1,11 +1,16 @@
+import { useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { LogOut, Menu, X } from 'lucide-react'
-import { useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { Navigate, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Logo } from '@/components/auth-shell'
 import { LanguageToggle } from '@/components/language-toggle'
+import { ListSkeleton } from '@/components/loading'
 import { Button } from '@/components/ui/button'
+import { fetchApplicants } from '@/lib/applicants'
 import { useAuth } from '@/lib/auth'
+import { fetchComplaints } from '@/lib/complaints'
 import { useI18n, type MsgKey } from '@/lib/i18n'
+import { fetchJobs } from '@/lib/jobs'
 import { cn } from '@/lib/utils'
 
 const nav: { to: string; key: MsgKey; end?: boolean }[] = [
@@ -33,8 +38,18 @@ const linkClass = ({ isActive }: { isActive: boolean }) => cn(
 )
 
 /** The app frame: the same wash and top bar as the landing page. No sidebar. */
+/** Start loading the lists every page needs as soon as the app opens, so opening a page is instant. */
+function prefetchPages(qc: QueryClient) {
+  qc.prefetchQuery({ queryKey: ['jobs'], queryFn: fetchJobs })
+  qc.prefetchQuery({ queryKey: ['applications', '', ''], queryFn: () => fetchApplicants() })
+  qc.prefetchQuery({ queryKey: ['complaints'], queryFn: fetchComplaints })
+}
+
 export default function AppLayout() {
   const { employer, loading, signOut } = useAuth()
+  const qc = useQueryClient()
+  const signedIn = !!employer
+  useEffect(() => { if (signedIn) prefetchPages(qc) }, [signedIn, qc])
   const { t } = useI18n()
   const { pathname } = useLocation()
   // The menu remembers the page it was opened on, so it closes by itself when you go to another page.
@@ -91,7 +106,12 @@ export default function AppLayout() {
         </nav>
       )}
 
-      <main className="mx-auto w-full max-w-[72rem] px-5 pb-20 pt-6 sm:px-8 lg:pt-10"><Outlet /></main>
+      <main className="mx-auto w-full max-w-[72rem] px-5 pb-20 pt-6 sm:px-8 lg:pt-10">
+        {/* key: each page settles in when you arrive. Suspense: a page's code is fetched the first time it opens. */}
+        <div key={pathname} className="page-in">
+          <Suspense fallback={<ListSkeleton label={t('loadingAccount')} />}><Outlet /></Suspense>
+        </div>
+      </main>
     </div>
   )
 }

@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { z } from 'zod'
 import { Field } from '@/components/field'
 import { PinMap } from '@/components/pin-map'
@@ -13,11 +13,15 @@ import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { api } from '@/lib/api'
+import { POST_MIN_TRUST, useAuth } from '@/lib/auth'
 import { useDemoFill } from '@/lib/demo'
 import { useErrorText, useI18n, type MsgKey } from '@/lib/i18n'
 import { BENEFITS, CATEGORIES, PAY_CYCLES, searchPins, type Job, type PinResult } from '@/lib/jobs'
 
-const today = () => new Date().toISOString().slice(0, 10)
+// Dates are compared as YYYY-MM-DD in the browser's own day (India for our users).
+const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+const today = () => iso(new Date())
+const dayBefore = (s: string) => { const d = new Date(`${s}T12:00:00`); d.setDate(d.getDate() - 1); return iso(d) }
 type T = (k: MsgKey) => string
 
 const makeSchema = (t: T) => z.object({
@@ -31,20 +35,24 @@ const makeSchema = (t: T) => z.object({
   days_per_week: z.number({ error: t('errDaysReq') }).int(t('errDaysWhole')).min(1, t('errDaysMin')).max(6, t('errDaysMax')),
   start_date: z.string().min(1, t('errStart')).refine((d) => d >= today(), t('errStartPast')),
   end_date: z.string().optional(),
+  apply_by: z.string().min(1, t('errApplyBy')).refine((d) => d >= today(), t('errApplyByPast')),
+  place: z.string().optional(),
   benefits: z.array(z.string()),
   pincode: z.string().regex(/^\d{6}$/, t('errPin')),
 }).refine((v) => !v.end_date || !v.start_date || v.end_date >= v.start_date, { path: ['end_date'], message: t('errEndBefore') })
+  .refine((v) => !v.apply_by || !v.start_date || v.apply_by < v.start_date, { path: ['apply_by'], message: t('errApplyByAfterStart') })
 type Form = z.infer<ReturnType<typeof makeSchema>>
 
 const STEPS: { title: MsgKey; fields: (keyof Form)[] }[] = [
   { title: 'stepWork', fields: ['category', 'title', 'description', 'openings'] },
-  { title: 'stepPay', fields: ['daily_wage', 'pay_cycle', 'hours_per_day', 'days_per_week', 'start_date', 'end_date', 'benefits'] },
+  { title: 'stepPay', fields: ['daily_wage', 'pay_cycle', 'hours_per_day', 'days_per_week', 'start_date', 'end_date', 'apply_by', 'benefits'] },
   { title: 'stepPlace', fields: ['pincode'] },
 ]
 
 export default function PostJob() {
   const navigate = useNavigate()
   const qc = useQueryClient()
+  const { employer } = useAuth()
   const { t, lang } = useI18n()
   const errorText = useErrorText()
   const [step, setStep] = useState(0)
@@ -52,15 +60,16 @@ export default function PostJob() {
   const [serverError, setServerError] = useState('')
   const schema = useMemo(() => makeSchema(t), [lang]) // eslint-disable-line react-hooks/exhaustive-deps
   const { register, handleSubmit, trigger, setValue, getValues, watch, clearErrors, formState: { errors, isSubmitting } } = useForm<Form>({
-    resolver: zodResolver(schema), defaultValues: { benefits: [], pay_cycle: 'weekly', days_per_week: 6, hours_per_day: 8, category: '', pincode: '' },
+    resolver: zodResolver(schema), defaultValues: { benefits: [], pay_cycle: 'weekly', days_per_week: 6, hours_per_day: 8, category: '', pincode: '', place: '' },
   })
   register('pincode')
+  register('place')
   // Dev Mode: fill every step at once and pick the PIN, then start again at step 1.
   useDemoFill('job', async (v) => {
     for (const [k, val] of Object.entries(v)) if (k !== 'pincode') setValue(k as keyof Form, val as never)
     clearErrors(); setServerError(''); setStep(0)
     const found = (await searchPins(String(v.pincode))).find((p) => p.pincode === v.pincode)
-    if (found) { setPin(found); setValue('pincode', found.pincode) }
+    if (found) { setPin(found); setValue('pincode', found.pincode); setValue('place', found.place) }
   })
 
   const payload = () => {
@@ -68,6 +77,7 @@ export default function PostJob() {
     return { ...v, end_date: v.end_date || null }
   }
   const pinValue = watch('pincode')
+  const startValue = watch('start_date')
   const preview = useQuery({
     queryKey: ['sms-preview', step === 2 ? JSON.stringify(payload()) : null],
     queryFn: () => api<{ sms_preview: string }>('/jobs/sms-preview', { method: 'POST', json: payload() }),
@@ -86,6 +96,19 @@ export default function PostJob() {
       setServerError(errorText(e))
     }
   })
+
+  if (employer && employer.role !== 'admin' && employer.trust_score < POST_MIN_TRUST) {
+    return (
+      <div className="mx-auto max-w-2xl">
+        <h1 className="page-title">{t('postJobTitle')}</h1>
+        <div className="mt-6 rounded-card border border-danger/40 px-6 py-6">
+          <h2 className="font-display text-2xl font-bold text-danger">{t('trustBlockedTitle')}</h2>
+          <p className="mt-2 text-muted">{t('trustBlockedBody', { score: employer.trust_score })}</p>
+          <Button asChild variant="outline" className="mt-5"><Link to="/complaints">{t('navComplaints')}</Link></Button>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -144,6 +167,10 @@ export default function PostJob() {
               <Input id="end_date" type="date" aria-invalid={!!errors.end_date} {...register('end_date')} />
             </Field>
           </div>
+          <Field id="apply_by" label={t('applyBy')} hint={t('applyByHint')} error={errors.apply_by?.message}>
+            <Input id="apply_by" type="date" min={today()} max={startValue ? dayBefore(startValue) : undefined}
+              aria-invalid={!!errors.apply_by} {...register('apply_by')} />
+          </Field>
           <fieldset>
             <legend className="mb-1.5 text-[0.9375rem] text-accent">{t('benefitsProvided')} <span className="font-normal text-muted">{t('optional')}</span></legend>
             <div className="flex flex-wrap gap-3">
@@ -158,9 +185,9 @@ export default function PostJob() {
 
         <div hidden={step !== 2} className="space-y-4">
           <Field id="pin_search" label={t('whereWork')} error={errors.pincode?.message}>
-            <PinPicker selected={pin} invalid={!!errors.pincode} onSelect={(p) => { setPin(p); setValue('pincode', p.pincode, { shouldValidate: true }) }} />
+            <PinPicker selected={pin} invalid={!!errors.pincode} onSelect={(p) => { setPin(p); setValue('place', p.place); setValue('pincode', p.pincode, { shouldValidate: true }) }} />
           </Field>
-          {pin && <PinMap lat={pin.lat} lng={pin.lng} label={`${pin.village}, ${pin.district}`} />}
+          {pin && <PinMap lat={pin.lat} lng={pin.lng} label={`${pin.place}, ${pin.district}`} />}
           <section aria-live="polite" className="border-t border-accent/20 pt-5">
             <h2 className="mb-3 text-sm font-semibold text-accent">{t('smsWorkersGet')}</h2>
             {!pinValue && <p className="mt-2 text-sm text-muted">{t('smsChoose')}</p>}

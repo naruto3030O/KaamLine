@@ -7,7 +7,11 @@ import { AuthProvider } from './lib/auth'
 import { LanguageProvider } from './lib/i18n'
 import './index.css'
 
-const queryClient = new QueryClient()
+// Data stays fresh for 30 s and is kept for 10 min, so going back to a page shows it at once
+// (and refreshes quietly in the background) instead of loading again.
+const queryClient = new QueryClient({
+  defaultOptions: { queries: { staleTime: 30_000, gcTime: 10 * 60_000, refetchOnWindowFocus: false, retry: 1 } },
+})
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

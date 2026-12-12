@@ -7,9 +7,13 @@ one source of truth.
 SAMPLE_KM = "5.5"
 
 
-def render_job_alert_preview(job_code: str, title: str, wage: int, hours, days: int, village: str) -> str:
+def render_job_alert_preview(job_code: str, title: str, wage: int, hours, days: int, village: str,
+                             trust: int | None = None) -> str:
+    """Same wording as B's English job_alert template, with the employer's trust score that workers now see."""
     h = f"{float(hours):g}"
+    trust_part = f"Employer trust {trust}/100. " if trust is not None else ""
     return (
-        f"Kaam Line: {title}. Rs{wage}/day, {h} hrs, {days} days/wk. {village}, {SAMPLE_KM} km. "
-        f"Job {job_code}. Reply 1 to apply, 2 not interested. Kaam Line never asks for money."
+        f"Job {job_code}: {title}, Rs {wage}/day, {h}h x {days}d, {village} ({SAMPLE_KM} km). {trust_part}"
+        f"To apply: Call 1800 1800, say your secret word, press 4, and enter code {job_code}. "
+        f"Kaam Line never asks for money."
     )

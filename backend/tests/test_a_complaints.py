@@ -45,41 +45,41 @@ def status(test_db, world):
 
 
 # ---------------------------------------------------------------- trust score
-def test_trust_score_starts_at_50_and_verified_adds_20(client, test_db, db, world):
-    assert complaints.compute_trust(db, employer(db, world)) == 70
+def test_trust_score_starts_at_60_and_verified_adds_20(client, test_db, db, world):
+    assert complaints.compute_trust(db, employer(db, world)) == 80
     test_db.execute("UPDATE employers SET verification='pending' WHERE id=%s", (world.emp_id,))
-    assert complaints.compute_trust(db, employer(db, world)) == 50
+    assert complaints.compute_trust(db, employer(db, world)) == 60
 
 
 @pytest.mark.parametrize("outcome,delta", [("paid_less", -10), ("unsafe", -10), ("not_paid", -20), ("other", 0), ("all_good", 0), ("left", 0)])
 def test_each_outcome_moves_the_score(db, test_db, world, outcome, delta):
     complaints.record_outcome(db, world.apps[0], "day3", outcome, "note")
-    assert trust(test_db, world) == 70 + delta
+    assert trust(test_db, world) == 80 + delta
 
 
 def test_asked_money_complaint_costs_20(db, test_db, world):
     assert complaints.file_complaint(db, world.apps[0], "asked_money", "asked for ₹500 deposit") is not None
-    assert trust(test_db, world) == 50
+    assert trust(test_db, world) == 60
 
 
 def test_job_completed_all_good_adds_5_each_only_for_job_end(db, test_db, world):
     complaints.record_outcome(db, world.apps[0], "job_end", "all_good", None)
-    assert trust(test_db, world) == 75
+    assert trust(test_db, world) == 85
     complaints.record_outcome(db, world.apps[1], "job_end", "all_good", None)
-    assert trust(test_db, world) == 80
+    assert trust(test_db, world) == 90
     complaints.record_outcome(db, world.apps[2], "day3", "all_good", None)           # a day-3 "all good" is not a finished job
-    assert trust(test_db, world) == 80
+    assert trust(test_db, world) == 90
 
 
 def test_score_never_goes_below_0(db, test_db, world):
     test_db.execute("UPDATE employers SET verification='pending' WHERE id=%s", (world.emp_id,))
     for a in world.apps:
         test_db.execute("INSERT INTO complaints (application_id,kind) VALUES (%s,'not_paid')", (a,))
-    assert complaints.compute_trust(db, employer(db, world)) == 0                    # 50 - 60 is clamped, not -10
+    assert complaints.compute_trust(db, employer(db, world)) == 0                    # 60 - 60 = 0 (never negative)
 
 
 def test_score_never_goes_above_100(db, test_db, world):
-    for i in range(8):                                                               # 70 + 8 x 5 = 110 before clamping
+    for i in range(8):                                                               # 80 + 8 x 5 = 120 before clamping
         w = add_worker(test_db, f"+91930000000{i}", pin="999001")
         a = test_db.execute("INSERT INTO applications (job_id,worker_id,status,channel) VALUES (%s,%s,'completed','sms') RETURNING id",
                             (world.jid, w)).fetchone()[0]
@@ -90,13 +90,13 @@ def test_score_never_goes_above_100(db, test_db, world):
 def test_resolved_or_dismissed_complaints_stop_counting(client, db, test_db, world):
     complaints.record_outcome(db, world.apps[0], "day3", "not_paid", "no pay")
     complaints.record_outcome(db, world.apps[1], "day3", "unsafe", "no helmet")
-    assert trust(test_db, world) == 40
+    assert trust(test_db, world) == 50
     cid = client.get(f"{ADM}/complaints", params={"status": "open"}, headers=world.admin).json()
     by_kind = {c["kind"]: c["id"] for c in cid}
     assert client.post(f"{ADM}/complaints/{by_kind['not_paid']}/dismiss", headers=world.admin).json()["status"] == "dismissed"
-    assert trust(test_db, world) == 60
-    assert client.post(f"{ADM}/complaints/{by_kind['unsafe']}/resolve", headers=world.admin).json()["status"] == "resolved"
     assert trust(test_db, world) == 70
+    assert client.post(f"{ADM}/complaints/{by_kind['unsafe']}/resolve", headers=world.admin).json()["status"] == "resolved"
+    assert trust(test_db, world) == 80
 
 
 # ---------------------------------------------------------------- record_outcome
@@ -116,7 +116,7 @@ def test_record_outcome_creates_missing_follow_up_and_dedupes_complaints(db, tes
     complaints.record_outcome(db, world.apps[0], "day30", "not_paid", "again")                  # same answer twice
     complaints.record_outcome(db, world.apps[0], "job_end", "not_paid", None)                   # same problem, other follow-up
     assert test_db.execute("SELECT count(*) FROM complaints").fetchone()[0] == 1
-    assert trust(test_db, world) == 50                                                          # only one deduction
+    assert trust(test_db, world) == 60                                                          # only one deduction
 
 
 def test_record_outcome_validation(db, world):
@@ -141,7 +141,7 @@ def test_two_workers_with_money_complaints_suspend_the_employer(client, db, test
     assert statuses == {"closed"}
     ev = test_db.execute("SELECT detail FROM agent_events WHERE action='employer_suspended'").fetchone()[0]
     assert ev["jobs_closed"] == 2 and ev["needs_admin_attention"] is True
-    assert trust(test_db, world) == 50 - 10 - 20 + 0                                 # 50 base, no verified bonus, -10, -20 -> 20
+    assert trust(test_db, world) == 60 - 10 - 20 + 0                                 # 60 base, no verified bonus, -10, -20 -> 30
     r = client.post(f"{EMP}/jobs", json={"title": "x"}, headers=world.h)
     assert r.status_code == 403 and r.json()["error"]["code"] == "EMPLOYER_SUSPENDED"
 
@@ -179,9 +179,9 @@ def test_admin_restore_and_manual_suspend(client, db, test_db, world):
     for ids in [c["id"] for c in client.get(f"{ADM}/complaints", headers=world.admin).json()]:
         client.post(f"{ADM}/complaints/{ids}/dismiss", headers=world.admin)
     r = client.post(f"{ADM}/employers/{world.emp_id}/verify", headers=world.admin)
-    assert r.status_code == 200 and r.json()["verification"] == "verified" and r.json()["trust_score"] == 70
+    assert r.status_code == 200 and r.json()["verification"] == "verified" and r.json()["trust_score"] == 80
     r = client.post(f"{ADM}/employers/{world.emp_id}/suspend", headers=world.admin)
-    assert r.json()["verification"] == "suspended" and r.json()["trust_score"] == 50
+    assert r.json()["verification"] == "suspended" and r.json()["trust_score"] == 60
     assert client.post(f"{ADM}/employers/99999/verify", headers=world.admin).status_code == 404
     assert client.post(f"{ADM}/employers/{world.emp_id}/verify", headers=world.h).status_code == 403
 
@@ -269,4 +269,4 @@ def test_restore_reopens_only_the_jobs_the_suspension_closed(client, db, test_db
 def test_verifying_a_pending_employer_reopens_nothing(client, test_db, world):
     test_db.execute("UPDATE employers SET verification='pending' WHERE id=%s", (world.emp_id,))
     r = client.post(f"{ADM}/employers/{world.emp_id}/verify", headers=world.admin)
-    assert r.json()["jobs_reopened"] == 0 and r.json()["trust_score"] == 70
+    assert r.json()["jobs_reopened"] == 0 and r.json()["trust_score"] == 80
