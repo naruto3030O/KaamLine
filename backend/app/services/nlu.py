@@ -387,3 +387,33 @@ def extract_distance_km(text: str, lang: str = "hi-IN") -> int | None:
     except Exception as exc:
         log.warning("NLU distance extraction fallback: %s", exc)
     return None
+
+
+def extract_daily_hours(text: str, lang: str = "hi-IN") -> int | None:
+    """Extract daily working hours (integer 1..12) from spoken text."""
+    import re
+
+    cleaned = (text or "").strip()
+    if not cleaned:
+        return None
+    m = re.search(r"\d+", cleaned)
+    if m:
+        val = int(m.group(0))
+        if 1 <= val <= 12:
+            return val
+    prompt = (
+        f"This text came from speech-to-text (STT) in {lang} and may have phonetic mishearings: {cleaned!r}. "
+        "Infer how many hours per day the worker can work (integer between 1 and 12). "
+        'Return JSON: {"hours": <integer 1-12 or null>}. '
+        "For example, 'aath ghante' -> 8, 'das' -> 10, 'full day' -> 8."
+    )
+    try:
+        raw = _llm_generate(prompt, json_mode=True, timeout=4.5)
+        data = json.loads(raw)
+        if isinstance(data, dict) and isinstance(data.get("hours"), (int, float)):
+            val = int(data["hours"])
+            if 1 <= val <= 12:
+                return val
+    except Exception as exc:
+        log.warning("NLU daily hours extraction fallback: %s", exc)
+    return None

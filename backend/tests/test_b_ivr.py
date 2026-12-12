@@ -121,18 +121,15 @@ def test_missed_call_callback_and_full_registration(client, monkeypatch):
     step = send_input(digit="1")
     assert step["step"] == "distance"
 
-    # Distance (voice-only): 10 km + confirm
+    # Distance (voice-only): 10 km + confirm -> daily_hours (no wage step)
     step = send_input(text="10 km")
     assert step["step"] == "distance_confirm"
     step = send_input(digit="1")
-    assert step["step"] == "wage"
-
-    # Wage: 400#
-    step = send_input(digit="400#")
     assert step["step"] == "daily_hours"
+    assert step["expect"] == "speech"
 
-    # Daily hours: 3 (8 hours) + confirm
-    step = send_input(digit="3")
+    # Daily hours (voice-only): 8 hours + confirm
+    step = send_input(text="8 hours")
     assert step["step"] == "daily_hours_confirm"
     step = send_input(digit="1")
     assert step["step"] == "weekly_days"
@@ -161,7 +158,7 @@ def test_missed_call_callback_and_full_registration(client, monkeypatch):
         assert w.pincode == "999001"
         assert w.categories == ["construction", "delivery"]
         assert w.max_km == 10
-        assert w.min_daily_wage == 400
+        assert w.min_daily_wage == 0
         assert w.is_adult is True
         assert w.safety_word == "mango"
 
@@ -211,3 +208,29 @@ def test_groq_answer_and_sarvam_tts_in_ivr(client, monkeypatch):
     assert "Kaam Line is 100% free." in step["prompt_text"]
     assert step["audio_url"] == "/api/phone/audio/mock"
     assert any("Kaam Line is 100% free." in txt for txt, _ in tts_calls)
+
+
+def test_resume_incomplete_registration_after_name_and_address(client):
+    c, _ = client
+    phone = "+919876543221"
+    headers = {"X-Sim-Key": settings.SIMULATOR_KEY}
+
+    call_id = c.post("/api/phone/calls", json={"from": phone, "to": settings.KAAMLINE_NUMBER}, headers=headers).json()["call_id"]
+    c.post(f"/api/phone/calls/{call_id}/answer", headers=headers)
+    c.post(f"/api/phone/calls/{call_id}/input", data={"digit": "2"}, headers=headers)  # en-IN
+    c.post(f"/api/phone/calls/{call_id}/input", data={"digit": "1"}, headers=headers)  # consent
+    c.post(f"/api/phone/calls/{call_id}/input", data={"digit": "1"}, headers=headers)  # age >= 18
+    c.post(f"/api/phone/calls/{call_id}/input", data={"text": "Mohan"}, headers=headers)
+    c.post(f"/api/phone/calls/{call_id}/input", data={"digit": "1"}, headers=headers)  # name_confirm
+    c.post(f"/api/phone/calls/{call_id}/input", data={"text": "Rampur"}, headers=headers)
+    step = c.post(f"/api/phone/calls/{call_id}/input", data={"digit": "1"}, headers=headers).json()  # address_confirm -> pincode
+    assert step["step"] == "pincode"
+
+    # Drop call before finishing registration
+    c.post(f"/api/phone/calls/{call_id}/hangup", headers=headers)
+
+    # Dial again -> resumes at pincode with incomplete-registration notice
+    call_id2 = c.post("/api/phone/calls", json={"from": phone, "to": settings.KAAMLINE_NUMBER}, headers=headers).json()["call_id"]
+    resumed = c.post(f"/api/phone/calls/{call_id2}/answer", headers=headers).json()
+    assert resumed["step"] == "pincode"
+    assert "not complete yet" in resumed["prompt_text"]

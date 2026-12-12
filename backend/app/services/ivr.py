@@ -126,8 +126,12 @@ PROMPTS: dict[str, dict[str, str]] = {
         "en-IN": "Enter the lowest daily wage you will accept, then #.",
     },
     "daily_hours": {
-        "hi-IN": "आप एक दिन में कितने घंटे काम कर सकते हैं? 4 घंटे के लिए 1, 6 घंटे के लिए 2, 8 घंटे के लिए 3, या 10 घंटे के लिए 4 दबाएँ।",
-        "en-IN": "How many hours a day can you work? Press 1 for 4 hours, 2 for 6 hours, 3 for 8 hours, or 4 for 10 hours.",
+        "hi-IN": "बीप के बाद बताइए कि आप एक दिन में कितने घंटे काम कर सकते हैं, जैसे 6, 8 या 10 घंटे।",
+        "en-IN": "After the beep, please tell me how many hours a day you can work, such as 6, 8, or 10 hours.",
+    },
+    "resume_reg_prefix": {
+        "hi-IN": "नमस्ते {value} जी, आपका पंजीकरण अभी पूरा नहीं हुआ है, कृपया इसे पूरा करें। ",
+        "en-IN": "Hello {value}, your registration is not complete yet, please complete it. ",
     },
     "daily_hours_confirm": {
         "hi-IN": "आपने रोज़ {value} घंटे काम करने का विकल्प चुना है। सही है तो 1 दबाएँ, बदलने के लिए 2 दबाएँ।",
@@ -347,7 +351,7 @@ STEP_EXPECT: dict[str, tuple[str, int, int]] = {
     "distance": ("speech", 0, 10),
     "distance_confirm": ("dtmf", 1, 0),
     "wage": ("dtmf", 5, 0),
-    "daily_hours": ("dtmf", 1, 0),
+    "daily_hours": ("speech", 0, 10),
     "daily_hours_confirm": ("dtmf", 1, 0),
     "weekly_days": ("dtmf", 1, 0),
     "weekly_days_confirm": ("dtmf", 1, 0),
@@ -443,6 +447,37 @@ def _get_or_create_registering_worker(db: Session, phone: str) -> Worker:
     return w
 
 
+def _resume_step_for_worker(db: Session, worker: Worker) -> str:
+    """Pick the step to resume an incomplete registration after name & address are saved."""
+    last_call = db.scalar(
+        select(Call)
+        .where(Call.phone == worker.phone, Call.purpose == "register")
+        .order_by(Call.id.desc())
+        .limit(1)
+    )
+    step_remap = {
+        "pincode": "pincode",
+        "pincode_confirm": "pincode",
+        "work": "work",
+        "work_voice_confirm": "work",
+        "distance": "distance",
+        "distance_confirm": "distance",
+        "daily_hours": "daily_hours",
+        "daily_hours_confirm": "daily_hours",
+        "weekly_days": "weekly_days",
+        "weekly_days_confirm": "weekly_days",
+        "safety_word": "safety_word",
+        "safety_word_confirm": "safety_word",
+    }
+    if last_call and last_call.step in step_remap:
+        return step_remap[last_call.step]
+    if not (worker.pincode or "").strip():
+        return "pincode"
+    if not (worker.categories or []):
+        return "work"
+    return "safety_word"
+
+
 def start_call(
     db: Session,
     from_phone: str,
@@ -475,13 +510,23 @@ def start_call(
     if worker is None or worker.status in ("registering", "deleted"):
         if worker is not None and worker.status == "deleted":
             worker.status = "registering"
+        is_resuming = (
+            worker is not None
+            and worker.status == "registering"
+            and bool((worker.name or "").strip())
+            and bool((worker.address_text or "").strip())
+        )
+        initial_reg_step = _resume_step_for_worker(db, worker) if is_resuming else "language"
         ctx = {"lang": worker.language if worker and worker.language else "hi-IN"}
+        if is_resuming:
+            ctx["worker_name"] = worker.name or ""
+            ctx["resume_notice"] = True
         call = Call(
             phone=from_phone,
             direction="out",
             purpose="register",
             status="ringing",
-            step="language",
+            step=initial_reg_step,
             context=ctx,
         )
         db.add(call)
@@ -544,7 +589,19 @@ def answer_call(db: Session, call: Call) -> dict:
         lang = ctx.get("lang", "hi-IN")
         if sw:
             val = f"आपका गुप्त शब्द: {sw}। " if lang == "hi-IN" else f"Your safety word is {sw}. "
-    return make_step(call, value=val)
+    res = make_step(call, value=val)
+    if ctx.get("resume_notice"):
+        lang = ctx.get("lang", "hi-IN")
+        wname = ctx.get("worker_name") or ("दोस्त" if lang == "hi-IN" else "Friend")
+        prefix = _prompt("resume_reg_prefix", lang, value=wname)
+        ctx = dict(ctx)
+        ctx["resume_notice"] = False
+        call.context = ctx
+        db.flush()
+        full_prompt = prefix + res["prompt_text"]
+        res["prompt_text"] = full_prompt
+        res["audio_url"] = sarvam.tts(_clean_for_tts(full_prompt, lang), lang)
+    return res
 
 
 def hangup_call(db: Session, call: Call) -> str:
@@ -851,32 +908,30 @@ def _handle_register_input(
         if d == "1":
             w = _get_or_create_registering_worker(db, call.phone)
             w.max_km = int(ctx.get("pending_distance_km", 10))
-            call.step = "wage"
+            call.step = "daily_hours"
             db.flush()
             return make_step(call)
         call.step = "distance"
         db.flush()
         return make_step(call)
 
-    if step == "wage":
-        digits_only = "".join(ch for ch in d if ch.isdigit())
-        if not digits_only:
-            return make_step(call)
-        w = _get_or_create_registering_worker(db, call.phone)
-        w.min_daily_wage = int(digits_only)
-        call.step = "daily_hours"
-        db.flush()
-        return make_step(call)
-
     if step == "daily_hours":
-        hours = DAILY_HOURS_MAP.get(d)
+        if not spoken:
+            retries = ctx.get("retries", 0) + 1
+            if retries >= 3:
+                return _end_call(call, "ended_polite")
+            ctx["retries"] = retries
+            call.context = ctx
+            return make_step(call)
+        hours = nlu.extract_daily_hours(spoken, lang)
         if not hours:
             return make_step(call)
+        ctx["retries"] = 0
         ctx["pending_daily_hours"] = hours
         call.context = ctx
         call.step = "daily_hours_confirm"
         db.flush()
-        return make_step(call, value=str(hours))
+        return make_step(call, value=str(hours), transcript=spoken)
 
     if step == "daily_hours_confirm":
         if d == "1":
