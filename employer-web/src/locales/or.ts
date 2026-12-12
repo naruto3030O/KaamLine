@@ -163,6 +163,7 @@ export default {
     'Work for people under 18 is not allowed.': '18 ବର୍ଷରୁ କମ୍ ବୟସର ଲୋକଙ୍କୁ କାମରେ ଲଗାଇବା ମନା।',
     'Contains a phone number, link or WhatsApp request. Workers must reply through Kaam Line.': 'ଏଥିରେ ଫୋନ ନମ୍ବର, ଲିଙ୍କ କିମ୍ବା WhatsApp ଅନୁରୋଧ ଅଛି। ଶ୍ରମିକମାନେ କାମ ଲାଇନ ମାଧ୍ୟମରେ ହିଁ ଉତ୍ତର ଦେବେ।',
     'The daily wage is more than twice the usual for this type of work.': 'ଦିନ ମଜୁରି ଏହି କାମର ସାଧାରଣ ମଜୁରିର ଦୁଇଗୁଣରୁ ଅଧିକ।',
+    'The daily wage is far below the usual for this type of work. An admin will check it before workers see it.': 'ଦିନ ମଜୁରି ଏହି କାମର ସାଧାରଣ ମଜୁରିଠାରୁ ବହୁତ କମ୍। ଶ୍ରମିକମାନେ ଦେଖିବା ପୂର୍ବରୁ ଆଡମିନ୍ ଏହାକୁ ଯାଞ୍ଚ କରିବେ।',
     'Vague promises such as “easy money” or “work from home, no skill needed”.': 'ଅସ୍ପଷ୍ଟ ପ୍ରତିଶ୍ରୁତି, ଯେପରି “ସହଜ ଟଙ୍କା” କିମ୍ବା “ଘରେ ବସି କାମ, ଦକ୍ଷତା ଦରକାର ନାହିଁ”।',
     'Your business is not verified yet.': 'ଆପଣଙ୍କ ବ୍ୟବସାୟ ଏ ପର୍ଯ୍ୟନ୍ତ ଯାଞ୍ଚ ହୋଇନାହିଁ।',
     'The same text was posted by another employer.': 'ଏହି ସମାନ ଲେଖା ଅନ୍ୟ ଜଣେ ମାଲିକ ମଧ୍ୟ ଦେଇଛନ୍ତି।',

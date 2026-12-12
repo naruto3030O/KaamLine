@@ -15,8 +15,8 @@ from sqlalchemy.orm import Session
 
 from app.core.events import log_event
 from app.models import Employer, Job
-from app.services.listing_config import (DUPLICATE_MIN_CHARS, MAX_SCORE, POINTS, PUBLISH_BELOW, REJECT_AT,
-                                         USUAL_DAILY_WAGE, WAGE_MULTIPLIER_LIMIT)
+from app.services.listing_config import (DUPLICATE_MIN_CHARS, FULL_DAY_HOURS, LOW_WAGE_SHARE, MAX_SCORE, POINTS,
+                                         PUBLISH_BELOW, REJECT_AT, USUAL_DAILY_WAGE, WAGE_MULTIPLIER_LIMIT)
 
 log = logging.getLogger(__name__)
 
@@ -30,6 +30,7 @@ REASON = {
     "minors": "Work for people under 18 is not allowed.",
     "contact": "Contains a phone number, link or WhatsApp request. Workers must reply through Kaam Line.",
     "wage": "The daily wage is more than twice the usual for this type of work.",
+    "low_wage": "The daily wage is far below the usual for this type of work. An admin will check it before workers see it.",
     "vague": "Vague promises such as “easy money” or “work from home, no skill needed”.",
     "unverified": "Your business is not verified yet.",
     "duplicate": "The same text was posted by another employer.",
@@ -184,8 +185,18 @@ def parse_llm(raw) -> tuple[int, list[str], list[str]] | None:
 
 
 # ---------------------------------------------------------------- the check
+def low_wage(category: str, daily_wage: int, hours_per_day: float | None) -> bool:
+    """Far below the usual wage, counted for a full day, so an honest half-day job is not flagged."""
+    usual = USUAL_DAILY_WAGE.get(category)
+    if not usual:
+        return False
+    hours = float(hours_per_day) if hours_per_day else FULL_DAY_HOURS
+    return daily_wage * FULL_DAY_HOURS / hours < LOW_WAGE_SHARE * usual
+
+
 def evaluate(*, title: str, description: str, category: str, daily_wage: int, employer_verified: bool,
-             duplicate_text: bool, llm: Callable[[str], str | None] | None = None) -> CheckResult:
+             duplicate_text: bool, llm: Callable[[str], str | None] | None = None,
+             hours_per_day: float | None = None) -> CheckResult:
     text = unicodedata.normalize("NFKC", f"{title}\n{description}").lower()
     signals: list[tuple[str, int]] = []
     if _asks_money(text):
@@ -195,6 +206,8 @@ def evaluate(*, title: str, description: str, category: str, daily_wage: int, em
     usual = USUAL_DAILY_WAGE.get(category)
     if usual and daily_wage > WAGE_MULTIPLIER_LIMIT * usual:
         signals.append(("wage", POINTS["wage"]))
+    elif low_wage(category, daily_wage, hours_per_day):
+        signals.append(("low_wage", POINTS["low_wage"]))
     if _VAGUE.search(text):
         signals.append(("vague", POINTS["vague"]))
     if not employer_verified:
@@ -319,7 +332,7 @@ def check_job(db: Session, job: Job, employer: Employer, llm: Callable[[str], st
                              _normalise_for_compare(Job.description) == norm).limit(1)) is not None
     result = evaluate(title=job.title, description=job.description, category=job.category, daily_wage=job.daily_wage,
                       employer_verified=employer.verification == "verified", duplicate_text=duplicate,
-                      llm=llm if llm is not None else llm_provider())
+                      llm=llm if llm is not None else llm_provider(), hours_per_day=job.hours_per_day)
     log_event(db, "listing_check", result.decision,
               {"score": result.score, "signals": [{"rule": k, "points": p} for k, p in result.signals],
                "llm_used": result.llm_used, "llm_risk": result.llm_risk, "llm_reasons": result.llm_reasons}, job_id=job.id)

@@ -163,6 +163,7 @@ export default {
     'Work for people under 18 is not allowed.': '18 വയസ്സിൽ താഴെയുള്ളവരെക്കൊണ്ട് ജോലി ചെയ്യിക്കാൻ പാടില്ല.',
     'Contains a phone number, link or WhatsApp request. Workers must reply through Kaam Line.': 'ഇതിൽ ഫോൺ നമ്പറോ ലിങ്കോ WhatsApp അഭ്യർത്ഥനയോ ഉണ്ട്. തൊഴിലാളികൾ കാം ലൈൻ വഴി മാത്രമേ മറുപടി നൽകാവൂ.',
     'The daily wage is more than twice the usual for this type of work.': 'ദിവസക്കൂലി ഈ ജോലിയുടെ സാധാരണ കൂലിയുടെ ഇരട്ടിയിലധികമാണ്.',
+    'The daily wage is far below the usual for this type of work. An admin will check it before workers see it.': 'ദിവസക്കൂലി ഈ ജോലിയുടെ സാധാരണ കൂലിയേക്കാൾ വളരെ കുറവാണ്. തൊഴിലാളികൾ കാണുന്നതിനു മുമ്പ് അഡ്മിൻ ഇത് പരിശോധിക്കും.',
     'Vague promises such as “easy money” or “work from home, no skill needed”.': 'അവ്യക്തമായ വാഗ്ദാനങ്ങൾ, ഉദാ. “എളുപ്പത്തിൽ പണം” അല്ലെങ്കിൽ “വീട്ടിലിരുന്ന് ജോലി, കഴിവ് വേണ്ട”.',
     'Your business is not verified yet.': 'നിങ്ങളുടെ സ്ഥാപനം ഇതുവരെ പരിശോധിച്ചിട്ടില്ല.',
     'The same text was posted by another employer.': 'ഇതേ വാചകം മറ്റൊരു തൊഴിലുടമയും ഇട്ടിട്ടുണ്ട്.',

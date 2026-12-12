@@ -113,9 +113,12 @@ matching no longer filters by wage (every worker's minimum is 0).
 
 Because workers no longer state a floor, the system protects them from low offers instead:
 
-- **Proposed (A):** the listing check sends a job to admin review if its daily wage is **below the legal
-  minimum wage or far below the usual wage** for that work (today it only flags wages that are
-  suspiciously *high*).
+- **Built (A, 2026-12-13):** the listing check sends a job to **admin review** if its wage, counted for an
+  8-hour day, is **below 60% of the usual wage** for that type of work (₹200 for 8 hours of construction,
+  where ₹500 is usual, goes to review; ₹160 for a 4-hour half day does not). The employer sees the reason in
+  their language. On its own it never rejects a job: an admin decides. The usual wages in
+  `backend/app/services/listing_config.py` are demo values; for a real launch, use each state's notified
+  minimum wage per type of work.
 - **Proposed (B, optional):** the job SMS shows the usual range, e.g. "Rs 500/day (usual here: Rs 450-550)",
   so the worker has a reference without being asked anything.
 

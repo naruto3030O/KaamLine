@@ -225,3 +225,34 @@ def test_minors_still_rejected_when_the_text_is_about_people(text):
 def test_deposits_of_money_are_still_caught(text):
     r = run(description=text)
     assert r.score >= 70 and r.decision == "reject"
+
+
+# ---- a wage far below the usual goes to admin review (workers are not asked what they want to earn)
+def low(wage, hours=None, category="construction", verified=True, description="Help masons on a house build. Paid weekly."):
+    return evaluate(title="Mason helper", description=description, category=category, daily_wage=wage,
+                    employer_verified=verified, duplicate_text=False, hours_per_day=hours)
+
+
+def test_far_below_usual_wage_goes_to_review_with_a_plain_reason():
+    r = low(250)                                                     # usual construction wage 500, floor 60% = 300
+    assert r.decision == "review" and r.score == 30 and r.reasons == [REASON["low_wage"]]
+
+
+@pytest.mark.parametrize("wage, hours", [(300, 8), (500, None), (200, 4), (160, 4)])
+def test_fair_or_part_time_wages_are_not_flagged(wage, hours):
+    assert low(wage, hours).decision == "publish"                   # 160 for 4 h = 320 for a full day
+
+
+def test_long_days_count_too():
+    assert low(350, 10).decision == "review"                         # 350 for 10 h = 280 for 8 h
+
+
+def test_low_wage_never_rejects_on_its_own_and_is_not_counted_twice_with_high_wage():
+    assert low(100, verified=False).decision == "review"            # 30 + 10 unverified = 40
+    high = low(5000)
+    assert REASON["low_wage"] not in high.reasons and REASON["wage"] in high.reasons
+
+
+def test_low_wage_plus_contact_details_is_rejected():
+    r = low(200, description="Call 9876543210 for this mason job near the temple.")
+    assert r.decision == "reject" and REASON["low_wage"] in r.reasons

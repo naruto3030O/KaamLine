@@ -169,6 +169,7 @@ const reasons: Record<string, string> = {
   'Work for people under 18 is not allowed.': '18 साल से कम उम्र के लोगों से काम करवाना मना है।',
   'Contains a phone number, link or WhatsApp request. Workers must reply through Kaam Line.': 'इसमें फ़ोन नंबर, लिंक या WhatsApp की बात है। कामगारों को काम लाइन से ही जवाब देना होता है।',
   'The daily wage is more than twice the usual for this type of work.': 'रोज़ की मज़दूरी इस तरह के काम की आम मज़दूरी से दोगुनी से ज़्यादा है।',
+  'The daily wage is far below the usual for this type of work. An admin will check it before workers see it.': 'रोज़ की मज़दूरी इस काम की आम मज़दूरी से बहुत कम है। कामगारों को दिखाने से पहले एडमिन इसकी जाँच करेंगे।',
   'Vague promises such as “easy money” or “work from home, no skill needed”.': 'अस्पष्ट वादे, जैसे “आसान पैसा” या “घर बैठे काम, कोई हुनर नहीं चाहिए”।',
   'Your business is not verified yet.': 'आपका व्यवसाय अभी सत्यापित नहीं है।',
   'The same text was posted by another employer.': 'यही विवरण किसी दूसरे नियोक्ता ने भी डाला है।',

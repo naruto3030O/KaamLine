@@ -163,6 +163,7 @@ export default {
     'Work for people under 18 is not allowed.': '18 வயதுக்குக் குறைவானவர்களை வேலைக்கு வைக்கக் கூடாது.',
     'Contains a phone number, link or WhatsApp request. Workers must reply through Kaam Line.': 'இதில் போன் எண், இணைப்பு அல்லது WhatsApp கோரிக்கை உள்ளது. தொழிலாளர்கள் காம் லைன் வழியாகவே பதில் சொல்ல வேண்டும்.',
     'The daily wage is more than twice the usual for this type of work.': 'தினக்கூலி இந்த வேலைக்கான வழக்கமான கூலியின் இரண்டு மடங்குக்கும் அதிகம்.',
+    'The daily wage is far below the usual for this type of work. An admin will check it before workers see it.': 'தினக்கூலி இந்த வேலையின் வழக்கமான கூலியை விட மிகக் குறைவு. தொழிலாளர்கள் பார்க்கும் முன் நிர்வாகி இதைச் சரிபார்ப்பார்.',
     'Vague promises such as “easy money” or “work from home, no skill needed”.': 'தெளிவற்ற வாக்குறுதிகள், உதா. “எளிதான பணம்” அல்லது “வீட்டிலிருந்தே வேலை, திறமை தேவையில்லை”.',
     'Your business is not verified yet.': 'உங்கள் நிறுவனம் இன்னும் சரிபார்க்கப்படவில்லை.',
     'The same text was posted by another employer.': 'இதே உரையை வேறொரு முதலாளியும் போட்டுள்ளார்.',
