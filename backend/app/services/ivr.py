@@ -1,6 +1,8 @@
 """Server-side IVR state machine for registration (B3), Sarvam audio (B4), and returning menu (B5)."""
+import re
 from datetime import datetime, timezone
 
+import httpx
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
@@ -777,8 +779,7 @@ def _handle_register_input(
 
     if step == "pincode":
         pin = d[:6]
-        exists = db.scalar(select(Pincode).where(Pincode.pincode == pin))
-        if not exists:
+        if not _ensure_pincode(db, pin):
             return make_step(call, "pincode_invalid")
         ctx["pending_pincode"] = pin
         call.context = ctx
@@ -997,12 +998,78 @@ def _handle_register_input(
     return _end_call(call, "ended_polite")
 
 
+def _ensure_pincode(db: Session, pin: str | None) -> bool:
+    """Verify a 6-digit Indian pincode and cache its village/district/geo in `pincodes`."""
+    p = str(pin or "").strip()[:6]
+    if not re.fullmatch(r"\d{6}", p):
+        return False
+    if db.get(Pincode, p) is not None:
+        return True
+    if not re.fullmatch(r"[1-9]\d{5}", p):
+        return False
+
+    village, district, state = f"Area {p}", "India", "India"
+    try:
+        resp = httpx.get(f"https://api.postalpincode.in/pincode/{p}", timeout=2.5)
+        if resp.status_code == 200:
+            payload = resp.json()
+            if isinstance(payload, list) and payload:
+                entry = payload[0]
+                if entry.get("Status") == "Error":
+                    return False
+                offices = entry.get("PostOffice") or []
+                if offices:
+                    po = offices[0]
+                    village = po.get("Name") or po.get("Block") or village
+                    district = po.get("District") or district
+                    state = po.get("State") or state
+    except Exception:
+        pass
+
+    lat, lng = 28.6139, 77.2090
+    headers = {"User-Agent": "KaamLine/1.0"}
+    try:
+        geo_resp = httpx.get(
+            "https://nominatim.openstreetmap.org/search",
+            params={"postalcode": p, "country": "India", "format": "json", "limit": 1},
+            headers=headers,
+            timeout=2.5,
+        )
+        hits = geo_resp.json() if geo_resp.status_code == 200 else []
+        if not hits and district != "India":
+            geo_resp = httpx.get(
+                "https://nominatim.openstreetmap.org/search",
+                params={"q": f"{district}, {state}, India", "format": "json", "limit": 1},
+                headers=headers,
+                timeout=2.5,
+            )
+            hits = geo_resp.json() if geo_resp.status_code == 200 else []
+        if hits:
+            lat = float(hits[0]["lat"])
+            lng = float(hits[0]["lon"])
+    except Exception:
+        pass
+
+    db.execute(
+        text(
+            "INSERT INTO pincodes (pincode, village, district, state, geo) "
+            "VALUES (:p, :v, :d, :s, ST_SetSRID(ST_MakePoint(:lng, :lat), 4326)::geography) "
+            "ON CONFLICT (pincode) DO NOTHING"
+        ),
+        {"p": p, "v": village, "d": district, "s": state, "lat": lat, "lng": lng},
+    )
+    db.flush()
+    return True
+
+
 def _haversine_km(db: Session, pin1: str | None, pin2: str | None) -> float | None:
     """Compute distance in km between two 6-digit pincodes using PostGIS `pincodes.geo`."""
     if not pin1 or not pin2:
         return None
     if pin1 == pin2:
         return 0.0
+    if not (_ensure_pincode(db, pin1) and _ensure_pincode(db, pin2)):
+        return None
     try:
         dist = db.execute(
             text(
@@ -1104,9 +1171,18 @@ def _handle_menu_input(
                 )
                 if worker.categories:
                     local_q = local_q.where(Job.category.in_(worker.categories))
-                local_jobs = db.scalars(local_q.order_by(Job.daily_wage.desc()).limit(10)).all()
-                supa_jobs = supabase_sync.fetch_published_jobs(worker.categories, worker.min_daily_wage, limit=10)
-                jobs = [*local_jobs, *supa_jobs]
+                jobs = list(db.scalars(local_q.order_by(Job.daily_wage.desc()).limit(10)).all())
+            supa_jobs = supabase_sync.fetch_published_jobs(worker.categories, worker.min_daily_wage, limit=10)
+            seen_codes = {
+                str(j.get("job_code") if isinstance(j, dict) else getattr(j, "job_code", "") or "")
+                for j in jobs
+            }
+            for sj in supa_jobs:
+                sc = str(sj.get("job_code") or "")
+                if not sc or sc not in seen_codes:
+                    jobs.append(sj)
+                    if sc:
+                        seen_codes.add(sc)
             job_dicts = []
             max_km = worker.max_km or 10
             for j in jobs:
@@ -1289,7 +1365,7 @@ def _handle_menu_input(
 
     if step == "menu_edit_pincode":
         pin = d[:6]
-        if not db.scalar(select(Pincode).where(Pincode.pincode == pin)):
+        if not _ensure_pincode(db, pin):
             return make_step(call, "pincode_invalid")
         worker.pincode = pin
         call.step = "menu_edit_saved"
