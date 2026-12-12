@@ -7,6 +7,7 @@ Free job line for rural youth on any phone. See `docs/CONTRACT.md` (shared contr
 - **Manual test checklist (tick boxes, flow by flow):** `docs/MANUAL_TEST_CHECKLIST.md`
 - **Deploying for the demo:** `docs/DEPLOY.md`
 - **Known edge cases and decisions:** `docs/edgecases.md`
+- **Job types (8 groups, 48 roles), rural youth and safe screening:** `docs/JOBS_YOUTH_AND_SCREENING.md`
 
 ## Requirements
 - **Python 3.11 or newer** (developed and tested on Python 3.14.6; dependency versions in `backend/requirements.txt` are pinned to that run)
