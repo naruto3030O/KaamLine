@@ -138,10 +138,9 @@ export function KeypadPhone() {
             ? replyText.length > 0
               ? 'Clear'
               : 'Back'
-            : keypadScreen === 'in_call' &&
-                (call.step === 'pincode' || call.step === 'menu_edit_pincode' || call.dtmfBuffer.length > 0)
+            : keypadScreen === 'in_call'
               ? 'Clear'
-              : keypadScreen === 'calling' || keypadScreen === 'incoming' || keypadScreen === 'in_call'
+              : keypadScreen === 'calling' || keypadScreen === 'incoming'
                 ? 'End'
                 : 'Home';
 

@@ -439,16 +439,13 @@ export const usePhoneStore = create<PhoneStore>((set, get) => ({
     const { soundEnabled, keypadScreen, dialed, replyText, call } = get();
     playClick(soundEnabled);
 
-    if (
-      keypadScreen === 'in_call' &&
-      (call.step === 'pincode' || call.step === 'menu_edit_pincode' || call.dtmfBuffer.length > 0)
-    ) {
+    if (keypadScreen === 'in_call') {
       if (call.dtmfBuffer.length > 0) {
         set((s) => ({ call: { ...s.call, dtmfBuffer: s.call.dtmfBuffer.slice(0, -1) } }));
       }
       return;
     }
-    if (keypadScreen === 'incoming' || keypadScreen === 'calling' || keypadScreen === 'in_call' || call.status !== 'idle') {
+    if (keypadScreen === 'incoming' || keypadScreen === 'calling' || call.status !== 'idle') {
       get().pressEnd();
       return;
     }
