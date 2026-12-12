@@ -1,12 +1,14 @@
 import { useEffect } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
+import { PhoneCall } from 'lucide-react';
 import { DemoPanel } from './components/DemoPanel';
 import { KeypadPhone } from './components/KeypadPhone';
 import { Smartphone } from './components/Smartphone';
-import { usePhoneStore } from './store/phoneStore';
+import { KAAMLINE_NUMBER, usePhoneStore } from './store/phoneStore';
 
 export function App() {
   const mode = usePhoneStore((s) => s.mode);
+  const backendOnline = usePhoneStore((s) => s.backendOnline);
   const pollState = usePhoneStore((s) => s.pollState);
 
   useEffect(() => {
@@ -16,16 +18,50 @@ export function App() {
   }, [pollState]);
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-[radial-gradient(circle_at_top,#172554_0%,#020617_60%)] px-4 py-8 text-slate-100">
-      <header className="mb-6 text-center">
-        <h1 className="text-xl font-bold tracking-tight text-white">Kaam Line — Phone Simulator</h1>
-        <p className="mt-1 text-xs text-slate-400">
-          Works on any phone · Keyboard &amp; mouse supported · Shared state across modes
-        </p>
+    <div className="studio-grid-bg min-h-screen text-[#0F172A]">
+      <header className="sticky top-0 z-20 border-b border-[#E4E7EB] bg-white/95 backdrop-blur-sm">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#1E3A5F] text-white shadow-sm">
+              <PhoneCall className="h-4 w-4" />
+            </div>
+            <div>
+              <h1 className="text-base font-bold tracking-tight text-[#0F172A] sm:text-lg">
+                Kaam Line
+              </h1>
+              <p className="text-[11px] font-medium text-[#475569]">
+                Voice &amp; SMS Helpline Simulator
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            <span className="hidden items-center gap-1.5 rounded-lg border border-[#E4E7EB] bg-[#F1F3F5] px-2.5 py-1 font-mono text-xs font-semibold text-[#1E3A5F] sm:inline-flex">
+              Dial {KAAMLINE_NUMBER}
+            </span>
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
+                backendOnline
+                  ? 'bg-emerald-50 text-[#059669] ring-1 ring-emerald-200'
+                  : 'bg-red-50 text-[#DC2626] ring-1 ring-red-200'
+              }`}
+            >
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  backendOnline ? 'bg-[#059669]' : 'bg-[#DC2626]'
+                }`}
+              />
+              {backendOnline ? 'API Connected' : 'API Offline'}
+            </span>
+          </div>
+        </div>
       </header>
 
-      <main className="flex w-full max-w-4xl flex-col items-center justify-center gap-8 lg:flex-row lg:items-start">
-        <div className="flex min-w-[300px] items-center justify-center">
+      <main className="mx-auto grid w-full max-w-6xl grid-cols-1 items-start gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(320px,420px)_1fr] lg:py-8">
+        <section
+          aria-label="Phone device simulator"
+          className="flex flex-col items-center justify-center rounded-2xl border border-[#E4E7EB] bg-white p-6 shadow-sm"
+        >
           <AnimatePresence mode="wait">
             {mode === 'keypad' ? (
               <motion.div
@@ -49,7 +85,7 @@ export function App() {
               </motion.div>
             )}
           </AnimatePresence>
-        </div>
+        </section>
 
         <DemoPanel />
       </main>

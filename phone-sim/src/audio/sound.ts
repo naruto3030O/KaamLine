@@ -88,12 +88,12 @@ export function playBeep(enabled = true): void {
   const gain = ctx.createGain();
   osc.type = 'sine';
   osc.frequency.setValueAtTime(880, now);
-  gain.gain.setValueAtTime(0.1, now);
-  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+  gain.gain.setValueAtTime(0.25, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
   osc.connect(gain);
   gain.connect(ctx.destination);
   osc.start(now);
-  osc.stop(now + 0.24);
+  osc.stop(now + 0.28);
 }
 
 export function startRing(enabled = true): void {

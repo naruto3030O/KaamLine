@@ -1,12 +1,14 @@
-"""Sarvam AI client (STT, TTS, Translate) with SHA-256 disk audio caching and mock fallback."""
+"""Speech & translation router supporting mock, Sarvam AI, and custom self-hosted models."""
 import base64
 import hashlib
 import logging
+import os
 from pathlib import Path
 
 import httpx
 
 from app.core.config import settings
+from app.services import nlu
 
 log = logging.getLogger(__name__)
 
@@ -31,10 +33,9 @@ def get_cached_audio_path(key: str) -> Path | None:
 
 
 def tts(text: str, lang: str, speaker: str = DEFAULT_SPEAKER) -> str | None:
-    """Synthesize speech via Sarvam bulbul:v3 with disk caching.
+    """Synthesize speech via Sarvam or custom local TTS with shared disk caching.
 
-    Returns relative `/api/phone/audio/<key>` URL when cached or synthesized,
-    or `None` in mock mode / on failure (frontend falls back to Web Speech).
+    Returns `/api/phone/audio/<key>` when cached or synthesized, or `None` on mock/failure.
     """
     if not text.strip():
         return None
@@ -45,21 +46,44 @@ def tts(text: str, lang: str, speaker: str = DEFAULT_SPEAKER) -> str | None:
     if out_path.is_file():
         return f"/api/phone/audio/{key}"
 
+    if settings.SPEECH_MODE == "custom":
+        local_tts = os.getenv("LOCAL_TTS_URL", "http://localhost:8002/tts")
+        try:
+            resp = httpx.post(
+                local_tts,
+                json={"text": text[:2500], "language_code": lang, "speaker": speaker},
+                timeout=20.0,
+            )
+            resp.raise_for_status()
+            audio_b64 = resp.json().get("audio_base64")
+            if not audio_b64:
+                return None
+            out_path.write_bytes(base64.b64decode(audio_b64))
+            return f"/api/phone/audio/{key}"
+        except Exception as exc:
+            log.warning("Custom TTS fallback to browser voice: %s", exc)
+            return None
+
     if settings.SPEECH_MODE != "sarvam" or not settings.SARVAM_API_KEY:
         return None
 
     try:
+        tts_payload: dict = {
+            "text": text[:2500],
+            "model": settings.SARVAM_TTS_MODEL,
+            "target_language_code": lang,
+            "speaker": speaker,
+            "speech_sample_rate": 16000,
+            "output_audio_codec": "wav",
+            "temperature": 0.6,
+            "pace": 1.02,
+        }
+        if "v4" in settings.SARVAM_TTS_MODEL:
+            tts_payload["pitch"] = 0.0
         resp = httpx.post(
             f"{SARVAM_BASE}/text-to-speech",
             headers={"api-subscription-key": settings.SARVAM_API_KEY},
-            json={
-                "text": text[:2500],
-                "model": settings.SARVAM_TTS_MODEL,
-                "target_language_code": lang,
-                "speaker": speaker,
-                "speech_sample_rate": 16000,
-                "output_audio_codec": "wav",
-            },
+            json=tts_payload,
             timeout=15.0,
         )
         resp.raise_for_status()
@@ -74,10 +98,56 @@ def tts(text: str, lang: str, speaker: str = DEFAULT_SPEAKER) -> str | None:
         return None
 
 
+def stream_tts_chunks(text: str, lang: str, speaker: str = DEFAULT_SPEAKER):
+    """Stream MP3 audio chunks from Sarvam HTTP streaming endpoint for low-latency playback."""
+    if not text.strip() or settings.SPEECH_MODE != "sarvam" or not settings.SARVAM_API_KEY:
+        return
+    tts_payload: dict = {
+        "text": text[:3500],
+        "model": settings.SARVAM_TTS_MODEL,
+        "target_language_code": lang,
+        "speaker": speaker,
+        "speech_sample_rate": 16000,
+        "output_audio_codec": "mp3",
+        "temperature": 0.6,
+        "pace": 1.02,
+    }
+    if "v4" in settings.SARVAM_TTS_MODEL:
+        tts_payload["pitch"] = 0.0
+    with httpx.stream(
+        "POST",
+        f"{SARVAM_BASE}/text-to-speech/stream",
+        headers={"api-subscription-key": settings.SARVAM_API_KEY},
+        json=tts_payload,
+        timeout=20.0,
+    ) as resp:
+        resp.raise_for_status()
+        for chunk in resp.iter_bytes(chunk_size=4096):
+            if chunk:
+                yield chunk
+
+
 def stt(audio_bytes: bytes, lang: str = "hi-IN", filename: str = "speech.webm", content_type: str = "audio/webm") -> str:
-    """Transcribe short audio via Sarvam saaras:v3. Never persists audio to disk."""
+    """Transcribe short audio via Sarvam or custom local STT. Never persists audio to disk."""
     if not audio_bytes:
         return ""
+    clean_ct = content_type.split(";", 1)[0].strip() or "audio/webm"
+
+    if settings.SPEECH_MODE == "custom":
+        local_stt = os.getenv("LOCAL_STT_URL", "http://localhost:8001/stt")
+        try:
+            resp = httpx.post(
+                local_stt,
+                data={"language_code": lang},
+                files={"file": (filename, audio_bytes, clean_ct)},
+                timeout=25.0,
+            )
+            resp.raise_for_status()
+            return str(resp.json().get("transcript", "")).strip()
+        except Exception as exc:
+            log.warning("Custom STT failed (falling back to retry/keypad): %s", exc)
+            return ""
+
     if settings.SPEECH_MODE != "sarvam" or not settings.SARVAM_API_KEY:
         return ""
 
@@ -90,9 +160,12 @@ def stt(audio_bytes: bytes, lang: str = "hi-IN", filename: str = "speech.webm", 
                 "mode": "transcribe",
                 "language_code": lang,
             },
-            files={"file": (filename, audio_bytes, content_type)},
+            files={"file": (filename, audio_bytes, clean_ct)},
             timeout=20.0,
         )
+        if isinstance(resp.status_code, int) and resp.status_code >= 400:
+            log.warning("Sarvam STT HTTP %s: %s", resp.status_code, resp.text)
+            return ""
         resp.raise_for_status()
         return str(resp.json().get("transcript", "")).strip()
     except Exception as exc:
@@ -101,9 +174,13 @@ def stt(audio_bytes: bytes, lang: str = "hi-IN", filename: str = "speech.webm", 
 
 
 def translate_text(text: str, source_lang: str, target_lang: str) -> str:
-    """Translate text via Sarvam Translate API. Returns original text on mock/error."""
+    """Translate text via custom local LLM or Sarvam Translate API."""
     if not text.strip() or source_lang == target_lang:
         return text
+
+    if settings.SPEECH_MODE == "custom":
+        return nlu.translate_with_llm(text, source_lang, target_lang)
+
     if settings.SPEECH_MODE != "sarvam" or not settings.SARVAM_API_KEY:
         return text
 

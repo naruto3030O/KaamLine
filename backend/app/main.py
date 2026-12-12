@@ -11,10 +11,11 @@ from app.routers.phone import router as phone_router
 
 app = FastAPI(title="Kaam Line API")
 
-# Only our two frontends. Set CORS_ORIGINS in .env when the frontends are hosted somewhere else.
+# Allow configured CORS_ORIGINS plus localhost dev and *.vercel.app preview/prod URLs.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[o.strip() for o in settings.CORS_ORIGINS.split(",") if o.strip()],
+    allow_origin_regex=r"https://.*\.vercel\.app",
     allow_methods=["*"],
     allow_headers=["*"],
 )

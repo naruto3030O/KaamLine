@@ -1,0 +1,382 @@
+"""Step 3: Guardrailed NLU & Q&A engine supporting NVIDIA NIM API or local Ollama LLM."""
+import json
+import logging
+import os
+from pathlib import Path
+from typing import Any
+
+import httpx
+from dotenv import load_dotenv
+
+load_dotenv(Path(__file__).resolve().parents[3] / ".env", override=False)
+
+log = logging.getLogger(__name__)
+
+GROQ_CHAT_URL = "https://api.groq.com/openai/v1/chat/completions"
+DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b"
+NVIDIA_CHAT_URL = "https://integrate.api.nvidia.com/v1/chat/completions"
+DEFAULT_NVIDIA_MODEL = "qwen/qwen2.5-72b-instruct"
+
+VALID_CATEGORIES = {
+    "farm",
+    "construction",
+    "factory",
+    "shop",
+    "delivery",
+    "driving",
+    "electrical",
+    "plumbing",
+    "tailoring",
+    "domestic",
+    "other",
+}
+
+
+def _openai_chat(url: str, api_key: str, model: str, prompt: str, *, json_mode: bool, timeout: float) -> str:
+    payload: dict[str, Any] = {
+        "model": model,
+        "messages": [{"role": "user", "content": prompt}],
+        "temperature": 0.1,
+        "max_tokens": 900,
+    }
+    if json_mode:
+        payload["response_format"] = {"type": "json_object"}
+    resp = httpx.post(
+        url,
+        headers={"Authorization": f"Bearer {api_key}"},
+        json=payload,
+        timeout=timeout,
+    )
+    resp.raise_for_status()
+    choices = resp.json().get("choices") or []
+    if not choices:
+        return ""
+    return str(choices[0].get("message", {}).get("content", "")).strip()
+
+
+def _llm_generate(prompt: str, *, json_mode: bool = False, timeout: float = 8.0) -> str:
+    """Call Groq when GROQ_API_KEY is set, NVIDIA NIM if NVIDIA_API_KEY is set, else local Ollama."""
+    groq_key = os.getenv("GROQ_API_KEY", "").strip()
+    if groq_key:
+        model = os.getenv("GROQ_LLM_MODEL", DEFAULT_GROQ_MODEL).strip() or DEFAULT_GROQ_MODEL
+        return _openai_chat(GROQ_CHAT_URL, groq_key, model, prompt, json_mode=json_mode, timeout=timeout)
+
+    nvidia_key = os.getenv("NVIDIA_API_KEY", "").strip()
+    if nvidia_key:
+        model = os.getenv("NVIDIA_LLM_MODEL", DEFAULT_NVIDIA_MODEL).strip() or DEFAULT_NVIDIA_MODEL
+        return _openai_chat(NVIDIA_CHAT_URL, nvidia_key, model, prompt, json_mode=json_mode, timeout=timeout)
+
+    url = os.getenv("LOCAL_LLM_URL", "http://localhost:11434/api/generate")
+    model = os.getenv("LOCAL_LLM_MODEL", "qwen2.5:3b")
+    payload = {
+        "model": model,
+        "prompt": prompt,
+        "stream": False,
+    }
+    if json_mode:
+        payload["format"] = "json"
+    resp = httpx.post(url, json=payload, timeout=timeout)
+    resp.raise_for_status()
+    return str(resp.json().get("response", "")).strip()
+
+
+def extract_registration_slots(text: str, lang: str = "hi-IN") -> dict[str, Any]:
+    """Extract structured registration fields from natural speech.
+
+    Never mutates the database directly; caller must confirm with the worker.
+    """
+    cleaned = (text or "").strip()
+    if not cleaned:
+        return {}
+
+    prompt = (
+        "Extract worker registration fields from this utterance as JSON with keys: "
+        'name (string or null), address_text (string or null), '
+        f'categories (array from {sorted(VALID_CATEGORIES)}), '
+        "min_daily_wage (integer rupees/day or null). "
+        f"Language: {lang}. Utterance: {cleaned!r}"
+    )
+
+    try:
+        raw = _llm_generate(prompt, json_mode=True)
+        data = json.loads(raw)
+        if not isinstance(data, dict):
+            return {}
+    except Exception as exc:
+        log.warning("NLU slot extraction fallback: %s", exc)
+        return {}
+
+    result: dict[str, Any] = {}
+    if isinstance(data.get("name"), str) and data["name"].strip():
+        result["name"] = data["name"].strip()
+    if isinstance(data.get("address_text"), str) and data["address_text"].strip():
+        result["address_text"] = data["address_text"].strip()
+    if isinstance(data.get("categories"), list):
+        cats = [c for c in data["categories"] if isinstance(c, str) and c in VALID_CATEGORIES]
+        if cats:
+            result["categories"] = list(dict.fromkeys(cats))
+    wage = data.get("min_daily_wage")
+    if isinstance(wage, (int, float)) and int(wage) >= 0:
+        result["min_daily_wage"] = int(wage)
+
+    return result
+
+
+def answer_worker_question(question: str, lang: str = "hi-IN", current_step: str = "") -> str | None:
+    """Answer a short clarifying question in `lang` without bypassing IVR rules."""
+    cleaned = (question or "").strip()
+    if not cleaned:
+        return None
+
+    prompt = (
+        f"You are a professional, domain-locked helpline executive for Kaam Line. "
+        f"Reply in language {lang} using 'आप' respectfully, 1 to 2 short spoken sentences max, no markdown/bullets. "
+        "ONLY answer questions about Kaam Line jobs, registration, wages, or scam safety. "
+        "If the question is off-topic, politely say you only assist with Kaam Line jobs and redirect. "
+        "Write Hindi/regional words in native script and English words in Latin script. "
+        f"Always remind if relevant: Kaam Line never asks for money, OTP, UPI PIN, or Aadhaar. "
+        f"Current step: {current_step}. Question: {cleaned!r}"
+    )
+    try:
+        ans = _llm_generate(prompt, json_mode=False)
+        return ans or None
+    except Exception as exc:
+        log.warning("NLU Q&A fallback: %s", exc)
+        return None
+
+
+def translate_with_llm(text: str, source_lang: str, target_lang: str) -> str:
+    """Translate short text using NVIDIA NIM or local LLM; returns original text on error."""
+    if not text.strip() or source_lang == target_lang:
+        return text
+    prompt = (
+        f"Translate from {source_lang} to {target_lang}. Return ONLY the translated text, "
+        f"nothing else: {text!r}"
+    )
+    try:
+        out = _llm_generate(prompt, json_mode=False)
+        return out or text
+    except Exception as exc:
+        log.warning("NLU translate fallback: %s", exc)
+        return text
+
+
+def extract_field_value(text: str, field: str, lang: str = "hi-IN") -> str:
+    """Extract a clean single field (`name` or `address_text`) from conversational speech."""
+    cleaned = (text or "").strip()
+    if not cleaned or len(cleaned.split()) < 2:
+        return cleaned
+    label = "person's full name" if field == "name" else "village, area, and district/city"
+    prompt = (
+        f"Extract ONLY the {label} from this caller utterance: {cleaned!r}. "
+        "Return just the extracted value with no extra words, quotes, or punctuation. "
+        f"Keep the original script ({lang})."
+    )
+    try:
+        out = _llm_generate(prompt, json_mode=False, timeout=5.0)
+        return out.strip().strip('"\'।.') or cleaned
+    except Exception as exc:
+        log.warning("NLU field extraction fallback: %s", exc)
+        return cleaned
+
+
+def format_job_pitch(job: dict[str, Any], lang: str = "hi-IN") -> str:
+    """Turn a job record into a natural, polite 1-sentence helpline description."""
+    title = str(job.get("title") or "Helper")
+    wage = job.get("daily_wage") or 0
+    pay_cycle = str(job.get("pay_cycle") or "daily")
+    code = str(job.get("job_code") or "")
+    fallback = (
+        f"आपके लिए {title} का काम उपलब्ध है, जिसमें {wage} रुपये प्रतिदिन मिलेंगे। काम कोड {code} है।"
+        if lang == "hi-IN"
+        else f"We have a {title} job paying {wage} rupees per day, job code {code}."
+    )
+    prompt = (
+        f"You are a polite Indian job helpline executive speaking in {lang}. "
+        "Describe this job in ONE natural, respectful spoken sentence (mention role, daily wage in rupees, and pay cycle; "
+        "write Hindi in Devanagari and English words like 'helper' or 'daily' in Latin script, no bullets or symbols): "
+        f"{json.dumps({'title': title, 'daily_wage': wage, 'pay_cycle': pay_cycle, 'job_code': code}, ensure_ascii=False)}"
+    )
+    try:
+        out = _llm_generate(prompt, json_mode=False, timeout=5.0)
+        return out.replace("*", "").replace("#", "").strip() or fallback
+    except Exception as exc:
+        log.warning("NLU job pitch fallback: %s", exc)
+        return fallback
+
+
+def rank_jobs_for_worker(
+    jobs: list[dict[str, Any]],
+    worker_profile: dict[str, Any],
+    lang: str = "hi-IN",
+) -> list[dict[str, Any]]:
+    """Rank jobs by worker fit using Groq and attach a 1-sentence personalized pitch."""
+    if not jobs:
+        return []
+    compact_jobs = [
+        {
+            "job_code": str(j.get("job_code") or ""),
+            "title": str(j.get("title") or "Helper"),
+            "category": str(j.get("category") or ""),
+            "daily_wage": int(j.get("daily_wage") or 0),
+            "hours_per_day": float(j.get("hours_per_day") or 8),
+            "days_per_week": int(j.get("days_per_week") or 6),
+            "pay_cycle": str(j.get("pay_cycle") or "daily"),
+        }
+        for j in jobs[:8]
+    ]
+    prompt = (
+        f"You are a polite Indian job helpline executive speaking in {lang}. "
+        f"Worker profile: {json.dumps(worker_profile, ensure_ascii=False)}. "
+        f"Available jobs: {json.dumps(compact_jobs, ensure_ascii=False)}. "
+        "Rank the jobs from best fit to least fit for this worker (consider wage, hours, category). "
+        'Return JSON: {"ranked": [{"job_code": "...", "pitch": "ONE polite spoken sentence explaining the job and why it fits (Hindi in Devanagari + English loanwords in Latin, no bullets/symbols)"}]}.'
+    )
+    try:
+        raw = _llm_generate(prompt, json_mode=True, timeout=6.0)
+        data = json.loads(raw)
+        ranked = data.get("ranked") if isinstance(data, dict) else None
+        if isinstance(ranked, list) and ranked:
+            by_code = {str(j.get("job_code") or ""): dict(j) for j in jobs}
+            out: list[dict[str, Any]] = []
+            seen: set[str] = set()
+            for item in ranked:
+                if not isinstance(item, dict):
+                    continue
+                code = str(item.get("job_code") or "")
+                if code in by_code and code not in seen:
+                    seen.add(code)
+                    row = by_code[code]
+                    pitch = str(item.get("pitch") or "").replace("*", "").replace("#", "").strip()
+                    if pitch:
+                        row["ai_pitch"] = pitch
+                    out.append(row)
+            for j in jobs:
+                code = str(j.get("job_code") or "")
+                if code not in seen:
+                    out.append(dict(j))
+            if out:
+                return out
+    except Exception as exc:
+        log.warning("NLU rank_jobs_for_worker fallback: %s", exc)
+    return [dict(j) for j in jobs]
+
+
+def extract_work_preferences(text: str, lang: str = "hi-IN") -> dict[str, Any]:
+    """Extract categories, wage, daily_hours, weekly_days from one spoken sentence."""
+    cleaned = (text or "").strip()
+    if not cleaned:
+        return {}
+    prompt = (
+        "Extract worker job preferences from this utterance as JSON with keys: "
+        f"categories (array from {sorted(VALID_CATEGORIES)}), "
+        "min_daily_wage (integer rupees/day or null), "
+        "daily_hours (integer 1-12 or null), "
+        "weekly_days (integer 1-7 or null), "
+        f"summary (short 1-sentence polite confirmation in {lang}, Hindi in Devanagari + English loanwords in Latin). "
+        f"Utterance: {cleaned!r}"
+    )
+    try:
+        raw = _llm_generate(prompt, json_mode=True, timeout=6.0)
+        data = json.loads(raw)
+        if not isinstance(data, dict):
+            data = {}
+    except Exception as exc:
+        log.warning("NLU work preferences fallback: %s", exc)
+        data = {}
+
+    if not data:
+        low = cleaned.lower()
+        kw_map = {
+            "farm": ["farm", "kheti", "खेती", "harvest"],
+            "construction": ["construction", "mason", "mistri", "निर्माण", "मिस्त्री"],
+            "factory": ["factory", "packing", "फैक्ट्री", "पैकिंग"],
+            "shop": ["shop", "store", "dukaan", "दुकान"],
+            "delivery": ["delivery", "courier", "डिलीवरी"],
+            "driving": ["driving", "driver", "ड्राइवर", "ड्राइविंग"],
+            "electrical": ["electric", "bijli", "बिजली"],
+            "plumbing": ["plumb", "प्लंबिंग", "नल"],
+            "tailoring": ["tailor", "silai", "सिलाई"],
+            "domestic": ["domestic", "home", "house", "घरेलू"],
+        }
+        cats = [cat for cat, kws in kw_map.items() if any(k in low for k in kws)]
+        if not cats:
+            cats = ["other"]
+        data = {"categories": cats}
+
+    result: dict[str, Any] = {}
+    if isinstance(data.get("categories"), list):
+        cats = [c for c in data["categories"] if isinstance(c, str) and c in VALID_CATEGORIES]
+        if cats:
+            result["categories"] = list(dict.fromkeys(cats))
+    wage = data.get("min_daily_wage")
+    if isinstance(wage, (int, float)) and int(wage) > 0:
+        result["min_daily_wage"] = int(wage)
+    hours = data.get("daily_hours")
+    if isinstance(hours, (int, float)) and 1 <= int(hours) <= 12:
+        result["daily_hours"] = int(hours)
+    days = data.get("weekly_days")
+    if isinstance(days, (int, float)) and 1 <= int(days) <= 7:
+        result["weekly_days"] = int(days)
+    if isinstance(data.get("summary"), str) and data["summary"].strip():
+        result["summary"] = data["summary"].strip().replace("*", "").replace("#", "")
+    return result
+
+
+def classify_complaint(text: str, lang: str = "hi-IN") -> dict[str, str]:
+    """Classify a spoken worker complaint into outcome + summary + polite reply."""
+    cleaned = (text or "").strip()
+    fallback_reply = (
+        "आपकी समस्या दर्ज कर ली गई है। मदद के लिए आप 14434 या समाधान पोर्टल पर भी संपर्क कर सकते हैं।"
+        if lang == "hi-IN"
+        else "Your complaint has been recorded. For free help, call e-Shram 14434 or visit samadhan.labour.gov.in."
+    )
+    if not cleaned:
+        return {"outcome": "other", "summary": "Reported via IVR", "reply": fallback_reply}
+    prompt = (
+        "Classify this worker complaint as JSON with keys: "
+        'outcome (one of "paid_less", "not_paid", "unsafe", "other"), '
+        "summary (short 1-line English summary), "
+        f"reply (ONE polite, empathetic spoken sentence in {lang}, Hindi in Devanagari + English loanwords in Latin). "
+        f"Complaint: {cleaned!r}"
+    )
+    try:
+        raw = _llm_generate(prompt, json_mode=True, timeout=6.0)
+        data = json.loads(raw)
+        if isinstance(data, dict):
+            outcome = str(data.get("outcome") or "other")
+            if outcome not in {"paid_less", "not_paid", "unsafe", "other"}:
+                outcome = "other"
+            summary = str(data.get("summary") or cleaned)[:200]
+            reply = str(data.get("reply") or fallback_reply).replace("*", "").replace("#", "").strip()
+            return {"outcome": outcome, "summary": summary, "reply": reply or fallback_reply}
+    except Exception as exc:
+        log.warning("NLU complaint classification fallback: %s", exc)
+    return {"outcome": "other", "summary": cleaned[:200], "reply": fallback_reply}
+
+
+def extract_distance_km(text: str, lang: str = "hi-IN") -> int | None:
+    """Extract travel distance in kilometres (integer >= 1) from spoken text."""
+    import re
+
+    cleaned = (text or "").strip()
+    if not cleaned:
+        return None
+    prompt = (
+        f"Extract the maximum travel distance in kilometres as an integer from this caller utterance ({lang}): "
+        f"{cleaned!r}. Return JSON: {{\"km\": <integer or null>}}. "
+        "If they say 'nearby' or 'walking distance', return 5."
+    )
+    try:
+        raw = _llm_generate(prompt, json_mode=True, timeout=6.0)
+        data = json.loads(raw)
+        if isinstance(data, dict) and isinstance(data.get("km"), (int, float)) and int(data["km"]) > 0:
+            return min(200, int(data["km"]))
+    except Exception as exc:
+        log.warning("NLU distance extraction fallback: %s", exc)
+    m = re.search(r"\d+", cleaned)
+    if m:
+        val = int(m.group(0))
+        if val > 0:
+            return min(200, val)
+    return None

@@ -8,7 +8,7 @@ from app.core.auth import ApiError
 from app.core.config import settings
 from app.core.events import log_event
 from app.models import Call, Employer, FollowUp, Job, Message, Worker
-from app.services import applications, complaints
+from app.services import applications, complaints, supabase_sync
 from app.services.templates import normalize_digits, render_template
 
 REPLYABLE_TEMPLATES = {"job_alert", "screening_invite", "followup_check"}
@@ -66,16 +66,26 @@ def _error_code(exc: Exception) -> str:
 
 
 def _apply_for_job(db: Session, worker: Worker, job: Job, lang: str) -> int:
+    if job.status != "published" or (job.openings or 0) <= 0:
+        return send_sms(db, worker.phone, "job_closed", lang, {"job_code": job.job_code}, job_id=job.id)
     emp = db.get(Employer, job.employer_id)
     business = emp.business_name if emp else "Employer"
     try:
         app_row = applications.apply(db, worker.id, job.id, "sms")
         app_id = getattr(app_row, "id", None)
+        if (job.openings or 0) > 1:
+            job.openings = job.openings - 1
+            supabase_sync.decrement_job_openings(job.job_code, job.openings)
+        else:
+            job.status = "closed"
+            supabase_sync.decrement_job_openings(job.job_code, 0)
+        db.flush()
+        supabase_sync.push_application(worker, job.job_code, "sms")
         log_event(
             db,
             "consent",
             "sms_apply",
-            {"job_code": job.job_code},
+            {"job_code": job.job_code, "remaining_openings": 0 if job.status == "closed" else job.openings},
             job_id=job.id,
             worker_id=worker.id,
         )
@@ -95,6 +105,30 @@ def _apply_for_job(db: Session, worker: Worker, job: Job, lang: str) -> int:
         if "ALREADY_APPLIED" in code:
             return send_sms(db, worker.phone, "already_applied", lang, {"job_code": job.job_code}, job_id=job.id)
         return send_sms(db, worker.phone, "unknown_job", lang, {"job_code": job.job_code})
+
+
+def _apply_supabase_job(db: Session, worker: Worker, job_code: str, lang: str) -> int:
+    supa_job = supabase_sync.find_job_by_code(job_code)
+    if not supa_job:
+        return send_sms(db, worker.phone, "unknown_job", lang, {"job_code": job_code})
+    if supa_job.get("status") != "published" or int(supa_job.get("openings") or 0) <= 0:
+        return send_sms(db, worker.phone, "job_closed", lang, {"job_code": job_code})
+    supabase_sync.decrement_job_openings(job_code)
+    supabase_sync.push_application(worker, job_code, "sms")
+    log_event(
+        db,
+        "consent",
+        "sms_apply_supabase",
+        {"job_code": job_code},
+        worker_id=worker.id,
+    )
+    return send_sms(
+        db,
+        worker.phone,
+        "applied",
+        lang,
+        {"job_code": job_code, "business": "Kaam Line Employer"},
+    )
 
 
 def handle_inbound_sms(db: Session, phone: str, raw_body: str) -> tuple[Message, Message | None]:
@@ -141,25 +175,65 @@ def handle_inbound_sms(db: Session, phone: str, raw_body: str) -> tuple[Message,
                 worker_id=worker.id if worker else None,
             )
         reply_id = send_sms(db, phone, "fraud_ack", lang, {})
+    elif "-" in norm and len(norm.split("-")) == 2:
+        code_part, action_part = [p.strip() for p in norm.split("-", 1)]
+        if code_part.isdigit() and 4 <= len(code_part) <= 6 and action_part in {"01", "1", "02", "2"}:
+            job = db.scalar(select(Job).where(Job.job_code == code_part))
+            if worker is None:
+                reply_id = send_sms(db, phone, "unknown_job", lang, {"job_code": code_part})
+            elif action_part in {"01", "1"}:
+                if job is not None:
+                    reply_id = _apply_for_job(db, worker, job, lang)
+                else:
+                    reply_id = _apply_supabase_job(db, worker, code_part, lang)
+            else:
+                if job is not None:
+                    applications.decline(db, worker.id, job.id)
+                reply_id = send_sms(
+                    db,
+                    phone,
+                    "declined",
+                    lang,
+                    {"job_code": code_part},
+                    job_id=job.id if job is not None else None,
+                )
+        else:
+            reply_id = send_sms(db, phone, "help", lang, {})
     elif len(parts) == 2 and parts[0] == "1" and parts[1].isdigit() and len(parts[1]) == 4:
         job = db.scalar(select(Job).where(Job.job_code == parts[1]))
-        if worker is None or job is None:
+        if worker is None:
             reply_id = send_sms(db, phone, "unknown_job", lang, {"job_code": parts[1]})
-        else:
+        elif job is not None:
             reply_id = _apply_for_job(db, worker, job, lang)
+        else:
+            reply_id = _apply_supabase_job(db, worker, parts[1], lang)
     elif norm in {"1", "2"}:
         latest = _latest_replyable(db, phone)
         if latest is None or worker is None:
             reply_id = send_sms(db, phone, "help", lang, {})
-        elif latest.template == "job_alert" and latest.job_id is not None:
-            job = db.get(Job, latest.job_id)
-            if norm == "1" and job is not None:
-                reply_id = _apply_for_job(db, worker, job, lang)
-            elif norm == "2" and job is not None:
-                applications.decline(db, worker.id, job.id)
-                reply_id = send_sms(db, phone, "declined", lang, {"job_code": job.job_code}, job_id=job.id)
+        elif latest.template == "job_alert":
+            job = db.get(Job, latest.job_id) if latest.job_id is not None else None
+            if job is not None:
+                if norm == "1":
+                    reply_id = _apply_for_job(db, worker, job, lang)
+                else:
+                    applications.decline(db, worker.id, job.id)
+                    reply_id = send_sms(db, phone, "declined", lang, {"job_code": job.job_code}, job_id=job.id)
             else:
-                reply_id = send_sms(db, phone, "help", lang, {})
+                import re
+
+                m = re.search(r"\b(\d{4})\b", latest.body or "")
+                code = m.group(1) if m else ""
+                if norm == "1" and code:
+                    local_by_code = db.scalar(select(Job).where(Job.job_code == code))
+                    if local_by_code is not None:
+                        reply_id = _apply_for_job(db, worker, local_by_code, lang)
+                    else:
+                        reply_id = _apply_supabase_job(db, worker, code, lang)
+                elif norm == "2" and code:
+                    reply_id = send_sms(db, phone, "declined", lang, {"job_code": code})
+                else:
+                    reply_id = send_sms(db, phone, "help", lang, {})
         elif latest.template == "screening_invite" and latest.application_id is not None:
             if norm == "1":
                 applications.confirm_screening(db, latest.application_id)

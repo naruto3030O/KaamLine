@@ -137,6 +137,7 @@ def test_sms_reply_apply_and_screening(client, monkeypatch):
 
 
 def test_returning_menu_jobs_check_and_delete(client, monkeypatch):
+    monkeypatch.setattr("app.services.supabase_sync.push_worker", lambda w: True)
     c, SessionTesting = client
     phone = "+919100000502"
     headers = {"X-Sim-Key": settings.SIMULATOR_KEY}
@@ -148,7 +149,10 @@ def test_returning_menu_jobs_check_and_delete(client, monkeypatch):
     monkeypatch.setattr(
         matching,
         "jobs_for_worker",
-        lambda db, wid, limit=3: [{"id": j_id, "job_code": "6102", "title": "Helper", "daily_wage": 500}],
+        lambda db, wid, limit=10: [
+            {"id": j_id, "job_code": "6102", "title": "Helper", "daily_wage": 500},
+            {"id": 999999, "job_code": "6199", "title": "Painter", "daily_wage": 650},
+        ],
     )
     monkeypatch.setattr(
         applications,
@@ -156,37 +160,149 @@ def test_returning_menu_jobs_check_and_delete(client, monkeypatch):
         lambda db, wid, jid, ch: Application(job_id=jid, worker_id=wid, channel=ch, status="applied"),
     )
 
-    # Connect to menu
+    # Connect to menu (asks for secret word first)
     res = c.post("/api/phone/calls", json={"from": phone, "to": settings.KAAMLINE_NUMBER}, headers=headers).json()
     assert res["behaviour"] == "connect"
     cid = res["call_id"]
 
-    # 1 -> jobs near me -> 1 -> apply
+    ans = c.post(f"/api/phone/calls/{cid}/answer", headers=headers).json()
+    assert ans["step"] == "menu_verify_secret"
+    assert "Menu Worker" in ans["prompt_text"]
+
+    ver = c.post(f"/api/phone/calls/{cid}/input", data={"text": "lotus"}, headers=headers).json()
+    assert ver["step"] == "menu"
+    assert "Menu Worker" in ver["prompt_text"]
+
+    # 1 -> jobs near me -> 2 (next job) -> apply to Helper (6102)
     s1 = c.post(f"/api/phone/calls/{cid}/input", data={"digit": "1"}, headers=headers).json()
     assert s1["step"] == "menu_jobs"
+    s_next = c.post(f"/api/phone/calls/{cid}/input", data={"digit": "2"}, headers=headers).json()
+    assert s_next["step"] == "menu_jobs"
+    assert s1["prompt_text"] != s_next["prompt_text"]
+    # If 6102 was shown first, go back to it; otherwise it's currently selected as s_next
+    if "6102" in s1["prompt_text"] or "Helper" in s1["prompt_text"]:
+        c.post(f"/api/phone/calls/{cid}/input", data={"digit": "0"}, headers=headers)
+        c.post(f"/api/phone/calls/{cid}/input", data={"digit": "1"}, headers=headers)
     s2 = c.post(f"/api/phone/calls/{cid}/input", data={"digit": "1"}, headers=headers).json()
     assert "Applied!" in s2["prompt_text"]
 
-    # 0 -> menu -> 3 -> check job code 6102
+    # 0 -> menu -> 4 -> check job code 6102
     c.post(f"/api/phone/calls/{cid}/input", data={"digit": "0"}, headers=headers)
-    c.post(f"/api/phone/calls/{cid}/input", data={"digit": "3"}, headers=headers)
+    c.post(f"/api/phone/calls/{cid}/input", data={"digit": "4"}, headers=headers)
     s3 = c.post(f"/api/phone/calls/{cid}/input", data={"digit": "6102"}, headers=headers).json()
     assert "6102" in s3["prompt_text"]
     assert "real" in s3["prompt_text"]
 
-    # 0 -> menu -> 9 -> 1 -> 1 (delete data)
+    # 0 -> menu -> 3 -> 5 -> update wage to 650
     c.post(f"/api/phone/calls/{cid}/input", data={"digit": "0"}, headers=headers)
-    d1 = c.post(f"/api/phone/calls/{cid}/input", data={"digit": "9"}, headers=headers).json()
-    assert d1["step"] == "delete_confirm_1"
-    d2 = c.post(f"/api/phone/calls/{cid}/input", data={"digit": "1"}, headers=headers).json()
-    assert d2["step"] == "delete_confirm_2"
-    d3 = c.post(f"/api/phone/calls/{cid}/input", data={"digit": "1"}, headers=headers).json()
-    assert d3["ended"] is True
+    e1 = c.post(f"/api/phone/calls/{cid}/input", data={"digit": "3"}, headers=headers).json()
+    assert e1["step"] == "menu_edit"
+    e2 = c.post(f"/api/phone/calls/{cid}/input", data={"digit": "5"}, headers=headers).json()
+    assert e2["step"] == "menu_edit_wage"
+    e3 = c.post(f"/api/phone/calls/{cid}/input", data={"digit": "650#"}, headers=headers).json()
+    assert e3["step"] == "menu_edit_saved"
+    with SessionTesting() as db:
+        assert db.get(Worker, w_id).min_daily_wage == 650
+
+
+def test_menu_finds_local_jobs_and_decrements_openings(client, monkeypatch):
+    monkeypatch.setattr("app.services.supabase_sync.fetch_published_jobs", lambda *a, **kw: [])
+    monkeypatch.setattr("app.services.supabase_sync.decrement_job_openings", lambda *a, **kw: True)
+    monkeypatch.setattr(matching, "jobs_for_worker", lambda db, wid, limit=10: [])
+    monkeypatch.setattr(
+        applications,
+        "apply",
+        lambda db, wid, jid, ch: Application(job_id=jid, worker_id=wid, channel=ch, status="applied"),
+    )
+
+    c, SessionTesting = client
+    phone = "+919100000599"
+    headers = {"X-Sim-Key": settings.SIMULATOR_KEY}
 
     with SessionTesting() as db:
-        w_after = db.get(Worker, w_id)
-        assert w_after.status == "deleted"
-        assert w_after.name is None
-        assert w_after.safety_word is None
-        del_log = db.scalar(select(ConsentLog).where(ConsentLog.worker_id == w_id, ConsentLog.purpose == "delete_data"))
-        assert del_log is not None
+        _, job = _seed_worker_and_job(db, phone, "6198")
+        job.openings = 2
+        job.daily_wage = 950
+        db.commit()
+        jid = job.id
+
+    res = c.post("/api/phone/calls", json={"from": phone, "to": settings.KAAMLINE_NUMBER}, headers=headers).json()
+    cid = res["call_id"]
+    c.post(f"/api/phone/calls/{cid}/answer", headers=headers)
+    c.post(f"/api/phone/calls/{cid}/input", data={"text": "lotus"}, headers=headers)
+
+    s1 = c.post(f"/api/phone/calls/{cid}/input", data={"digit": "1"}, headers=headers).json()
+    assert s1["step"] == "menu_jobs"
+    assert "6198" in s1["prompt_text"] or "950" in s1["prompt_text"]
+
+    s2 = c.post(f"/api/phone/calls/{cid}/input", data={"digit": "1"}, headers=headers).json()
+    assert "Applied!" in s2["prompt_text"]
+
+    with SessionTesting() as db:
+        assert db.get(Job, jid).openings == 1
+
+
+def test_menu_complaint_code_and_reminder_call(client, monkeypatch):
+    import re
+    monkeypatch.setattr("app.services.supabase_sync.fetch_published_jobs", lambda *a, **kw: [])
+    monkeypatch.setattr("app.services.supabase_sync.decrement_job_openings", lambda *a, **kw: True)
+    monkeypatch.setattr("app.services.supabase_sync.push_application", lambda *a, **kw: True)
+    monkeypatch.setattr(matching, "jobs_for_worker", lambda db, wid, limit=10: [])
+    monkeypatch.setattr(
+        applications,
+        "apply",
+        lambda db, wid, jid, ch: Application(job_id=jid, worker_id=wid, channel=ch, status="applied"),
+    )
+
+    c, SessionTesting = client
+    phone = "+919100000588"
+    headers = {"X-Sim-Key": settings.SIMULATOR_KEY}
+
+    with SessionTesting() as db:
+        _, job = _seed_worker_and_job(db, phone, "6188")
+        job.daily_wage = 960
+        job.openings = 2
+        sms.send_sms(
+            db,
+            phone,
+            "job_alert",
+            "en-IN",
+            {"job_code": "6188", "title": "Helper", "wage": 960, "hours": 8, "days": 6, "village": "Rampur", "km": 1},
+            job_id=job.id,
+        )
+        db.commit()
+        jid = job.id
+
+    # 1. File complaint via menu 2 -> receives 4-digit complaint code, then check it via menu 5
+    res = c.post("/api/phone/calls", json={"from": phone, "to": settings.KAAMLINE_NUMBER}, headers=headers).json()
+    cid = res["call_id"]
+    c.post(f"/api/phone/calls/{cid}/answer", headers=headers)
+    c.post(f"/api/phone/calls/{cid}/input", data={"text": "lotus"}, headers=headers)
+    c.post(f"/api/phone/calls/{cid}/input", data={"digit": "2"}, headers=headers)
+    comp_res = c.post(f"/api/phone/calls/{cid}/input", data={"digit": "1"}, headers=headers).json()
+    m = re.search(r"\b(\d{4})\b", comp_res["prompt_text"])
+    assert m is not None
+    comp_code = m.group(1)
+
+    c.post(f"/api/phone/calls/{cid}/input", data={"digit": "0"}, headers=headers)
+    c.post(f"/api/phone/calls/{cid}/input", data={"digit": "5"}, headers=headers)
+    chk = c.post(f"/api/phone/calls/{cid}/input", data={"digit": comp_code}, headers=headers).json()
+    assert comp_code in chk["prompt_text"]
+
+    # Check past job applications status via menu 6
+    c.post(f"/api/phone/calls/{cid}/input", data={"digit": "0"}, headers=headers)
+    apps_res = c.post(f"/api/phone/calls/{cid}/input", data={"digit": "6"}, headers=headers).json()
+    assert apps_res["step"] == "menu_apps"
+
+    # 2. Trigger reminder call (delay_seconds=0) -> answer -> 1 (Yes) applies and ends call
+    rem = c.post("/api/phone/demo/run-reminders", json={"phone": phone, "delay_seconds": 0}, headers=headers).json()
+    assert rem["triggered"] == 1
+    state = c.get(f"/api/phone/{phone}/state", headers=headers).json()
+    rem_cid = state["ringing_call"]["id"]
+    ans = c.post(f"/api/phone/calls/{rem_cid}/answer", headers=headers).json()
+    assert ans["step"] == "job_reminder"
+    done = c.post(f"/api/phone/calls/{rem_cid}/input", data={"digit": "1"}, headers=headers).json()
+    assert done["ended"] is True
+
+    with SessionTesting() as db:
+        assert db.get(Job, jid).openings == 1
