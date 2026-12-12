@@ -54,6 +54,12 @@ CREATE TABLE jobs (
   end_date       DATE,
   apply_by       DATE,            -- last day workers can apply; must be before start_date
   place          TEXT,            -- the locality the employer picked inside the PIN code (shown in SMS)
+  pay_unit       TEXT NOT NULL DEFAULT 'day' CHECK (pay_unit IN ('day','month')),
+  monthly_salary INT,             -- set when pay_unit = 'month'; daily_wage then = salary per working day
+  job_length     TEXT NOT NULL DEFAULT 'short' CHECK (job_length IN ('short','seasonal','long_term')),
+  payment_method TEXT CHECK (payment_method IS NULL OR payment_method IN ('cash','upi','bank')),
+  training_given BOOLEAN NOT NULL DEFAULT false,
+  pf_esi         BOOLEAN NOT NULL DEFAULT false,
   openings       INT NOT NULL CHECK (openings > 0),
   pincode        CHAR(6) NOT NULL REFERENCES pincodes(pincode),
   benefits       TEXT[] NOT NULL DEFAULT '{}',
@@ -86,6 +92,7 @@ CREATE TABLE applications (
   screening_at TIMESTAMPTZ,
   screening_place TEXT,
   agreed_daily_wage INT,
+  agreed_monthly_salary INT,      -- monthly jobs: the agreed salary (agreed_daily_wage holds the per-day value)
   hired_at     TIMESTAMPTZ,
   ended_at     TIMESTAMPTZ,
   created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),

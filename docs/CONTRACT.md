@@ -131,6 +131,12 @@ CREATE TABLE jobs (
   end_date       DATE,
   apply_by       DATE,            -- last day workers can apply; must be before start_date
   place          TEXT,            -- the locality the employer picked inside the PIN code (shown in SMS)
+  pay_unit       TEXT NOT NULL DEFAULT 'day' CHECK (pay_unit IN ('day','month')),
+  monthly_salary INT,             -- set when pay_unit = 'month'; daily_wage then = salary per working day
+  job_length     TEXT NOT NULL DEFAULT 'short' CHECK (job_length IN ('short','seasonal','long_term')),
+  payment_method TEXT CHECK (payment_method IS NULL OR payment_method IN ('cash','upi','bank')),
+  training_given BOOLEAN NOT NULL DEFAULT false,
+  pf_esi         BOOLEAN NOT NULL DEFAULT false,
   openings       INT NOT NULL CHECK (openings > 0),
   pincode        CHAR(6) NOT NULL REFERENCES pincodes(pincode),
   benefits       TEXT[] NOT NULL DEFAULT '{}',
@@ -163,6 +169,7 @@ CREATE TABLE applications (
   screening_at TIMESTAMPTZ,
   screening_place TEXT,
   agreed_daily_wage INT,
+  agreed_monthly_salary INT,      -- monthly jobs: the agreed salary (agreed_daily_wage holds the per-day value)
   hired_at     TIMESTAMPTZ,
   ended_at     TIMESTAMPTZ,
   created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -311,6 +318,14 @@ followup.on_job_ended(db, application_id) -> None           # sends feedback SMS
 
 `apply` raises `JOB_CLOSED` (also after the job's `apply_by` date), `NOT_ALERTED` or `ALREADY_APPLIED`.
 - `jobs_for_worker` items also carry `trust_score` (the employer's, 0-100) and `apply_by` (ISO date or null), so the voice menu can say them.
+- **Pay per month and job length (2026-12-13).** A job is paid per day or per month (`pay_unit`). For a monthly job
+  `daily_wage` still holds the salary per working day (salary / (days_per_week x 52/12)), so every comparison works
+  as before. `pay` is ready-made text in the way the employer offered it: "Rs 12000/month" or "Rs 500/day".
+  **B: please use `{pay}` instead of "Rs {wage}/day" in `job_alert` and `hired_receipt`**, and say
+  "long-term job" / "seasonal job" when `job_length` is `long_term` / `seasonal`, and "training given" when true.
+  `jobs_for_worker` items also carry `pay_unit`, `monthly_salary`, `job_length`, `training_given`, `payment_method`.
+  Follow-ups: for a monthly job, a check a few days after the first payday ("did you get your first month's pay?")
+  is more useful than day 3.
 
 **Added by A after Phase 0 (A1 to A7). Nothing above was renamed.**
 
@@ -335,7 +350,7 @@ listing_check.scan_text(text, language=None, *, use_llm=True) -> dict   # scam c
 - `decline` is used for both `2` replies: "not interested" on a `job_alert`, and "I cannot" on a `screening_invite` (an application in `applied` or `screening` becomes `withdrawn`). Safe to call twice.
 - **Commits:** `alert_worker`, `alert_job`, `apply`, `decline`, `confirm_screening`, `record_outcome` and `file_complaint` commit their own work. Do not wrap them in your own transaction.
 - `record_outcome` creates the `follow_ups` row if it does not exist yet, so `on_hired` must **update** an existing `(application_id, kind)` row rather than insert a second one.
-- A calls `send_sms` with these exact params: `job_alert` {job_code, title, wage, hours, days, village, km, trust}, `applied` {job_code, business}, `screening_invite` {business, date_time, place}, `hired_receipt` {business, wage, hours, pay_cycle, start_date}, `rejected` {job_code}. `wage` is an int, `hours` and `km` are numbers, `date_time` is already formatted in IST (for example "11 Dec, 10:30 AM"). If `send_sms` raises, A logs it and the status change still stands.
+- A calls `send_sms` with these exact params: `job_alert` {job_code, title, wage, hours, days, village, km, trust, pay, pay_unit, monthly_salary, job_length, training_given}, `applied` {job_code, business}, `screening_invite` {business, date_time, place}, `hired_receipt` {business, wage, hours, pay_cycle, start_date, pay, pay_unit, monthly_salary, payment_method, job_length}, `rejected` {job_code}. `wage` is an int, `hours` and `km` are numbers, `date_time` is already formatted in IST (for example "11 Dec, 10:30 AM"). If `send_sms` raises, A logs it and the status change still stands.
 
 ## 2.9 SMS templates and reply rules
 
