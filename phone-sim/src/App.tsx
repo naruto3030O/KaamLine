@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ExternalLink, Grip, Smartphone as SmartphoneIcon, Volume2, VolumeX } from 'lucide-react';
 import logo from './assets/logo.svg';
-import { Controls } from './components/Controls';
+import { Controls, lockedClass } from './components/Controls';
 import { KeypadPhone } from './components/KeypadPhone';
 import { Smartphone } from './components/Smartphone';
 import { SpeechAnswer } from './components/SpeechAnswer';
@@ -75,12 +75,13 @@ function Header() {
 function PhoneStage() {
   const mode = usePhoneStore((s) => s.mode);
   const setMode = usePhoneStore((s) => s.setMode);
+  const inCall = usePhoneStore((s) => s.call.status !== 'idle');
   return (
     <section aria-label="Worker's phone" className="flex flex-col items-center">
       {/* On a phone the switch sits on the top edge of the stage; from tablets up, on its right edge. */}
       <div className="relative mt-6 rounded-[2.5rem] border border-[var(--kl-line)] bg-white/40 px-4 pt-10 pb-6 shadow-[0_30px_60px_-30px_rgba(120,40,30,0.45)] sm:mt-0 sm:px-12 sm:py-8">
-        <div role="radiogroup" aria-label="Type of phone"
-          className="absolute top-0 left-1/2 flex -translate-x-1/2 -translate-y-1/2 flex-row gap-1 rounded-full border border-[var(--kl-line)] bg-[var(--kl-paper)] p-1 shadow-[0_10px_24px_-12px_rgba(120,40,30,0.45)] sm:top-1/2 sm:right-0 sm:left-auto sm:translate-x-1/2 sm:flex-col">
+        <div role="radiogroup" aria-label="Type of phone" inert={inCall}
+          className={`${lockedClass(inCall)} absolute top-0 left-1/2 flex -translate-x-1/2 -translate-y-1/2 flex-row gap-1 rounded-full border border-[var(--kl-line)] bg-[var(--kl-paper)] p-1 shadow-[0_10px_24px_-12px_rgba(120,40,30,0.45)] sm:top-1/2 sm:right-0 sm:left-auto sm:translate-x-1/2 sm:flex-col`}>
           {([['keypad', 'Keypad phone', Grip], ['smartphone', 'Smartphone', SmartphoneIcon]] as const).map(([value, label, Icon]) => (
             <button key={value} type="button" role="radio" aria-checked={mode === value} aria-label={label} title={label}
               onClick={() => setMode(value)}

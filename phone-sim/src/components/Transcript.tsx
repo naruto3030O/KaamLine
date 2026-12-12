@@ -31,7 +31,7 @@ export function Transcript() {
       <Card
         title="In English"
         icon={<Languages className="h-4 w-4" aria-hidden />}
-        empty="The same conversation, translated, so anyone in the room can follow it."
+        empty="Above conversation in English"
         items={english}
         text={(t) => t.englishText || t.text}
       />
@@ -44,14 +44,23 @@ function Card({ title, icon, empty, items, text, action }: {
   text: (t: TranscriptEntry) => string; action?: React.ReactNode
 }) {
   const ref = useRef<HTMLDivElement | null>(null);
-  useEffect(() => { if (ref.current) ref.current.scrollTop = ref.current.scrollHeight; }, [items.length]);
+  // Follow the newest message: whenever the list grows or a message changes (a translation arriving),
+  // scroll to the bottom. If the tester scrolled up to read, leave them there until they come back down.
+  const stick = useRef(true);
+  const last = items[items.length - 1];
+  const signature = `${items.length}|${last?.id}|${last ? text(last) : ''}`;
+  useEffect(() => {
+    const el = ref.current;
+    if (el && stick.current) el.scrollTop = el.scrollHeight;   // instant: a smooth scroll would look like the tester scrolling up
+  }, [signature]);
   return (
     <section className="kl-card flex flex-col p-4" aria-label={title}>
       <div className="mb-3 flex items-center justify-between px-1">
         <h2 className="kl-label flex items-center gap-2">{icon}{title}</h2>
         {action}
       </div>
-      <div ref={ref} className="flex max-h-[19rem] min-h-[9rem] flex-col gap-2 overflow-y-auto pr-1" aria-live="polite">
+      <div ref={ref} className="flex max-h-[19rem] min-h-[9rem] flex-col gap-2 overflow-y-auto pr-1" aria-live="polite"
+        onScroll={(e) => { const el = e.currentTarget; stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40; }}>
         {items.length === 0 ? (
           <p className="m-auto max-w-[16rem] text-center text-sm text-[var(--kl-muted)]">{empty}</p>
         ) : items.map((t) => <Bubble key={`${title}-${t.id}`} entry={t} text={text(t)} />)}
