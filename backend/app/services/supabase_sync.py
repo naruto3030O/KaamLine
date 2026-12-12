@@ -224,3 +224,31 @@ def push_application(worker: Worker, job_code: str, channel: str = "call") -> bo
     except Exception as exc:
         log.warning("Supabase push_application failed: %s", exc)
         return False
+
+
+def fetch_worker_applications(phone: str, limit: int = 5) -> list[dict[str, Any]]:
+    """Fetch worker's past job applications + approval status from Supabase."""
+    url, key = _config()
+    if not url or not key or not phone:
+        return []
+    try:
+        wid = _find_worker_id(url, key, phone)
+        if not wid:
+            return []
+        resp = httpx.get(
+            f"{url}/rest/v1/applications",
+            headers=_headers(key),
+            params={
+                "worker_id": f"eq.{wid}",
+                "select": "status,jobs(job_code,title)",
+                "order": "id.desc",
+                "limit": str(limit),
+            },
+            timeout=10.0,
+        )
+        resp.raise_for_status()
+        rows = resp.json()
+        return rows if isinstance(rows, list) else []
+    except Exception as exc:
+        log.warning("Supabase fetch_worker_applications failed: %s", exc)
+        return []

@@ -289,6 +289,11 @@ def test_menu_complaint_code_and_reminder_call(client, monkeypatch):
     chk = c.post(f"/api/phone/calls/{cid}/input", data={"digit": comp_code}, headers=headers).json()
     assert comp_code in chk["prompt_text"]
 
+    # Check past job applications status via menu 6
+    c.post(f"/api/phone/calls/{cid}/input", data={"digit": "0"}, headers=headers)
+    apps_res = c.post(f"/api/phone/calls/{cid}/input", data={"digit": "6"}, headers=headers).json()
+    assert apps_res["step"] == "menu_apps"
+
     # 2. Trigger reminder call (delay_seconds=0) -> answer -> 1 (Yes) applies and ends call
     rem = c.post("/api/phone/demo/run-reminders", json={"phone": phone, "delay_seconds": 0}, headers=headers).json()
     assert rem["triggered"] == 1

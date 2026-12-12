@@ -164,12 +164,12 @@ PROMPTS: dict[str, dict[str, str]] = {
         "en-IN": "That secret word did not match. Please say your secret word again after the beep.",
     },
     "menu_verified": {
-        "hi-IN": "धन्यवाद {value} जी, आपकी पहचान सत्यापित हो गई है। नए काम सुनने के लिए 1 दबाएँ, अपनी शिकायत दर्ज करने के लिए 2 दबाएँ, अपनी जानकारी बदलने के लिए 3 दबाएँ, जॉब कोड से आवेदन करने के लिए 4 दबाएँ, या अपनी शिकायत का जवाब जानने के लिए 5 दबाएँ।",
-        "en-IN": "Thank you {value}, your identity is verified. Press 1 to hear new jobs, press 2 to file a complaint, press 3 to update your details, press 4 to apply using a job code, or press 5 to check your complaint reply.",
+        "hi-IN": "धन्यवाद {value} जी, आपकी पहचान सत्यापित हो गई है। नए काम सुनने के लिए 1 दबाएँ, अपनी शिकायत दर्ज करने के लिए 2 दबाएँ, अपनी जानकारी बदलने के लिए 3 दबाएँ, जॉब कोड से आवेदन करने के लिए 4 दबाएँ, अपनी शिकायत का जवाब जानने के लिए 5 दबाएँ, या अपने पुराने आवेदनों की स्थिति जानने के लिए 6 दबाएँ।",
+        "en-IN": "Thank you {value}, your identity is verified. Press 1 to hear new jobs, press 2 to file a complaint, press 3 to update your details, press 4 to apply using a job code, press 5 to check your complaint reply, or press 6 to check your past job applications.",
     },
     "menu": {
-        "hi-IN": "नमस्ते {value} जी, काम लाइन में आपका स्वागत है। नए काम सुनने के लिए 1 दबाएँ, अपनी शिकायत दर्ज करने के लिए 2 दबाएँ, अपनी जानकारी बदलने के लिए 3 दबाएँ, जॉब कोड से आवेदन करने के लिए 4 दबाएँ, या अपनी शिकायत का जवाब जानने के लिए 5 दबाएँ।",
-        "en-IN": "Namaste {value}, welcome to Kaam Line. Press 1 to hear new jobs, press 2 to file a complaint, press 3 to update your details, press 4 to apply using a job code, or press 5 to check your complaint reply.",
+        "hi-IN": "नमस्ते {value} जी, काम लाइन में आपका स्वागत है। नए काम सुनने के लिए 1 दबाएँ, अपनी शिकायत दर्ज करने के लिए 2 दबाएँ, अपनी जानकारी बदलने के लिए 3 दबाएँ, जॉब कोड से आवेदन करने के लिए 4 दबाएँ, अपनी शिकायत का जवाब जानने के लिए 5 दबाएँ, या अपने पुराने आवेदनों की स्थिति जानने के लिए 6 दबाएँ।",
+        "en-IN": "Namaste {value}, welcome to Kaam Line. Press 1 to hear new jobs, press 2 to file a complaint, press 3 to update your details, press 4 to apply using a job code, press 5 to check your complaint reply, or press 6 to check your past job applications.",
     },
     "menu_edit": {
         "hi-IN": "आप अपनी कौन सी जानकारी बदलना चाहते हैं? अपना पता बदलने के लिए 1 दबाएँ, पिन कोड बदलने के लिए 2 दबाएँ, काम की दूरी किलोमीटर में बदलने के लिए 3 दबाएँ, काम का प्रकार बदलने के लिए 4 दबाएँ, या कम से कम दिहाड़ी बदलने के लिए 5 दबाएँ। मुख्य मेनू के लिए 0 दबाएँ।",
@@ -228,8 +228,8 @@ PROMPTS: dict[str, dict[str, str]] = {
         "en-IN": "{value} Press 1 if you would like to apply for this job, press 2 for the next job, press 3 to receive details by SMS, or press 0 for the main menu.",
     },
     "menu_sms_sent": {
-        "hi-IN": "इस काम की पूरी जानकारी आपके SMS पर भेज दी गई है। आप SMS पर 1 दबाकर या मेनू में 7 दबाकर आवेदन कर सकते हैं। मेनू के लिए 0 दबाएँ।",
-        "en-IN": "Job details have been sent to your SMS inbox. You can reply 1 on SMS or press 7 in the menu to apply. Press 0 for the main menu.",
+        "hi-IN": "इस काम की पूरी जानकारी आपके SMS पर भेज दी गई है। आप मुख्य मेनू के लिए 0 दबा सकते हैं, या मेनू में 4 दबाकर जॉब कोड से आवेदन कर सकते हैं।",
+        "en-IN": "Details of this job have been sent to your SMS inbox. Press 0 to return to the main menu, or press 4 in the menu to apply using the job code.",
     },
     "menu_applied": {
         "hi-IN": "आवेदन हो गया! विवरण SMS से भेज दिया गया है। मेनू के लिए 0 दबाएँ।",
@@ -1150,6 +1150,53 @@ def _handle_menu_input(
             call.step = "menu_check_complaint"
             db.flush()
             return make_step(call)
+
+        if d == "6":
+            status_hi = {
+                "applied": "अभी नियोक्ता की समीक्षा में है (स्वीकृति बाकी है)",
+                "screening": "स्क्रीनिंग के लिए चुना गया है",
+                "hired": "स्वीकृत हो गया है (नौकरी पक्की)",
+                "rejected": "अस्वीकृत हो गया है",
+                "completed": "पूरा हो चुका है",
+            }
+            status_en = {
+                "applied": "pending employer review",
+                "screening": "shortlisted for screening",
+                "hired": "approved (hired)",
+                "rejected": "not selected",
+                "completed": "completed",
+            }
+            s_map = status_hi if lang == "hi-IN" else status_en
+            items: list[str] = []
+            seen_codes: set[str] = set()
+            for r in supabase_sync.fetch_worker_applications(worker.phone, limit=5):
+                jinfo = r.get("jobs") or {}
+                code = str(jinfo.get("job_code") or "")
+                title = str(jinfo.get("title") or "Job")
+                st = str(r.get("status") or "applied")
+                if code:
+                    seen_codes.add(code)
+                items.append(f"{title} ({code}): {s_map.get(st, st)}")
+            rows = db.execute(
+                select(Application, Job)
+                .join(Job, Job.id == Application.job_id)
+                .where(Application.worker_id == worker.id)
+                .order_by(Application.created_at.desc())
+                .limit(5)
+            ).all()
+            for a, j in rows:
+                if j.job_code in seen_codes:
+                    continue
+                seen_codes.add(j.job_code)
+                items.append(f"{j.title} ({j.job_code}): {s_map.get(a.status, a.status)}")
+            summary = (
+                ", ".join(items[:5])
+                if items
+                else ("आपने अभी तक किसी काम के लिए आवेदन नहीं किया है" if lang == "hi-IN" else "you have not applied to any jobs yet")
+            )
+            call.step = "menu_apps"
+            db.flush()
+            return make_step(call, "menu_apps", value=summary)
 
         return make_step(call, "menu", value=worker_name)
 
