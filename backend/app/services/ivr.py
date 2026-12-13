@@ -117,6 +117,10 @@ PROMPTS: dict[str, dict[str, str]] = {
         "hi-IN": "सही काम सुनते ही नंबर दबाएँ: 1 निर्माण, 2 खेती, 3 गाड़ी और डिलीवरी, 4 मरम्मत और ITI, 5 फ़ैक्टरी, 6 दुकान और ऑफ़िस, 7 ब्यूटी/सिलाई/घर, 8 होटल/स्वास्थ्य/सुरक्षा। पूरी सूची SMS पर पाने के लिए 9 दबाएँ।",
         "en-IN": "Press a group number: 1 Construction, 2 Farming, 3 Driving and delivery, 4 Repair and ITI, 5 Factory, 6 Shop and office, 7 Beauty, tailoring and home, 8 Hotel, health and security. Press 9 for the full list by SMS.",
     },
+    "work_groups_guided": {
+        "hi-IN": "आपकी जानकारी के हिसाब से ये काम सही रहेंगे: {value}। चुनने के लिए उसका नंबर दबाएँ, या सूची SMS पर पाने के लिए 9 दबाएँ।",
+        "en-IN": "Based on what you shared, these work groups fit best: {value}. Press a group number to pick a job, or press 9 for the list by SMS.",
+    },
     "work_group_roles": {
         "hi-IN": "{value}। काम चुनने के लिए उसका नंबर दबाएँ, या समूह बदलने के लिए 0 दबाएँ।",
         "en-IN": "{value}. Press the job number to select it, or 0 to change the group.",
@@ -1042,7 +1046,17 @@ def _handle_register_input(
             call.context = ctx
             call.step = "work_groups"
             db.flush()
-            return make_step(call, transcript=spoken)
+            group_titles_hi = {
+                "1": "1 निर्माण", "2": "2 खेती", "3": "3 गाड़ी और डिलीवरी", "4": "4 मरम्मत और ITI",
+                "5": "5 फ़ैक्टरी", "6": "6 दुकान और ऑफ़िस", "7": "7 ब्यूटी/सिलाई/घर", "8": "8 होटल/स्वास्थ्य/सुरक्षा",
+            }
+            group_titles_en = {
+                "1": "1 Construction", "2": "2 Farming", "3": "3 Driving and delivery", "4": "4 Repair and ITI",
+                "5": "5 Factory", "6": "6 Shop and office", "7": "7 Beauty, tailoring and home", "8": "8 Hotel, health and security",
+            }
+            gmap = group_titles_hi if lang == "hi-IN" else group_titles_en
+            guided_label = ", ".join(gmap[g] for g in suggested if g in gmap)
+            return make_step(call, "work_groups_guided", value=guided_label, transcript=spoken)
         ctx["retries"] = 0
         ctx["pending_work_cats"] = cats
         call.context = ctx
