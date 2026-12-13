@@ -339,16 +339,17 @@ def extract_work_preferences(text: str, lang: str = "hi-IN") -> dict[str, Any]:
     if not data:
         low = cleaned.lower()
         kw_map = {
-            "farm": ["farm", "kheti", "खेती", "harvest"],
-            "construction": ["construction", "mason", "mistri", "निर्माण", "मिस्त्री"],
-            "factory": ["factory", "packing", "फैक्ट्री", "पैकिंग"],
-            "shop": ["shop", "store", "dukaan", "दुकान"],
-            "delivery": ["delivery", "courier", "डिलीवरी"],
-            "driving": ["driving", "driver", "ड्राइवर", "ड्राइविंग"],
-            "electrical": ["electric", "bijli", "बिजली"],
-            "plumbing": ["plumb", "प्लंबिंग", "नल"],
-            "tailoring": ["tailor", "silai", "सिलाई"],
-            "domestic": ["domestic", "home", "house", "घरेलू"],
+            "farm": ["farm", "kheti", "खेती", "harvest", "dairy", "poultry", "tractor", "डेयरी", "मुर्गी", "ट्रैक्टर", "खेत"],
+            "construction": ["construction", "mason", "mistri", "painter", "carpenter", "welder", "tile", "निर्माण", "मिस्त्री", "पेंटर", "बढ़ई", "वेल्डर", "टाइल"],
+            "factory": ["factory", "packing", "warehouse", "operator", "fitter", "quality", "फैक्ट्री", "फ़ैक्टरी", "पैकिंग", "गोदाम", "ऑपरेटर", "फ़िटर"],
+            "shop": ["shop", "store", "dukaan", "cashier", "computer", "telecaller", "sales", "bank", "दुकान", "कैशियर", "कंप्यूटर", "टेलीकॉलर", "सेल्स"],
+            "delivery": ["delivery", "courier", "loader", "loading", "डिलीवरी", "लोडिंग"],
+            "driving": ["driving", "driver", "truck", "rickshaw", "ड्राइवर", "ड्राइविंग", "ट्रक", "रिक्शा"],
+            "electrical": ["electric", "solar", "mobile", "ac", "bijli", "बिजली", "सोलर", "मोबाइल"],
+            "plumbing": ["plumb", "pump", "mechanic", "प्लंब", "पंप", "मैकेनिक", "नल"],
+            "tailoring": ["tailor", "silai", "beauty", "parlour", "सिलाई", "ब्यूटी", "पार्लर"],
+            "domestic": ["domestic", "home", "house", "cook", "clean", "care", "घरेलू", "रसोइया", "सफ़ाई", "सफाई"],
+            "other": ["hotel", "waiter", "ward", "nursing", "pharmacy", "security", "guard", "होटल", "वेटर", "वार्ड", "सुरक्षा", "गार्ड"],
         }
         cats = [cat for cat, kws in kw_map.items() if any(k in low for k in kws)]
         data = {"categories": cats}

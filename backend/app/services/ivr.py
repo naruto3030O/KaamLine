@@ -508,6 +508,7 @@ def _resume_step_for_worker(db: Session, worker: Worker) -> str:
     step_remap = {
         "pincode": "pincode",
         "pincode_confirm": "pincode",
+        "work_guidance_sms_sent": "work",
         "work": "work",
         "work_voice_confirm": "work",
         "work_groups": "work_groups",
@@ -962,26 +963,38 @@ def _handle_register_input(
             return make_step(call)
         cats = prefs.get("categories") or []
         if prefs.get("needs_guidance") or not cats:
-            suggested = prefs.get("suggested_groups") or ["5", "6", "3", "8"]
-            group_names_hi = {
-                "1": "1 निर्माण", "2": "2 खेती", "3": "3 गाड़ी/डिलीवरी", "4": "4 मरम्मत/ITI",
-                "5": "5 फ़ैक्टरी", "6": "6 दुकान/ऑफ़िस", "7": "7 ब्यूटी/सिलाई/घर", "8": "8 होटल/सुरक्षा",
+            suggested = prefs.get("suggested_groups") or ["6", "5", "3", "8"]
+            group_roles_hi = {
+                "1": "राजमिस्त्री, पेंटर, बढ़ई, वेल्डर",
+                "2": "खेत मज़दूर, डेयरी, मुर्गी पालन, ट्रैक्टर चालक",
+                "3": "ड्राइवर, डिलीवरी, ई-रिक्शा, लोडिंग",
+                "4": "बिजली मिस्त्री, प्लंबर, मोबाइल/AC रिपेयर, बाइक मैकेनिक",
+                "5": "फ़ैक्टरी पैकिंग, मशीन ऑपरेटर, फ़ैक्टरी हेल्पर, गोदाम",
+                "6": "दुकान सेल्स, कैशियर, कंप्यूटर ऑपरेटर, टेलीकॉलर, फ़ील्ड सेल्स",
+                "7": "ब्यूटी पार्लर, सिलाई, रसोइया, घरेलू काम, सफ़ाई",
+                "8": "होटल हेल्पर, वेटर, वार्ड हेल्पर, सुरक्षा गार्ड",
             }
-            group_names_en = {
-                "1": "1 Construction", "2": "2 Farming", "3": "3 Driving/Delivery", "4": "4 Repair/ITI",
-                "5": "5 Factory", "6": "6 Shop/Office", "7": "7 Beauty/Tailoring/Home", "8": "8 Hotel/Security",
+            group_roles_en = {
+                "1": "Mason, Painter, Carpenter, Welder",
+                "2": "Farm worker, Dairy, Poultry, Tractor driver",
+                "3": "Driver, Delivery, E-rickshaw, Loader",
+                "4": "Electrician, Plumber, Mobile/AC repair, Bike mechanic",
+                "5": "Factory packing, Machine operator, Factory helper, Warehouse",
+                "6": "Shop sales, Cashier, Computer operator, Telecaller, Field sales",
+                "7": "Beauty parlour, Tailor, Cook, House help, Cleaning",
+                "8": "Hotel helper, Waiter, Ward helper, Security guard",
             }
-            names = group_names_hi if lang == "hi-IN" else group_names_en
-            picked = ", ".join(names[g] for g in suggested if g in names)
+            roles_map = group_roles_hi if lang == "hi-IN" else group_roles_en
+            picked = ", ".join(roles_map[g] for g in suggested if g in roles_map)
             body = (
-                f"काम लाइन: आपके लिए बेहतर काम: {picked}। बाकी समूह: 1-8। कॉल करके नंबर दबाएँ।"
+                f"काम लाइन: आपके लिए उपयुक्त काम — {picked}। अब 1800 1800 पर दोबारा कॉल करें और इनमें से जो काम करना है उनका नाम बोल दें।"
                 if lang == "hi-IN"
-                else f"Kaam Line: Best groups for you: {picked}. All groups 1-8. Call 1800 1800 and press the number."
+                else f"Kaam Line: Suitable jobs for you — {picked}. Call 1800 1800 again and simply say the job names you want to do."
             )
             sms.send_sms(db, call.phone, "raw", lang, {"body": body})
             ctx["retries"] = 0
             call.context = ctx
-            call.step = "work_groups"
+            call.step = "work"
             db.flush()
             return _end_call(call, "work_guidance_sms_sent", transcript=spoken)
         ctx["retries"] = 0

@@ -296,7 +296,7 @@ def test_work_guidance_10th_pass_sends_sms_and_resumes(client):
     step = c.post(f"/api/phone/calls/{call_id}/input", data={"digit": "1"}, headers=headers).json()
     assert step["step"] == "work"
 
-    # Worker asks what they can do as 10th pass -> does NOT select 'other'; sends tailored SMS & ends call
+    # Worker asks what they can do as 10th pass -> sends clean role names (no numbers/codes) & ends call
     step = c.post(
         f"/api/phone/calls/{call_id}/input",
         data={"text": "mai 10th pass hu mujhey btayo mai kya kya kaam kr skta hu"},
@@ -305,9 +305,13 @@ def test_work_guidance_10th_pass_sends_sms_and_resumes(client):
     assert step["ended"] is True
     assert "1800 1800" in step["prompt_text"]
     msgs = c.get(f"/api/phone/{phone}/messages", headers=headers).json()
-    assert any("Shop/Office" in m["body"] or "Factory" in m["body"] for m in msgs)
+    assert any("Shop sales" in m["body"] and "1 Shop" not in m["body"] for m in msgs)
 
-    # Calling back resumes at work_groups
+    # Calling back resumes at voice 'work' step so worker can speak the job names
     call_id2 = c.post("/api/phone/calls", json={"from": phone, "to": settings.KAAMLINE_NUMBER}, headers=headers).json()["call_id"]
     resumed = c.post(f"/api/phone/calls/{call_id2}/answer", headers=headers).json()
-    assert resumed["step"] == "work_groups"
+    assert resumed["step"] == "work"
+    assert resumed["expect"] == "speech"
+
+    step = c.post(f"/api/phone/calls/{call_id2}/input", data={"text": "Shop sales and packing"}, headers=headers).json()
+    assert step["step"] == "work_voice_confirm"
