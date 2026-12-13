@@ -122,8 +122,8 @@ PROMPTS: dict[str, dict[str, str]] = {
         "en-IN": "{value}. Press 1 to pick this group, or 2 to hear the groups again.",
     },
     "work_groups_sms_sent": {
-        "hi-IN": "काम के सभी 8 समूह SMS पर भेज दिए गए हैं। अब अपना काम बोलें या 1 से 8 दबाएँ।",
-        "en-IN": "Sent the 8 work groups by SMS. Now tell me your work or press 1 to 8.",
+        "hi-IN": "काम के सभी 8 समूह आपके SMS पर भेज दिए गए हैं। अब आप कॉल काटकर SMS में काम देख लें और फिर से 1800 1800 पर कॉल करके वहीं से पंजीकरण पूरा करें। धन्यवाद।",
+        "en-IN": "All 8 work groups have been sent to you by SMS. Please check the SMS and call 1800 1800 again to continue your registration from here. Thank you.",
     },
     "work_more": {
         "hi-IN": "कोई और काम भी जोड़ना चाहते हैं? हाँ के लिए 1 दबाएँ, या आगे बढ़ने के लिए 2 दबाएँ।",
@@ -506,6 +506,10 @@ def _resume_step_for_worker(db: Session, worker: Worker) -> str:
         "pincode_confirm": "pincode",
         "work": "work",
         "work_voice_confirm": "work",
+        "work_groups": "work_groups",
+        "work_group_roles": "work_groups",
+        "work_more": "work_more",
+        "education": "education",
         "distance": "distance",
         "distance_confirm": "distance",
         "daily_hours": "daily_hours",
@@ -916,7 +920,7 @@ def _handle_register_input(
             sms.send_sms(db, call.phone, "job_groups", lang, {})
             call.step = "work_groups"
             db.flush()
-            return make_step(call, "work_groups_sms_sent")
+            return _end_call(call, "work_groups_sms_sent")
         if not spoken:
             retries = ctx.get("retries", 0) + 1
             if retries >= 2:
@@ -973,7 +977,9 @@ def _handle_register_input(
     if step == "work_groups":
         if d == "9":
             sms.send_sms(db, call.phone, "job_groups", lang, {})
-            return make_step(call, "work_groups_sms_sent")
+            call.step = "work_groups"
+            db.flush()
+            return _end_call(call, "work_groups_sms_sent")
         grp = WORK_GROUPS.get(d)
         if not grp:
             return make_step(call)

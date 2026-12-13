@@ -255,16 +255,24 @@ def test_want_to_learn_and_work_groups_sms(client):
     step = c.post(f"/api/phone/calls/{call_id}/input", data={"text": "I want to learn, fresher"}, headers=headers).json()
     assert step["step"] == "work_groups"
 
-    # Press 9 -> sends 8-group SMS and stays on work_groups
+    # Press 9 -> sends 8-group SMS and ends call so user can check SMS and call back
     step = c.post(f"/api/phone/calls/{call_id}/input", data={"digit": "9"}, headers=headers).json()
-    assert step["step"] == "work_groups"
+    assert step["ended"] is True
+    assert "1800 1800" in step["prompt_text"]
     msgs = c.get(f"/api/phone/{phone}/messages", headers=headers).json()
     assert any("1 Construction" in m["body"] for m in msgs)
 
+    # Call back -> resumes directly at work_groups
+    call_id2 = c.post("/api/phone/calls", json={"from": phone, "to": settings.KAAMLINE_NUMBER}, headers=headers).json()["call_id"]
+    resumed = c.post(f"/api/phone/calls/{call_id2}/answer", headers=headers).json()
+    assert resumed["step"] == "work_groups"
+
     # Pick group 6 (Shop/Office) -> confirm -> education -> distance
-    step = c.post(f"/api/phone/calls/{call_id}/input", data={"digit": "6"}, headers=headers).json()
+    step = c.post(f"/api/phone/calls/{call_id2}/input", data={"digit": "6"}, headers=headers).json()
     assert step["step"] == "work_group_roles"
-    step = c.post(f"/api/phone/calls/{call_id}/input", data={"digit": "1"}, headers=headers).json()
+    step = c.post(f"/api/phone/calls/{call_id2}/input", data={"digit": "1"}, headers=headers).json()
+    assert step["step"] == "work_more"
+    step = c.post(f"/api/phone/calls/{call_id2}/input", data={"digit": "2"}, headers=headers).json()
     assert step["step"] == "education"
-    step = c.post(f"/api/phone/calls/{call_id}/input", data={"digit": "2"}, headers=headers).json()
+    step = c.post(f"/api/phone/calls/{call_id2}/input", data={"digit": "2"}, headers=headers).json()
     assert step["step"] == "distance"
