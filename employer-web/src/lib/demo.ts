@@ -2,7 +2,7 @@ import { useEffect, useRef, useSyncExternalStore } from 'react'
 
 /**
  * Dev Mode: one-tap demo accounts and job texts for showing the site.
- * Off by default, so a normal visitor never sees any of it. The choice is kept per browser.
+ * On by default (testers see the demo accounts on login and sign-up); turning it off is kept per browser.
  *
  * A fill is kept in sessionStorage, not in memory, so it survives the page reload
  * that logging out causes. The form that matches it takes it once, on mount or when it arrives.
@@ -18,10 +18,10 @@ type Fill = { form: DemoForm; values: Record<string, unknown> }
 export function useDevMode(): [boolean, (on: boolean) => void] {
   const on = useSyncExternalStore(
     (cb) => { window.addEventListener(MODE_EVT, cb); window.addEventListener('storage', cb); return () => { window.removeEventListener(MODE_EVT, cb); window.removeEventListener('storage', cb) } },
-    () => localStorage.getItem(MODE_KEY) === '1',
+    () => localStorage.getItem(MODE_KEY) !== '0',
   )
   const set = (v: boolean) => {
-    if (v) localStorage.setItem(MODE_KEY, '1'); else localStorage.removeItem(MODE_KEY)
+    localStorage.setItem(MODE_KEY, v ? '1' : '0')
     window.dispatchEvent(new Event(MODE_EVT))
   }
   return [on, set]

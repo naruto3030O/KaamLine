@@ -52,10 +52,14 @@ export const DEMO_SIMS: SimProfile[] = [
   { phone: '+919100000004', label: 'Deepak Verma', note: '999002 · electrical/const' },
   { phone: '+919100000005', label: 'Farhan Ali', note: '999003 · factory/tailoring (en-IN)' },
   { phone: '+919100000006', label: 'Geeta Rani', note: '999004 · farm' },
-  { phone: '+919876543210', label: 'New Worker', note: 'Unregistered number' },
 ];
 
 export const KAAMLINE_NUMBER = '18001800';
+
+/** A number that has never called Kaam Line: every tester starts as a brand-new worker. */
+function freshPhone(): string {
+  return `+9199${Math.floor(10000000 + Math.random() * 89999999)}`;
+}
 
 export type PhoneMessage = ApiPhoneMessage;
 
@@ -301,7 +305,7 @@ function applyStep(
 export const usePhoneStore = create<PhoneStore>((set, get) => ({
   mode: 'keypad',
   callMode: 'ivr', // Classic IVR only: the step-by-step menu tested best (AI Voice option removed from the UI)
-  simPhone: DEMO_SIMS.find((s) => s.label === 'New Worker')!.phone, // New Worker: quick registration testing
+  simPhone: freshPhone(), // each visit starts with a new, unregistered number; demo workers are in the picker
   soundEnabled: true,
   dialed: '',
   registered: false,
@@ -353,9 +357,7 @@ export const usePhoneStore = create<PhoneStore>((set, get) => ({
   },
 
   createNewSim: () => {
-    const rand = Math.floor(10000000 + Math.random() * 89999999);
-    const freshPhone = `+9199${rand}`;
-    get().setSimPhone(freshPhone);
+    get().setSimPhone(freshPhone());
   },
 
   setSoundEnabled: (soundEnabled) => {

@@ -13,8 +13,7 @@ export function Controls() {
     triggerFollowupsDemo, reminderDelaySec, setReminderDelaySec, triggerRemindersDemo, triggerScam, sendScheme,
   } = usePhoneStore();
   const youth = DEMO_SIMS.filter((s) => s.youth);
-  const others = DEMO_SIMS.filter((s) => !s.youth && s.label !== 'New Worker');
-  const fresh = DEMO_SIMS.filter((s) => s.label === 'New Worker');
+  const others = DEMO_SIMS.filter((s) => !s.youth);
   const known = DEMO_SIMS.some((s) => s.phone === simPhone);
   const inCall = call.status !== 'idle';
   const toOption = (s: (typeof DEMO_SIMS)[number]) => ({ value: s.phone, label: s.label, hint: s.note });
@@ -34,7 +33,6 @@ export function Controls() {
             ...(!known ? [{ options: [{ value: simPhone, label: 'New number', hint: simPhone }] }] : []),
             { label: 'Young first-job seekers', options: youth.map(toOption) },
             { label: 'Other workers', options: others.map(toOption) },
-            { label: 'Someone new', options: fresh.map((s) => ({ value: s.phone, label: s.label, hint: s.phone })) },
           ]} />
           <button type="button" onClick={createNewSim} title="A fresh number that has never called Kaam Line"
             className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1 rounded-xl border border-[var(--kl-accent)]/40 px-3 text-sm font-medium text-[var(--kl-accent)] transition hover:border-[var(--kl-accent)] hover:bg-[var(--kl-accent)]/5">

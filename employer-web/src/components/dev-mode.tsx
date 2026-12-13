@@ -1,6 +1,6 @@
 import { ExternalLink, Smartphone, Sparkles, X } from 'lucide-react'
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/lib/auth'
 import { DEMO_ACCOUNTS, DEMO_JOBS, DEMO_PASSWORD, newEmployerValues, sendDemoFill, useDevMode } from '@/lib/demo'
 
@@ -16,15 +16,18 @@ const RAINBOW = 'linear-gradient(90deg, #f7c5ee 0%, #c9f3c5 45%, #bde8ff 80%, #d
  */
 export function DevMode() {
   const [on, setOn] = useDevMode()
-  const [open, setOpen] = useState(true)
+  const [open, setOpen] = useState(() => window.innerWidth >= 640) // on phones it starts folded so it never covers the form
   const { employer, signOut } = useAuth()
   const navigate = useNavigate()
+  const { pathname } = useLocation()
 
   const done = () => { if (window.innerWidth < 640) setOpen(false) }
   const goAuth = (path: '/login' | '/signup') => { if (employer) signOut(path); else navigate(path); done() }
   const fillLogin = (email: string) => { sendDemoFill('login', { email, password: DEMO_PASSWORD }); goAuth('/login') }
   const fillRegister = () => { sendDemoFill('register', newEmployerValues()); goAuth('/signup') }
   const fillJob = (values: Record<string, unknown>) => { sendDemoFill('job', values); navigate('/jobs/new'); done() }
+
+  if (pathname === '/') return null // the starter screen stays clean; Dev Mode shows from login and sign-up on
 
   const row = 'flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl border border-accent/15 px-3.5 py-2.5 text-left text-sm transition-colors hover:border-accent/60 focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:border-accent/15'
 
