@@ -411,20 +411,8 @@ export function Smartphone() {
               )}
             </div>
 
-            {/* Quick digit chips + text box */}
+            {/* Reply box */}
             <div className="border-t border-white/10 pt-2">
-              <div className="mb-1.5 flex gap-1.5">
-                {['1', '2', '9', '0'].map((d) => (
-                  <button
-                    key={d}
-                    type="button"
-                    onClick={() => sendSmsReply(d)}
-                    className="rounded-full bg-slate-800 px-2.5 py-0.5 text-[11px] font-semibold text-sky-300 hover:bg-slate-700"
-                  >
-                    {d}
-                  </button>
-                ))}
-              </div>
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -438,7 +426,7 @@ export function Smartphone() {
                   type="text"
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
-                  placeholder="Reply (1, 2, 9, 0)…"
+                  placeholder="Type a reply…"
                   className="flex-1 rounded-full border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-white placeholder:text-slate-500"
                 />
                 <button
