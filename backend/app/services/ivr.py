@@ -1385,6 +1385,24 @@ def _haversine_km(db: Session, pin1: str | None, pin2: str | None) -> float | No
         return None
 
 
+def _ensure_alert_before_apply(db: Session, worker: Worker, job: Job) -> None:
+    """Create a JobAlert row if missing so applications.apply() succeeds for voice-menu applies."""
+    existing = db.scalar(
+        select(JobAlert.id).where(JobAlert.job_id == job.id, JobAlert.worker_id == worker.id).limit(1)
+    )
+    if existing is None:
+        dist = _haversine_km(db, worker.pincode, job.pincode) or 0.0
+        db.add(
+            JobAlert(
+                job_id=job.id,
+                worker_id=worker.id,
+                distance_km=dist,
+                match_reason="Applied via Kaam Line voice menu",
+            )
+        )
+        db.flush()
+
+
 def _applied_job_keys(db: Session, worker_id: int) -> tuple[set[int], set[str]]:
     """Return `(applied_job_ids, applied_job_codes)` across local DB and Supabase events."""
     rows = db.execute(
@@ -1754,6 +1772,7 @@ def _handle_menu_input(
                     db.flush()
                     return make_step(call, "menu_job_full")
                 emp = db.get(Employer, job.employer_id)
+                _ensure_alert_before_apply(db, worker, job)
                 applications.apply(db, worker.id, jid, "call")
                 if (job.openings or 0) > 1:
                     job.openings = job.openings - 1
@@ -1894,6 +1913,7 @@ def _handle_menu_input(
                     db.flush()
                     return make_step(call, "menu_job_full")
                 emp = db.get(Employer, job.employer_id)
+                _ensure_alert_before_apply(db, worker, job)
                 applications.apply(db, worker.id, jid, "call")
                 if (job.openings or 0) > 1:
                     job.openings = job.openings - 1
@@ -2150,6 +2170,7 @@ def _handle_job_reminder_input(db: Session, call: Call, ctx: dict, lang: str, d:
             if job.status != "published" or (job.openings or 0) <= 0:
                 return _end_call(call, "menu_job_full")
             emp = db.get(Employer, job.employer_id)
+            _ensure_alert_before_apply(db, worker, job)
             applications.apply(db, worker.id, job.id, "call")
             if (job.openings or 0) > 1:
                 job.openings = job.openings - 1
