@@ -88,6 +88,7 @@ const msgs: Record<MsgKey, string> = {
   tradeElectrician: 'बिजली मिस्त्री', tradeHousekeeper: 'घरेलू काम', tradeFactory: 'फ़ैक्टरी का काम', tradeTailor: 'दर्ज़ी',
   tradeFarm: 'खेती का काम', tradeConstruction: 'निर्माण', tradeDriver: 'ड्राइवर', tradeMore: 'और भी बहुत कुछ…',
   demoNumberNote: 'डेमो नंबर, कॉल मुफ़्त',
+  tryPhoneSim: 'वर्कर की तरह आज़माएँ: फ़ोन सिम्युलेटर खोलें',
   loginTitle: 'लॉग इन', loginWelcome: 'फिर से स्वागत है। अपने काम सँभालने के लिए लॉग इन करें।',
   registerTitle: 'रजिस्टर करें', registerCta: 'रजिस्टर करें',
   registerSub: 'आपके और कामगारों के लिए मुफ़्त। रजिस्टर करते ही पहला काम डालें।',

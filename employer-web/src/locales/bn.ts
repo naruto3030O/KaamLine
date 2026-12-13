@@ -87,6 +87,7 @@ export default {
     tradeElectrician: 'ইলেকট্রিশিয়ান', tradeHousekeeper: 'ঘরের কাজ', tradeFactory: 'কারখানার কাজ', tradeTailor: 'দর্জি',
     tradeFarm: 'চাষের কাজ', tradeConstruction: 'নির্মাণ', tradeDriver: 'ড্রাইভার', tradeMore: 'আরও অনেক কিছু…',
     demoNumberNote: 'ডেমো নম্বর, ফোন বিনামূল্যে',
+    tryPhoneSim: 'কর্মী হিসেবে চেষ্টা করুন: ফোন সিমুলেটর খুলুন',
     loginTitle: 'লগ ইন', loginWelcome: 'আবার স্বাগতম। আপনার কাজ সামলাতে লগ ইন করুন।',
     registerTitle: 'রেজিস্টার করুন', registerCta: 'রেজিস্টার করুন',
     registerSub: 'আপনার আর কর্মীদের জন্য বিনামূল্যে। রেজিস্টার করেই প্রথম কাজ দিন।',

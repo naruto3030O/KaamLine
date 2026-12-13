@@ -97,6 +97,7 @@ const en = {
   tradeElectrician: 'Electrician', tradeHousekeeper: 'Housekeeper', tradeFactory: 'Factory work', tradeTailor: 'Tailor',
   tradeFarm: 'Farm work', tradeConstruction: 'Construction', tradeDriver: 'Driver', tradeMore: 'And many more…',
   demoNumberNote: 'Demo number, free to call',
+  tryPhoneSim: 'Try it as a worker: open the phone simulator',
   loginTitle: 'Log in', loginWelcome: 'Welcome back. Log in to manage your jobs.',
   registerTitle: 'Register', registerCta: 'Register',
   registerSub: 'Free for you and for workers. Post your first job right after.',

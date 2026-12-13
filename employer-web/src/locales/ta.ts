@@ -87,6 +87,7 @@ export default {
     tradeElectrician: 'மின் பணியாளர்', tradeHousekeeper: 'வீட்டு வேலை', tradeFactory: 'தொழிற்சாலை வேலை', tradeTailor: 'தையல்காரர்',
     tradeFarm: 'விவசாய வேலை', tradeConstruction: 'கட்டுமானம்', tradeDriver: 'ஓட்டுநர்', tradeMore: 'இன்னும் பல…',
     demoNumberNote: 'டெமோ எண், அழைப்பு இலவசம்',
+    tryPhoneSim: 'தொழிலாளியாக முயற்சிக்கவும்: ஃபோன் சிமுலேட்டரைத் திறக்கவும்',
     loginTitle: 'உள்நுழை', loginWelcome: 'மீண்டும் வருக. உங்கள் வேலைகளை நிர்வகிக்க உள்நுழையுங்கள்.',
     registerTitle: 'பதிவு செய்', registerCta: 'பதிவு செய்',
     registerSub: 'உங்களுக்கும் தொழிலாளர்களுக்கும் இலவசம். பதிவு செய்ததும் முதல் வேலையைப் போடுங்கள்.',

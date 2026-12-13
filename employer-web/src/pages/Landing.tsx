@@ -1,4 +1,4 @@
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, ExternalLink } from 'lucide-react'
 import { useLayoutEffect, useRef, type CSSProperties } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import agriculture from '@/assets/icons/agriculture.svg'
@@ -13,6 +13,7 @@ import farmerPhoto from '@/assets/workers/farmer.webp'
 import tailorPhoto from '@/assets/workers/tailor.webp'
 import { AuthDialog } from '@/components/auth-dialog'
 import { Logo } from '@/components/auth-shell'
+import { PHONE_SIM_URL } from '@/components/dev-mode'
 import { LanguageToggle } from '@/components/language-toggle'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/lib/auth'
@@ -182,6 +183,10 @@ export default function Landing() {
             <p className="text-sm text-muted">{t('kaamlineNumber')}</p>
             <p className="font-display text-3xl font-bold text-accent">1800 1800</p>
             <p className="text-sm text-muted">{t('demoNumberNote')}</p>
+            <a href={PHONE_SIM_URL} target="_blank" rel="noreferrer"
+              className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-full border border-accent/30 px-4 text-sm font-medium text-accent transition-colors hover:border-accent hover:bg-accent/5 focus-visible:outline-2 focus-visible:outline-accent">
+              {t('tryPhoneSim')} <ExternalLink size={15} aria-hidden />
+            </a>
           </div>
         </div>
       </section>

@@ -5,7 +5,7 @@ import { useAuth } from '@/lib/auth'
 import { DEMO_ACCOUNTS, DEMO_JOBS, DEMO_PASSWORD, newEmployerValues, sendDemoFill, useDevMode } from '@/lib/demo'
 
 /** The worker side of the demo. Set VITE_PHONE_SIM_URL on Vercel if it ever moves. */
-const PHONE_SIM_URL = import.meta.env.VITE_PHONE_SIM_URL ?? 'https://kaam-line-phone.vercel.app'
+export const PHONE_SIM_URL = import.meta.env.VITE_PHONE_SIM_URL ?? 'https://kaam-line-phone.vercel.app'
 
 const RAINBOW = 'linear-gradient(90deg, #f7c5ee 0%, #c9f3c5 45%, #bde8ff 80%, #d2d6ff 100%)'
 
