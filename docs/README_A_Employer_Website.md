@@ -68,7 +68,7 @@ cd ../employer-web && npm install && npm run dev
 | discriminatory text (gender-only, caste, religion) | reject outright |
 | work for under-18s | reject outright |
 | link, phone number or "WhatsApp me" in the description | +30 |
-| wage more than 2x the usual for that work type (keep the table in config) | +30 |
+| ~~wage more than 2x the usual~~ (removed 2026-12-14: higher pay is good for workers; only pay far below the usual goes to review) | 0 |
 | vague ("easy money", "work from home, no skill") | +20 |
 | employer not yet verified | +10 |
 | same text posted by another employer | +25 |

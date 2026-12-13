@@ -106,8 +106,9 @@ def test_employer_happy_path(page):
     page.get_by_label("Email").fill("admin@kaamline.demo")
     page.get_by_label("Password", exact=True).fill("demo1234")
     page.get_by_role("button", name="Log in").click()
-    page.get_by_role("link", name="Admin", exact=True).first.click()
-    page.get_by_role("link", name="Live agent feed").click()
+    page.wait_for_url(re.compile(r".*/admin(/metrics)?$"))   # staff land on their own pages, not the employer dashboard
+    assert page.get_by_role("link", name="Post a job").count() == 0
+    page.get_by_role("link", name="Live feed").click()
     page.get_by_text(f"Listing check passed job {job_code}").wait_for()
     page.get_by_text(re.compile(r"Listing check blocked job \d{4}")).first.wait_for()
     page.get_by_text(re.compile(f"Matching sent job {job_code} to")).first.wait_for()

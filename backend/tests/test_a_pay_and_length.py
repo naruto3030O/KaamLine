@@ -29,13 +29,13 @@ def test_monthly_long_term_job_is_saved_and_explained(client):
     j = r.json()
     assert (j["pay_unit"], j["monthly_salary"], j["daily_wage"], j["pay_cycle"]) == ("month", 12000, 462, "monthly")
     assert (j["job_length"], j["payment_method"], j["training_given"], j["pf_esi"]) == ("long_term", "upi", True, True)
-    assert "Rs 12000/month" in j["sms_preview"] and "Long-term job, training given." in j["sms_preview"]
+    assert "Rs 12000 a month, long-term job, training given;" in j["sms_preview"]
 
 
 def test_daily_job_still_works_and_defaults_are_safe(client):
     j = client.post(f"{EMP}/jobs", json=JOB, headers=signup_token(client)).json()
     assert (j["pay_unit"], j["monthly_salary"], j["job_length"], j["payment_method"]) == ("day", None, "short", None)
-    assert "Rs 500/day" in j["sms_preview"] and "Long-term" not in j["sms_preview"]
+    assert "Rs 500 a day" in j["sms_preview"] and "long-term" not in j["sms_preview"]
 
 
 @pytest.mark.parametrize("over, words", [
@@ -97,4 +97,4 @@ def test_monthly_job_is_hired_on_a_monthly_salary(client, monthly_screening):
     assert receipt["pay"] == "Rs 13000/month" and receipt["payment_method"] == "upi" and receipt["pay_cycle"] == "monthly"
     alert = [c for c in test_a_matching.CALLS if c["template"] == "job_alert"][-1]["params"]
     assert (alert["pay_unit"], alert["monthly_salary"], alert["job_length"]) == ("month", 12000, "long_term")
-    assert alert["pay"] == "Rs 12000/month"
+    assert alert["pay"] == "12000 रुपये महीना"

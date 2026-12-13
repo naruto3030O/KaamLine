@@ -69,11 +69,13 @@ def test_link_phone_or_whatsapp_adds_30_and_goes_to_review(text):
     assert r.score == 30 and r.decision == "review"
 
 
-def test_wage_more_than_double_usual_adds_30():
-    assert run(wage=1000).score == 0        # exactly 2x is allowed
-    r = run(wage=1001)
-    assert r.score == 30 and r.decision == "review"
-    assert run(wage=700, category="farm").score == 0 and run(wage=701, category="farm").score == 30
+def test_paying_more_than_usual_is_never_held_back():
+    # 2026-12-14: high pay is good for the worker; only pay far below the usual goes to an admin.
+    for wage in (1000, 1001, 5000):
+        r = run(wage=wage)
+        assert r.score == 0 and r.decision == "publish"
+    assert run(wage=2000, category="farm").decision == "publish"
+    assert run(llm=llm_says(70, ["unrealistic_pay"])).decision == "publish"
 
 
 @pytest.mark.parametrize("text", ["Easy money, work from home!", "Work from home, no skill needed", "घर बैठे कमाएं"])
@@ -92,10 +94,8 @@ def test_thresholds_29_30_59_60():
     assert run(description="easy money", verified=False).score == 30                       # 20 + 10 -> review
     assert run(description="easy money", verified=False).decision == "review"
     assert run(description="call 9876543210", duplicate=True).score == 55 and run(description="call 9876543210", duplicate=True).decision == "review"
-    r = run(description="call 9876543210 easy money", duplicate=True, wage=1001)             # 30+20+25+30 = 105 -> capped
-    assert r.score == 100 and r.decision == "reject"
-    assert run(description="call 9876543210", wage=1001).decision == "reject"                # 60 -> reject
-    assert run(description="call 9876543210", wage=1001).score == 60
+    r = run(description="call 9876543210 easy money", duplicate=True, verified=False)        # 30+20+25+10 = 85
+    assert r.score == 85 and r.decision == "reject"
 
 
 def test_score_is_capped_at_100():
@@ -136,7 +136,7 @@ def test_hard_flags_from_the_llm_reject_outright(flag, rule):
     assert (r.decision, r.score) == ("reject", 100) and REASON[rule] in r.reasons
 
 
-@pytest.mark.parametrize("flag,rule,points", [("contact_outside", "contact", 30), ("unrealistic_pay", "wage", 30), ("vague_promise", "vague", 20)])
+@pytest.mark.parametrize("flag,rule,points", [("contact_outside", "contact", 30), ("vague_promise", "vague", 20)])
 def test_soft_flags_map_to_the_rule_points(flag, rule, points):
     r = run(llm=llm_says(70, [flag]))
     assert r.score == points and r.reasons == [REASON[rule]]
@@ -191,7 +191,7 @@ def test_job_text_is_treated_as_data_not_instructions():
 def test_prompt_lists_the_flags_and_says_missing_details_are_not_flags():
     seen = {}
     run(llm=lambda p: seen.setdefault("p", p) and '{"risk": 0, "flags": [], "reasons": []}')
-    for flag in ("asks_money", "contact_outside", "discrimination", "minors", "unrealistic_pay", "vague_promise"):
+    for flag in ("asks_money", "contact_outside", "discrimination", "minors", "vague_promise"):
         assert flag in seen["p"]
     assert "missing" in seen["p"].lower() and "never a flag" in seen["p"].lower()
 
@@ -247,10 +247,10 @@ def test_long_days_count_too():
     assert low(350, 10).decision == "review"                         # 350 for 10 h = 280 for 8 h
 
 
-def test_low_wage_never_rejects_on_its_own_and_is_not_counted_twice_with_high_wage():
+def test_low_wage_never_rejects_on_its_own_and_high_wage_publishes():
     assert low(100, verified=False).decision == "review"            # 30 + 10 unverified = 40
     high = low(5000)
-    assert REASON["low_wage"] not in high.reasons and REASON["wage"] in high.reasons
+    assert high.decision == "publish" and high.reasons == []
 
 
 def test_low_wage_plus_contact_details_is_rejected():

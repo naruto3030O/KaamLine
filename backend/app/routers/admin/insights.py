@@ -33,6 +33,8 @@ def _summary(e: AgentEvent, job: Job | None, worker: Worker | None) -> str:
         ("listing_check", "admin_approved"): f"Admin approved {code}.",
         ("listing_check", "admin_rejected"): f"Admin rejected {code}.",
         ("matching", "alert_sent"): f"Matching sent {code} to {who}, {d.get('distance_km')} km away.",
+        ("matching", "alert_sent_as_choice"): f"Matching sent {code} to {who}, {d.get('distance_km')} km away, "
+                                              f"in one pick-one SMS with {len(d.get('with_jobs') or [])} other job(s) on the same days.",
         ("matching", "job_matched"): f"Matching finished for {code}: {d.get('alerts_sent')} worker(s) alerted.",
         ("matching", "worker_matched"): f"Matching found {d.get('alerts_sent')} open job(s) for {who}.",
         ("matching", "alerting_stopped_openings_filled"): f"All openings in {code} are filled, so alerts stopped.",

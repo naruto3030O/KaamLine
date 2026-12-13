@@ -44,8 +44,8 @@ export default function AdminEmployers() {
   return (
     <AdminOnly>
       <div className="max-w-3xl">
-        <h1 className="page-title">Employers</h1>
-        <p className="mb-4 text-muted">Verify businesses (check the Udyam or GST number). Verified employers get +20 trust and a lighter listing check.</p>
+        <h1 className="page-title">Business verification</h1>
+        <p className="mb-4 text-muted">Check that each company is real (its Udyam or GST number). Verified businesses get +20 trust and a lighter listing check. Job posts are checked separately, in the Review queue.</p>
         <div className="mb-4 max-w-xs"><Field id="ev" label="Show"><Select id="ev" value={v} onChange={(e) => { setV(e.target.value); setNotice('') }}>
           <option value="pending">Waiting for verification</option><option value="verified">Verified</option><option value="suspended">Suspended</option><option value="">All</option></Select></Field></div>
         {notice && <p role="status" className="mb-4 rounded-lg bg-accent-soft p-3 text-sm text-accent">{notice}</p>}

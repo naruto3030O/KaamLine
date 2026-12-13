@@ -1,4 +1,4 @@
-import { useQueryClient, type QueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { LogOut, Menu, X } from 'lucide-react'
 import { Suspense, useEffect, useState } from 'react'
 import { Navigate, NavLink, Outlet, useLocation } from 'react-router-dom'
@@ -6,6 +6,7 @@ import { Logo } from '@/components/auth-shell'
 import { LanguageToggle } from '@/components/language-toggle'
 import { ListSkeleton } from '@/components/loading'
 import { Button } from '@/components/ui/button'
+import { api } from '@/lib/api'
 import { fetchApplicants } from '@/lib/applicants'
 import { useAuth } from '@/lib/auth'
 import { fetchComplaints } from '@/lib/complaints'
@@ -21,14 +22,14 @@ const nav: { to: string; key: MsgKey; end?: boolean }[] = [
   { to: '/complaints', key: 'navComplaints' },
 ]
 
-// Admin pages are for Kaam Line staff and stay in English.
+// Admin pages are for Kaam Line staff and stay in English. Staff get their own top bar, not the employer one.
 const adminNav = [
-  { to: '/admin/metrics', label: 'Impact' },
-  { to: '/admin/feed', label: 'Live agent feed' },
   { to: '/admin', label: 'Review queue', end: true },
-  { to: '/admin/complaints', label: 'All complaints' },
-  { to: '/admin/employers', label: 'Employers' },
-  { to: '/admin/workers', label: 'Workers (ITI)' },
+  { to: '/admin/metrics', label: 'Impact' },
+  { to: '/admin/feed', label: 'Live feed' },
+  { to: '/admin/complaints', label: 'Complaints' },
+  { to: '/admin/employers', label: 'Verify companies' },
+  { to: '/admin/workers', label: 'Workers' },
   { to: '/admin/fraud', label: 'Fraud reports' },
 ]
 
@@ -57,11 +58,32 @@ export default function AppLayout() {
   const open = openOn === pathname
   const setOpen = (o: boolean) => setOpenOn(o ? pathname : null)
 
+  const isAdmin = employer?.role === 'admin'
+  // Jobs waiting for an admin: shown on the tab, and where staff land when there are any.
+  const queue = useQuery({
+    queryKey: ['review-queue'], queryFn: () => api<unknown[]>('/review-queue', { prefix: 'admin' }),
+    enabled: isAdmin, refetchInterval: 30000,
+  })
+  const waiting = queue.data?.length ?? 0
+
   if (loading) return <div className="grid min-h-screen place-items-center text-muted" role="status">{t('loadingAccount')}</div>
   if (!employer) return <Navigate to="/login" replace />
 
-  const isAdmin = employer.role === 'admin'
   const inAdmin = pathname.startsWith('/admin')
+  if (isAdmin && !inAdmin) {
+    if (queue.isPending) return <div className="grid min-h-screen place-items-center text-muted" role="status">{t('loadingAccount')}</div>
+    return <Navigate to={waiting > 0 ? '/admin' : '/admin/metrics'} replace />
+  }
+  const links = isAdmin
+    ? adminNav.map((n) => (
+      <NavLink key={n.to} to={n.to} end={n.end} className={linkClass}>
+        {n.label}
+        {n.to === '/admin' && waiting > 0 && (
+          <span className="ml-1.5 inline-grid min-w-5 place-items-center rounded-full bg-accent px-1.5 text-xs font-semibold text-white no-underline" aria-label={`${waiting} waiting`}>{waiting}</span>
+        )}
+      </NavLink>
+    ))
+    : nav.map((n) => <NavLink key={n.to} to={n.to} end={n.end} className={linkClass}>{t(n.key)}</NavLink>)
 
   return (
     <div className="relative isolate min-h-screen overflow-x-clip">
@@ -69,14 +91,13 @@ export default function AppLayout() {
 
       <header className="mx-auto flex max-w-[90rem] items-center justify-between gap-4 px-5 py-4 sm:px-8 lg:py-6">
         <Logo />
-        <nav aria-label={t('mainNavigation')} className="hidden items-center gap-8 lg:flex xl:gap-10">
-          {nav.map((n) => <NavLink key={n.to} to={n.to} end={n.end} className={linkClass}>{t(n.key)}</NavLink>)}
-          {isAdmin && <NavLink to="/admin/metrics" className={() => linkClass({ isActive: inAdmin })}>{t('navAdmin')}</NavLink>}
+        <nav aria-label={t('mainNavigation')} className={cn('hidden items-center', isAdmin ? 'gap-6 xl:flex' : 'gap-8 lg:flex xl:gap-10')}>
+          {links}
         </nav>
         <div className="flex items-center gap-1 sm:gap-2">
           <LanguageToggle compact />
-          <Button variant="outline" className="hidden lg:inline-flex" onClick={() => signOut()}><LogOut size={16} aria-hidden /> {t('logOut')}</Button>
-          <button type="button" className="grid size-11 cursor-pointer place-items-center rounded-full text-accent hover:bg-accent/5 lg:hidden"
+          <Button variant="outline" className={cn('hidden', isAdmin ? 'xl:inline-flex' : 'lg:inline-flex')} onClick={() => signOut()}><LogOut size={16} aria-hidden /> {t('logOut')}</Button>
+          <button type="button" className={cn('grid size-11 cursor-pointer place-items-center rounded-full text-accent hover:bg-accent/5', isAdmin ? 'xl:hidden' : 'lg:hidden')}
             aria-label={open ? t('closeMenu') : t('openMenu')} aria-expanded={open} aria-controls="mobile-nav" onClick={() => setOpen(!open)}>
             {open ? <X size={24} aria-hidden /> : <Menu size={24} aria-hidden />}
           </button>
@@ -84,24 +105,10 @@ export default function AppLayout() {
       </header>
 
       {open && (
-        <nav id="mobile-nav" aria-label={t('mainNavigation')} className="mx-5 mb-4 rounded-card border border-accent/20 px-5 py-3 sm:mx-8 lg:hidden">
+        <nav id="mobile-nav" aria-label={t('mainNavigation')} className={cn('mx-5 mb-4 rounded-card border border-accent/20 px-5 py-3 sm:mx-8', isAdmin ? 'xl:hidden' : 'lg:hidden')}>
           <ul className="divide-y divide-accent/10">
-            {nav.map((n) => <li key={n.to}><NavLink to={n.to} end={n.end} className={linkClass}>{t(n.key)}</NavLink></li>)}
-            {isAdmin && <li><NavLink to="/admin/metrics" className={() => linkClass({ isActive: inAdmin })}>{t('navAdmin')}</NavLink></li>}
+            {links.map((l) => <li key={l.key}>{l}</li>)}
             <li className="pt-3"><Button variant="outline" className="w-full" onClick={() => signOut()}><LogOut size={16} aria-hidden /> {t('logOut')}</Button></li>
-          </ul>
-        </nav>
-      )}
-
-      {isAdmin && inAdmin && (
-        <nav aria-label="Admin" className="mx-auto max-w-[72rem] px-5 sm:px-8">
-          <ul className="flex gap-2 overflow-x-auto pb-1">
-            {adminNav.map((n) => (
-              <li key={n.to}>
-                <NavLink to={n.to} end={n.end} className={({ isActive }) => cn('inline-flex min-h-10 items-center whitespace-nowrap rounded-full border px-4 text-sm',
-                  isActive ? 'border-accent bg-accent text-white' : 'border-accent/40 text-accent hover:border-accent')}>{n.label}</NavLink>
-              </li>
-            ))}
           </ul>
         </nav>
       )}

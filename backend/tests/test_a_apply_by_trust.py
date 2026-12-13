@@ -107,7 +107,7 @@ def test_job_alert_carries_trust_and_the_picked_place(client, test_db, fake_sms)
     alert = [c for c in test_a_matching.CALLS if c["template"] == "job_alert"][-1]
     assert alert["params"]["trust"] == 80 and alert["params"]["village"] == "Rampur Bazaar"
     job = client.get(f"{EMP}/jobs/{jid}", headers=h).json()
-    assert job["place"] == "Rampur Bazaar" and "Trusted employer." in job["sms_preview"] and alert["params"]["trust_note"] == " · भरोसेमंद मालिक"
+    assert job["place"] == "Rampur Bazaar" and "Trusted employer." in job["sms_preview"] and alert["params"]["trust_note"] == " भरोसेमंद मालिक।"
 
 
 def test_any_real_pin_code_can_be_used(client, test_db):

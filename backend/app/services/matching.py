@@ -86,6 +86,18 @@ def trust_words(score: int, lang: str) -> str:
     return "मालिक की जाँच जारी" if hindi else "Employer being checked"
 
 
+def pay_words(job: Job, lang: str) -> str:
+    """'25000 रुपये महीना' / 'Rs 450 a day': pay as the employer offered it, in the worker's words."""
+    monthly = job.pay_unit == "month" and job.monthly_salary
+    if lang != "en-IN":
+        return f"{job.monthly_salary} रुपये महीना" if monthly else f"{job.daily_wage} रुपये रोज़"
+    return f"Rs {job.monthly_salary} a month" if monthly else f"Rs {job.daily_wage} a day"
+
+
+def trust_sentence(score: int, lang: str) -> str:
+    return f" {trust_words(score, lang)}" + ("." if lang == "en-IN" else "।")
+
+
 # ---------------------------------------------------------------- jobs on the same days
 # A job without an end date runs for this long, for deciding whether two jobs clash.
 OPEN_ENDED_DAYS = {"short": 7, "seasonal": 90, "long_term": 3650}
@@ -169,18 +181,19 @@ def _send_alert(db: Session, worker: Worker, job: Job, village: str, km, clashin
                 choices = [(job, float(km)), *clashing]
                 sms.send_sms(db, worker.phone, "job_choice", worker.language,
                              {"count": len(choices), "lines": choice_lines(db, choices, worker.language),
-                              "codes": ", ".join(j.job_code for j, _ in choices)}, job_id=job.id)
+                              "codes": ", ".join(j.job_code for j, _ in choices),
+                              "first_code": choices[0][0].job_code}, job_id=job.id)
                 log_event(db, "matching", "alert_sent_as_choice", {"distance_km": float(km), "with_jobs": [j.id for j, _ in clashing]},
                           job_id=job.id, worker_id=worker.id)
                 return True
             sms.send_sms(db, worker.phone, "job_alert", worker.language,
                          {"job_code": job.job_code, "title": job.title, "wage": job.daily_wage,
-                          "hours": float(job.hours_per_day), "days": job.days_per_week, "village": village,
-                          "km": float(km), "trust": db.get(Employer, job.employer_id).trust_score,
-                          "trust_note": " · " + trust_words(db.get(Employer, job.employer_id).trust_score, worker.language),
+                          "hours": f"{float(job.hours_per_day):g}", "days": job.days_per_week, "village": village,
+                          "km": f"{round(float(km), 1):g}", "trust": db.get(Employer, job.employer_id).trust_score,
+                          "trust_note": trust_sentence(db.get(Employer, job.employer_id).trust_score, worker.language),
                           "pay_unit": job.pay_unit, "monthly_salary": job.monthly_salary,
                           "job_length": job.job_length, "training_given": job.training_given,
-                          "pay": pay.pay_text(job.pay_unit, job.daily_wage, job.monthly_salary)},
+                          "pay": pay_words(job, worker.language)},
                          job_id=job.id)
             log_event(db, "matching", "alert_sent", {"distance_km": float(km)}, job_id=job.id, worker_id=worker.id)
         return True
