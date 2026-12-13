@@ -40,12 +40,12 @@ TEMPLATES: dict[str, dict[str, str]] = {
     },
     "job_alert": {
         "en-IN": (
-            "Job {job_code}: {title}, {pay}{usual_note}{job_meta}, {hours}h x {days}d, {village} ({km} km). "
+            "Job {job_code}: {title}, {pay}{usual_note}{job_meta}, {hours}h x {days}d, {village} ({km} km){trust_note}. "
             "To apply: Call 1800 1800, press 4, and enter code {job_code}. "
             "Kaam Line never asks for money."
         ),
         "hi-IN": (
-            "काम कोड {job_code}: {title}, {pay}{usual_note}{job_meta}, {hours} घं x {days} दिन, {village} ({km} km)। "
+            "काम कोड {job_code}: {title}, {pay}{usual_note}{job_meta}, {hours} घं x {days} दिन, {village} ({km} km){trust_note}। "
             "आवेदन करने के लिए 1800 1800 पर कॉल करें, 4 दबाएँ और कोड {job_code} डालें। "
             "काम लाइन कभी पैसे नहीं मांगती।"
         ),
@@ -171,6 +171,12 @@ def render_template(template: str, lang: str, params: dict) -> str:
             enriched["pay"] = f"Rs {enriched['monthly_salary']}/month"
         else:
             enriched["pay"] = f"Rs {wage}/day"
+    if "trust_note" not in enriched:
+        tr = enriched.get("trust")
+        if tr is not None and str(tr).strip() != "":
+            enriched["trust_note"] = f" · भरोसा {tr}/100" if lang == "hi-IN" else f" · Employer trust {tr}/100"
+        else:
+            enriched["trust_note"] = ""
     if "usual_note" not in enriched:
         from app.services.listing_config import USUAL_DAILY_WAGE
 
