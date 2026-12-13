@@ -118,20 +118,20 @@ PROMPTS: dict[str, dict[str, str]] = {
         "en-IN": "You chose {value}. Press 1 if that is correct, or 2 to say it again.",
     },
     "work_groups": {
-        "hi-IN": "सही काम चुनने के लिए समूह का नंबर दबाएँ: निर्माण के लिए 1, खेती के लिए 2, गाड़ी और डिलीवरी के लिए 3, मरम्मत और ITI के लिए 4, फ़ैक्टरी के लिए 5, दुकान और ऑफ़िस के लिए 6, ब्यूटी, सिलाई और घर के लिए 7, या होटल, स्वास्थ्य और सुरक्षा के लिए 8 दबाएँ। पूरी सूची SMS पर पाने के लिए 9 दबाएँ।",
-        "en-IN": "Press a group number to choose your work: 1 for Construction, 2 for Farming, 3 for Driving and delivery, 4 for Repair and ITI, 5 for Factory, 6 for Shop and office, 7 for Beauty, tailoring and home, or 8 for Hotel, health and security. Press 9 to get the list by SMS.",
+        "hi-IN": "निर्माण के काम के लिए 1 दबाएँ। खेती के लिए 2 दबाएँ। गाड़ी और डिलीवरी के लिए 3 दबाएँ। मरम्मत और ITI के लिए 4 दबाएँ। फ़ैक्टरी के लिए 5 दबाएँ। दुकान और ऑफ़िस के लिए 6 दबाएँ। ब्यूटी, सिलाई और घर के काम के लिए 7 दबाएँ। होटल, अस्पताल और सुरक्षा के लिए 8 दबाएँ। पूरी सूची SMS पर पाने के लिए 9 दबाएँ।",
+        "en-IN": "For construction, press 1. For farming, press 2. For driving and delivery, press 3. For repair and ITI, press 4. For factory, press 5. For shop and office, press 6. For beauty, tailoring and home, press 7. For hotel, health and security, press 8. To get the list by SMS, press 9.",
     },
     "work_groups_guided": {
-        "hi-IN": "आपकी जानकारी के हिसाब से ये काम सही रहेंगे: {value}। चुनने के लिए उसका नंबर दबाएँ, या सूची SMS पर पाने के लिए 9 दबाएँ।",
-        "en-IN": "Based on what you shared, these work groups fit best: {value}. Press a group number to pick a job, or press 9 for the list by SMS.",
+        "hi-IN": "आपकी जानकारी के हिसाब से ये काम सही रहेंगे। {value}। पूरी सूची SMS पर पाने के लिए 9 दबाएँ।",
+        "en-IN": "Based on what you shared, these work groups fit best. {value}. To get the list by SMS, press 9.",
     },
     "work_youth": {
         "hi-IN": "{value}नए लोगों के लिए तीन आसान काम हैं, जिनमें काम सिखाया जाता है। दुकान, कैशियर या कंप्यूटर के काम के लिए 1 दबाएँ। फ़ैक्टरी में पैकिंग या हेल्पर के लिए 2 दबाएँ। होटल या सुरक्षा गार्ड के लिए 3 दबाएँ। दूसरे काम सुनने के लिए 9 दबाएँ।",
         "en-IN": "{value}Here are three easy jobs where the work is taught. Press 1 for shop, cashier or computer work. Press 2 for factory packing or helper. Press 3 for hotel or security guard. Press 9 to hear other work.",
     },
     "work_group_roles": {
-        "hi-IN": "{value}। काम चुनने के लिए उसका नंबर दबाएँ, या समूह बदलने के लिए 0 दबाएँ।",
-        "en-IN": "{value}. Press the job number to select it, or 0 to change the group.",
+        "hi-IN": "{value}। समूह बदलने के लिए 0 दबाएँ।",
+        "en-IN": "{value}. To change the group, press 0.",
     },
     "work_groups_sms_sent": {
         "hi-IN": "काम के सभी 8 समूह आपके SMS पर भेज दिए गए हैं। अब आप कॉल काटकर SMS में काम देख लें और फिर से 1800 1800 पर कॉल करके वहीं से पंजीकरण पूरा करें। धन्यवाद।",
@@ -864,7 +864,77 @@ def hangup_call(db: Session, call: Call) -> str:
     return call.status
 
 
+def _press_list(items: list[tuple[str, str]], lang: str) -> str:
+    """'होटल हेल्पर के लिए 1 दबाएँ। वेटर के लिए 2 दबाएँ' — the name first, then the key."""
+    if lang == "hi-IN":
+        return "। ".join(f"{name} के लिए {key} दबाएँ" for key, name in items)
+    return ". ".join(f"For {name}, press {key}" for key, name in items)
+
+
+SILENCE_TEXT = {
+    "hi-IN": (
+        "आपने कोई जवाब नहीं दिया। सवाल फिर से सुनिए, दोबारा सुनने के लिए कभी भी स्टार दबाएँ। ",
+        "कृपया अपना जवाब दें, वरना यह कॉल अपने आप समाप्त हो जाएगी। ",
+        "आपने कोई जवाब नहीं दिया, इसलिए यह कॉल समाप्त की जा रही है। आप कभी भी 1800 1800 पर दोबारा कॉल कर सकते हैं। धन्यवाद।",
+    ),
+    "en-IN": (
+        "We did not hear an answer. Here is the question again; press star any time to hear it again. ",
+        "Please answer, or this call will end on its own. ",
+        "We did not hear an answer, so this call is ending. You can call 1800 1800 again any time. Thank you.",
+    ),
+}
+_REMEMBER = ("step", "language", "prompt_text", "audio_url", "expect", "max_digits", "max_seconds")
+
+
+def remember_prompt(call: Call, step: dict) -> None:
+    """Keep the last question asked, so star (or silence) can play it again exactly."""
+    if not isinstance(step, dict) or step.get("ended") or step.get("ignored") or not step.get("prompt_text"):
+        return
+    ctx = dict(call.context or {})
+    ctx["last_prompt"] = {k: step.get(k) for k in _REMEMBER}
+    call.context = ctx
+
+
 def handle_input(
+    db: Session,
+    call: Call,
+    *,
+    digit: str | None = None,
+    text: str | None = None,
+    silence: bool = False,
+) -> dict:
+    """One worker turn. Star repeats the last question; silence repeats it, then warns, then ends the call."""
+    ctx = dict(call.context or {})
+    lang = ctx.get("lang", "hi-IN")
+    last = ctx.get("last_prompt") if (ctx.get("last_prompt") or {}).get("step") == call.step else None
+    d = (digit or "").strip()
+    if last and (silence or (d == "*" and call.step != "language" and not (text or "").strip())):
+        if d == "*":
+            return {**last, "call_id": call.id, "transcript": None, "ended": False}
+        n = int(ctx.get("silence", 0)) + 1
+        texts = SILENCE_TEXT.get(lang, SILENCE_TEXT["en-IN"])
+        if n >= 3:
+            ctx["silence"] = 0
+            call.context = ctx
+            log_event(db, "signup", "call_ended_silence", {"step": call.step})
+            res = _end_call(call, "ended_polite")
+            return res | {"prompt_text": texts[2], "audio_url": sarvam.tts(_clean_for_tts(texts[2], lang), lang)}
+        ctx["silence"] = n
+        call.context = ctx
+        db.flush()
+        combined = texts[n - 1] + last["prompt_text"]
+        return {**last, "call_id": call.id, "transcript": None, "ended": False,
+                "prompt_text": combined, "audio_url": sarvam.tts(_clean_for_tts(combined, lang), lang)}
+    if silence:
+        return make_step(call)
+    if ctx.pop("silence", None) is not None:
+        call.context = ctx
+    step = _handle_turn(db, call, digit=digit, text=text)
+    remember_prompt(call, step)
+    return step
+
+
+def _handle_turn(
     db: Session,
     call: Call,
     *,
@@ -1245,15 +1315,15 @@ def _handle_register_input(
             call.step = "work_groups"
             db.flush()
             group_titles_hi = {
-                "1": "1 निर्माण", "2": "2 खेती", "3": "3 गाड़ी और डिलीवरी", "4": "4 मरम्मत और ITI",
-                "5": "5 फ़ैक्टरी", "6": "6 दुकान और ऑफ़िस", "7": "7 ब्यूटी/सिलाई/घर", "8": "8 होटल/स्वास्थ्य/सुरक्षा",
+                "1": "निर्माण", "2": "खेती", "3": "गाड़ी और डिलीवरी", "4": "मरम्मत और ITI",
+                "5": "फ़ैक्टरी", "6": "दुकान और ऑफ़िस", "7": "ब्यूटी, सिलाई और घर", "8": "होटल, अस्पताल और सुरक्षा",
             }
             group_titles_en = {
-                "1": "1 Construction", "2": "2 Farming", "3": "3 Driving and delivery", "4": "4 Repair and ITI",
-                "5": "5 Factory", "6": "6 Shop and office", "7": "7 Beauty, tailoring and home", "8": "8 Hotel, health and security",
+                "1": "Construction", "2": "Farming", "3": "Driving and delivery", "4": "Repair and ITI",
+                "5": "Factory", "6": "Shop and office", "7": "Beauty, tailoring and home", "8": "Hotel, health and security",
             }
             gmap = group_titles_hi if lang == "hi-IN" else group_titles_en
-            guided_label = ", ".join(gmap[g] for g in suggested if g in gmap)
+            guided_label = _press_list([(g, gmap[g]) for g in suggested if g in gmap], lang)
             return make_step(call, "work_groups_guided", value=guided_label, transcript=spoken)
         ctx["retries"] = 0
         ctx["pending_work_cats"] = cats
@@ -1310,7 +1380,7 @@ def _handle_register_input(
         call.step = "work_group_roles"
         db.flush()
         idx = 1 if lang == "hi-IN" else 2
-        label = ", ".join(f"{k} {v[idx]}" for k, v in roles.items())
+        label = _press_list([(k, v[idx]) for k, v in roles.items()], lang)
         return make_step(call, value=label)
 
     if step == "work_group_roles":

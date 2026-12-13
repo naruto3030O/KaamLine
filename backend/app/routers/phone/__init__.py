@@ -138,6 +138,7 @@ def create_call(payload: CreateCallRequest, db: Session = Depends(get_db)):
 def answer_call(call_id: int, db: Session = Depends(get_db)):
     call = _get_call_or_404(db, call_id)
     step = ivr.answer_call(db, call)
+    ivr.remember_prompt(call, step)
     db.commit()
     return step
 
@@ -148,6 +149,7 @@ async def call_input(
     digit: str | None = Form(default=None),
     text: str | None = Form(default=None),
     audio: UploadFile | None = File(default=None),
+    silence: bool = Form(default=False),
     db: Session = Depends(get_db),
 ):
     call = _get_call_or_404(db, call_id)
@@ -164,7 +166,7 @@ async def call_input(
             )
             if stt_text:
                 spoken = stt_text
-    step = ivr.handle_input(db, call, digit=digit, text=spoken)
+    step = ivr.handle_input(db, call, digit=digit, text=spoken, silence=silence)
     db.commit()
     return step
 

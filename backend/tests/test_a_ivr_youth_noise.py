@@ -84,3 +84,29 @@ def test_unclear_voice_is_ignored_twice_and_never_jumps_to_the_groups(client):
     # then a real answer goes through as normal
     step = c.post(f"/api/phone/calls/{call_id}/input", data={"text": "दुकान का काम"}, headers=H).json()
     assert step["step"] != "work_groups" and not step.get("ignored")
+
+
+def test_star_repeats_and_silence_repeats_warns_then_ends(client):
+    c, _ = client
+    call_id = _to_work_step(c, "+919876543303")
+    first = c.post(f"/api/phone/calls/{call_id}/input", data={"text": "मुझे कोई काम नहीं आता"}, headers=H).json()
+    assert first["step"] == "work_youth"
+    again = c.post(f"/api/phone/calls/{call_id}/input", data={"digit": "*"}, headers=H).json()
+    assert again["step"] == "work_youth" and again["prompt_text"] == first["prompt_text"]
+    s1 = c.post(f"/api/phone/calls/{call_id}/input", data={"silence": "true"}, headers=H).json()
+    assert s1["step"] == "work_youth" and s1["prompt_text"].startswith("आपने कोई जवाब नहीं दिया")
+    assert first["prompt_text"] in s1["prompt_text"]
+    s2 = c.post(f"/api/phone/calls/{call_id}/input", data={"silence": "true"}, headers=H).json()
+    assert "वरना यह कॉल अपने आप समाप्त" in s2["prompt_text"] and not s2["ended"]
+    s3 = c.post(f"/api/phone/calls/{call_id}/input", data={"silence": "true"}, headers=H).json()
+    assert s3["ended"] is True
+
+
+def test_role_list_names_first_then_key(client):
+    c, _ = client
+    call_id = _to_work_step(c, "+919876543304")
+    c.post(f"/api/phone/calls/{call_id}/input", data={"text": "fresher"}, headers=H)
+    c.post(f"/api/phone/calls/{call_id}/input", data={"digit": "9"}, headers=H)
+    step = c.post(f"/api/phone/calls/{call_id}/input", data={"digit": "8"}, headers=H).json()
+    assert step["step"] == "work_group_roles"
+    assert step["prompt_text"].startswith("होटल हेल्पर के लिए 1 दबाएँ। वेटर के लिए 2 दबाएँ")

@@ -85,11 +85,12 @@ export function answerCall(callId: number): Promise<IvrStep> {
 
 export function sendCallInput(
   callId: number,
-  payload: { digit?: string; text?: string; audio?: Blob }
+  payload: { digit?: string; text?: string; audio?: Blob; silence?: boolean }
 ): Promise<IvrStep> {
   const form = new FormData();
   if (payload.digit !== undefined) form.append('digit', payload.digit);
   if (payload.text !== undefined) form.append('text', payload.text);
+  if (payload.silence) form.append('silence', 'true');
   if (payload.audio !== undefined) {
     const ext = payload.audio.type.includes('wav')
       ? 'wav'

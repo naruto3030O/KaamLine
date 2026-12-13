@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Mic, Send, Square } from 'lucide-react';
 import { startMicRecording, stopPromptAudio, type ActiveRecording } from '../audio/voice';
-import { usePhoneStore } from '../store/phoneStore';
+import { clearSilenceTimer, usePhoneStore } from '../store/phoneStore';
 
 /**
  * Under the phone, only while the call waits for the worker to speak: talk into the microphone,
@@ -26,6 +26,7 @@ export function SpeechAnswer() {
     }
     try {
       stopPromptAudio(); // the worker can cut in at any time
+      clearSilenceTimer();
       setRecording(true);
       setText('');
       recRef.current = await startMicRecording(10, call.language, (live) => setText(live), async (res) => {
@@ -51,7 +52,7 @@ export function SpeechAnswer() {
           ? 'animate-pulse bg-[var(--kl-coral)]' : 'bg-[var(--kl-accent)] hover:brightness-110'}`}>
         {recording ? <Square className="h-4 w-4" aria-hidden /> : <Mic className="h-5 w-5" aria-hidden />}
       </button>
-      <input value={text} onChange={(e) => setText(e.target.value)} aria-label="What the worker says"
+      <input value={text} onChange={(e) => { clearSilenceTimer(); setText(e.target.value); }} aria-label="What the worker says"
         placeholder={recording ? 'Listening… tap the square to send' : 'Speak, or type the answer'}
         className="min-h-11 min-w-0 flex-1 bg-transparent px-1 text-sm text-[var(--kl-ink)] outline-none placeholder:text-[var(--kl-muted)]/70" />
       <button type="submit" aria-label="Send the answer" disabled={!text.trim()}

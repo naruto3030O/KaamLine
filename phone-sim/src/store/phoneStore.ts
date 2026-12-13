@@ -181,6 +181,39 @@ function queueEnglishTranslation(
     .catch(() => {});
 }
 
+// No answer after the question: the call asks again, then warns, then ends (as a real phone line would).
+const SILENCE_MS = { dtmf: 10000, speech: 12000 } as const;
+let silenceTimer: number | null = null;
+
+export function clearSilenceTimer(): void {
+  if (silenceTimer !== null) {
+    clearTimeout(silenceTimer);
+    silenceTimer = null;
+  }
+}
+
+function armSilenceTimer(
+  set: (fn: (s: PhoneStore) => Partial<PhoneStore>) => void,
+  get: () => PhoneStore
+) {
+  clearSilenceTimer();
+  const { call } = get();
+  if (call.callId === null || call.ended || call.status !== 'active' || call.expect === 'none') return;
+  const { callId, step } = call;
+  silenceTimer = window.setTimeout(async () => {
+    silenceTimer = null;
+    const now = get().call;
+    if (now.callId !== callId || now.step !== step || now.ended || now.submitting || now.dtmfBuffer) return;
+    set((s) => ({ call: { ...s.call, submitting: true } }));
+    get().addTranscript('system', 'No answer.');
+    try {
+      applyStep(await sendCallInput(callId, { silence: true }), set, get);
+    } catch {
+      set((s) => ({ backendOnline: false, call: { ...s.call, submitting: false } }));
+    }
+  }, SILENCE_MS[call.expect]);
+}
+
 /** Unclear voice: the call stays quiet on the same question; a beep says it is listening again. */
 function listenAgain(
   set: (fn: (s: PhoneStore) => Partial<PhoneStore>) => void,
@@ -189,6 +222,7 @@ function listenAgain(
   set((s) => ({ call: { ...s.call, submitting: false } }));
   get().addTranscript('system', "Didn't catch that clearly. Speak again.");
   playBeep(get().soundEnabled);
+  armSilenceTimer(set, get);
 }
 
 function applyStep(
@@ -198,10 +232,12 @@ function applyStep(
 ) {
   const { soundEnabled, call } = get();
   const lang = step.language || call.language || 'hi-IN';
+  clearSilenceTimer();
   playPromptAudio(step.audio_url, step.prompt_text, lang, soundEnabled).then(() => {
     if (step.expect === 'speech' && !step.ended) {
       playBeep(soundEnabled);
     }
+    if (!step.ended && get().call.step === step.step) armSilenceTimer(set, get);
   });
   const nowId = Date.now();
   const workerId = `${nowId}-w`;
@@ -334,9 +370,27 @@ export const usePhoneStore = create<PhoneStore>((set, get) => ({
     if (call.status === 'active' && call.submitting) return;
     playDtmf(digit, soundEnabled);
 
+    if (call.status === 'active' && !call.ended) clearSilenceTimer();
+
+    // Star while the call waits for speech: hear the question again
+    if (call.status === 'active' && call.expect === 'speech' && !call.ended && digit === '*' && call.callId !== null) {
+      stopPromptAudio();
+      set((s) => ({ call: { ...s.call, submitting: true } }));
+      sendCallInput(call.callId, { digit: '*' })
+        .then((step) => applyStep(step, set, get))
+        .catch(() => set((s) => ({ backendOnline: false, call: { ...s.call, submitting: false } })));
+      return;
+    }
+
     // During active DTMF call step (barge-in: stop AI speech immediately)
     if (call.status === 'active' && call.expect === 'dtmf' && !call.ended) {
       stopPromptAudio();
+      if (digit === '*' && call.dtmfBuffer === '' && call.step !== 'language'
+        && call.step !== 'pincode' && call.step !== 'menu_edit_pincode') {
+        set((s) => ({ call: { ...s.call, dtmfBuffer: '*' } }));
+        get().submitDtmfBuffer();
+        return;
+      }
       if (digit === '*' && (call.step === 'pincode' || call.step === 'menu_edit_pincode')) {
         if (call.dtmfBuffer.length > 0) {
           set((s) => ({ call: { ...s.call, dtmfBuffer: s.call.dtmfBuffer.slice(0, -1) } }));
@@ -604,6 +658,7 @@ export const usePhoneStore = create<PhoneStore>((set, get) => ({
     playClick(soundEnabled);
     stopRing();
     stopPromptAudio();
+    clearSilenceTimer();
 
     if (call.status !== 'idle') {
       const cid = call.callId;
