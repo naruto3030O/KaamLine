@@ -123,3 +123,18 @@ query crosses the world (~250 ms each; one page makes 3 to 8). `render.yaml` now
 2. Delete the service (Settings > Delete Web Service). The name `kaamline-api` becomes free again.
 3. New > Blueprint > the KaamLine repo, as in step 3 above. Paste the same values. The address stays
    `https://kaamline-api.onrender.com`, so nothing changes on Vercel.
+
+## Both websites on one API (keeps them in sync), 2026-12-13
+
+CLAUDE.md rule 1 is "one backend, one database". The employer website and the phone simulator must call the
+**same** API, or a job posted on the website never reaches a worker's phone (the job-alert SMS is written to one
+database and the phone reads another). `kaamline-api-sg` runs everything: employer, admin and phone routes.
+
+1. Render, `kaamline-api-sg` > Environment: make sure it has every variable the phone side needs (compare with
+   the phone API service you used before, for example `GROQ_*`, `SARVAM_*`, `LOCAL_STT_URL` / `LOCAL_TTS_URL`,
+   `KAAMLINE_NUMBER=18001800`, `SIMULATOR_KEY`).
+2. Same place: **delete `SUPABASE_URL`, `SUPABASE_KEY` and `SUPABASE_SECRET_KEY`**. They make the phone code copy
+   jobs and applications to Supabase over its REST interface; on one shared database that would count openings
+   twice and write applications a second time. Without them that code does nothing.
+3. Vercel, `kaam-line-phone` > Settings > Environment Variables: `VITE_API_URL=https://kaamline-api-sg.onrender.com`
+   and `VITE_SIM_KEY` = the same value as `SIMULATOR_KEY` on `kaamline-api-sg`. Redeploy.

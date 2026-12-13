@@ -4,12 +4,13 @@ Matching uses only distance, work type, expected wage and the 18+ flag. No gende
 Functions that alert (alert_job, alert_worker) commit their own work: each is a complete unit of action.
 """
 import logging
+from datetime import date, timedelta
 
-from sqlalchemy import text
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from app.core.events import log_event
-from app.models import Employer, Job, JobAlert, Pincode, Worker
+from app.models import Application, Employer, Job, JobAlert, Pincode, Worker
 from app.services import pay, sms
 
 log = logging.getLogger(__name__)
@@ -73,13 +74,93 @@ def place_name(db: Session, job: Job) -> str:
     return job.place or db.get(Pincode, job.pincode).village
 
 
-def _send_alert(db: Session, worker: Worker, job: Job, village: str, km) -> bool:
-    """Record the alert and send the SMS in one savepoint; if either fails neither is kept, so it can be retried."""
+# ---------------------------------------------------------------- jobs on the same days
+# A job without an end date runs for this long, for deciding whether two jobs clash.
+OPEN_ENDED_DAYS = {"short": 7, "seasonal": 90, "long_term": 3650}
+MAX_CHOICES = 3          # at most this many jobs in one "pick one" SMS
+
+
+def job_span(job: Job) -> tuple[date, date]:
+    """The days a job takes: start to end date, or an estimate from its length when there is no end date."""
+    end = job.end_date or (job.start_date + timedelta(days=OPEN_ENDED_DAYS.get(job.job_length or "short", 7) - 1))
+    return job.start_date, end
+
+
+def jobs_clash(a: Job, b: Job) -> bool:
+    (a0, a1), (b0, b1) = job_span(a), job_span(b)
+    return a0 <= b1 and b0 <= a1
+
+
+def busy_on(db: Session, worker: Worker, job: Job) -> bool:
+    """The worker is hired (and still working) on another job on some of the same days."""
+    hired = db.scalars(select(Job).join(Application, Application.job_id == Job.id)
+                       .where(Application.worker_id == worker.id, Application.status == "hired", Job.id != job.id)).all()
+    return any(jobs_clash(h, job) for h in hired)
+
+
+def open_clashing_alerts(db: Session, worker: Worker, job: Job) -> list[tuple[Job, float]]:
+    """Other jobs this worker was alerted to, has not answered yet, can still apply to, and that fall on the same days."""
+    rows = db.execute(select(Job, JobAlert.distance_km).join(JobAlert, JobAlert.job_id == Job.id)
+                      .where(JobAlert.worker_id == worker.id, JobAlert.response.is_(None), Job.id != job.id,
+                             Job.status == "published")
+                      .order_by(JobAlert.id.desc())).all()
+    today = _today_ist()
+    out = [(j, float(km)) for j, km in rows
+           if (j.apply_by is None or j.apply_by >= today) and jobs_clash(j, job)
+           and not db.scalar(select(Application.id).where(Application.job_id == j.id, Application.worker_id == worker.id))]
+    return out[: MAX_CHOICES - 1]
+
+
+def _today_ist() -> date:
+    from datetime import datetime, timezone
+    return datetime.now(timezone(timedelta(hours=5, minutes=30))).date()
+
+
+def _duration(job: Job, hindi: bool) -> str:
+    if job.job_length == "long_term":
+        return "लंबे समय का" if hindi else "long-term"
+    days = (job_span(job)[1] - job.start_date).days + 1
+    if job.end_date is None and job.job_length == "seasonal":
+        return "मौसमी" if hindi else "seasonal"
+    return f"{days} दिन" if hindi else (f"{days} day" if days == 1 else f"{days} days")
+
+
+def choice_lines(db: Session, choices: list[tuple[Job, float]], lang: str) -> str:
+    """One short line per job: what, where, how far, pay, how long, code. The worker compares and picks."""
+    hindi = lang != "en-IN"
+    lines = []
+    for n, (j, km) in enumerate(choices, 1):
+        pay_part = pay.pay_text(j.pay_unit, j.daily_wage, j.monthly_salary)
+        if hindi:
+            pay_part = pay_part.replace("Rs ", "₹").replace("/day", "/दिन").replace("/month", "/महीना")
+        code = f"कोड {j.job_code}" if hindi else f"code {j.job_code}"
+        lines.append(f"{n}) {j.title}, {place_name(db, j)} {float(km):.0f} km, {pay_part}, {_duration(j, hindi)}, {code}")
+    return "\n".join(lines)
+
+
+def _send_alert(db: Session, worker: Worker, job: Job, village: str, km, clashing: list[tuple[Job, float]] | None = None,
+                record_too: bool = False) -> bool:
+    """Record the alert and send the SMS in one savepoint; if either fails neither is kept, so it can be retried.
+
+    If the worker already has unanswered alerts for jobs on the same days, one "pick one" SMS lists them all
+    side by side (place, distance, pay, how long, code) instead of another separate alert.
+    record_too: the clashing jobs are new for this worker too (registration), so their alerts are recorded here."""
     try:
         with db.begin_nested():
             db.add(JobAlert(job_id=job.id, worker_id=worker.id, distance_km=km,
                             match_reason=match_reason(km, job.category, job.daily_wage, worker.min_daily_wage)))
+            for j, k in (clashing or []) if record_too else []:
+                db.add(JobAlert(job_id=j.id, worker_id=worker.id, distance_km=k,
+                                match_reason=match_reason(k, j.category, j.daily_wage, worker.min_daily_wage)))
             db.flush()
+            if clashing:
+                choices = [(job, float(km)), *clashing]
+                sms.send_sms(db, worker.phone, "job_choice", worker.language,
+                             {"count": len(choices), "lines": choice_lines(db, choices, worker.language),
+                              "codes": ", ".join(j.job_code for j, _ in choices)}, job_id=job.id)
+                log_event(db, "matching", "alert_sent_as_choice", {"distance_km": float(km), "with_jobs": [j.id for j, _ in clashing]},
+                          job_id=job.id, worker_id=worker.id)
+                return True
             sms.send_sms(db, worker.phone, "job_alert", worker.language,
                          {"job_code": job.job_code, "title": job.title, "wage": job.daily_wage,
                           "hours": float(job.hours_per_day), "days": job.days_per_week, "village": village,
@@ -107,7 +188,11 @@ def alert_job(db: Session, job_id: int) -> int:
     village = place_name(db, job)
     sent = 0
     for row in db.execute(MATCH_WORKERS_FOR_JOB, {"job_id": job.id}).mappings().all():
-        if _send_alert(db, db.get(Worker, row["worker_id"]), job, village, row["distance_km"]):
+        worker = db.get(Worker, row["worker_id"])
+        if busy_on(db, worker, job):            # already hired somewhere on those days
+            log_event(db, "matching", "skipped_busy", {}, job_id=job.id, worker_id=worker.id)
+            continue
+        if _send_alert(db, worker, job, village, row["distance_km"], open_clashing_alerts(db, worker, job)):
             sent += 1
     log_event(db, "matching", "job_matched", {"alerts_sent": sent}, job_id=job.id)
     db.commit()
@@ -122,10 +207,22 @@ def alert_worker(db: Session, worker_id: int) -> int:
     sent = 0
     rows = db.execute(text(_JOBS_FOR_WORKER.format(skip_alerted=_SKIP_ALERTED)),
                       {"worker_id": worker_id, "limit": 3}).mappings().all()
+    # Jobs on the same days go into one "pick one" SMS; others get their own alert.
+    pending: list[tuple[Job, float]] = []
     for row in rows:
         job = db.get(Job, row["job_id"])
-        if _send_alert(db, worker, job, place_name(db, job), row["distance_km"]):
-            sent += 1
+        if not busy_on(db, worker, job):
+            pending.append((job, float(row["distance_km"])))
+    while pending:
+        job, km = pending.pop(0)
+        together = [(j, k) for j, k in pending if jobs_clash(job, j)][: MAX_CHOICES - 1]
+        pending = [p for p in pending if p not in together]
+        if together:
+            ok = _send_alert(db, worker, job, place_name(db, job), km, together, record_too=True)
+        else:                                   # alone among the new ones: compare with earlier unanswered alerts
+            ok = _send_alert(db, worker, job, place_name(db, job), km, open_clashing_alerts(db, worker, job))
+        if ok:
+            sent += 1 + len(together)
     log_event(db, "matching", "worker_matched", {"alerts_sent": sent}, worker_id=worker_id)
     db.commit()
     return sent

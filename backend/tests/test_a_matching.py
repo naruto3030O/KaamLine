@@ -142,7 +142,11 @@ def test_alert_worker_after_registration_sends_up_to_three_nearest(client, test_
         test_db.execute("UPDATE jobs SET status='published', published_at=now() WHERE id=%s", (jid,))
     w = add_worker(test_db, "+919200000001", pin="999002", km=30)
     assert matching.alert_worker(db, w) == 3
-    assert sorted(c["params"]["title"] for c in CALLS) == ["Another near", "Mid job", "Near job"]
+    # All four jobs fall on the same days, so the three nearest come as one "pick one" SMS.
+    assert [c["template"] for c in CALLS] == ["job_choice"]
+    titles = [line.split(") ", 1)[1].split(",")[0] for line in CALLS[0]["params"]["lines"].split("\n")]
+    assert sorted(titles) == ["Another near", "Mid job", "Near job"]
+    assert test_db.execute("SELECT count(*) FROM job_alerts WHERE worker_id=%s", (w,)).fetchone()[0] == 3
     assert matching.alert_worker(db, w) == 1                      # the fourth job on the next call
     assert matching.alert_worker(db, w) == 0
     assert matching.alert_worker(db, 99999) == 0

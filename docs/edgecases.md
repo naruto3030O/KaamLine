@@ -158,7 +158,8 @@ Written from A's side (employer site, matching, listing check, admin) after mile
 | APP-11 | Two people hire the last opening at the same instant | the check and the save are not locked, so the job could end up over-filled | UNTESTED P2 | lock the job row |
 | APP-12 | Applicants nobody answers | stay `applied` forever; when the job fills or closes, they are not told | GAP P1 | auto-reject with an SMS when filled or closed; reminders to the employer |
 | APP-13 | A hired worker whose employer is suspended | stays `hired`, no notice, work may continue unpaid | GAP P2 | tell the worker; explain what to do |
-| APP-14 | Same worker hired by two employers for overlapping dates | no check | DECIDE P3 | |
+| APP-14 | Same worker hired by two employers for overlapping dates | a worker hired (and still working) on a job is not alerted to other jobs on the same days; jobs without an end date count as 7 days (few days), 90 days (seasonal) or open (long-term) | FIXED | `matching.busy_on`, tests in `test_a_job_clash.py`; hiring itself is not blocked, so an employer can still hire someone who found the job another way |
+| APP-14b | Several new jobs on the same days reach one worker | one "pick one" SMS (`job_choice`) lists up to 3 of them side by side: what, place and distance, pay as offered, how long, code; the worker applies with the code they choose. Jobs already answered are left out | FIXED | 2026-12-13; at registration, jobs on the same days are grouped the same way |
 | APP-15 | Reschedule sends a new SMS each time | no limit | DECIDE P3 | |
 | APP-16 | "I cannot come" / withdraw | status becomes `withdrawn`; the employer sees "Worker withdrew" | HANDLED | |
 | APP-17 | Employer wants to fire a hired worker | only "left early" exists, which says the worker left | DECIDE P3 | wording and follow-up questions differ |
