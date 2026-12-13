@@ -134,16 +134,9 @@ def test_missed_call_callback_and_full_registration(client, monkeypatch):
     step = send_input(digit="1")
     assert step["step"] == "weekly_days"
 
-    # Weekly days: 2 (6 days) + confirm
+    # Weekly days: 2 (6 days) + confirm -> ends politely with 1800 1800 callback message (no secret word)
     step = send_input(digit="2")
     assert step["step"] == "weekly_days_confirm"
-    step = send_input(digit="1")
-    assert step["step"] == "safety_word"
-    assert step["expect"] == "speech"
-
-    # Safety word + confirm -> ends politely with 1800 1800 callback message
-    step = send_input(text="mango")
-    assert step["step"] == "safety_word_confirm"
     step = send_input(digit="1")
     assert step["ended"] is True
     assert "1800 1800" in step["prompt_text"]
@@ -160,7 +153,7 @@ def test_missed_call_callback_and_full_registration(client, monkeypatch):
         assert w.max_km == 10
         assert w.min_daily_wage == 0
         assert w.is_adult is True
-        assert w.safety_word == "mango"
+        assert w.safety_word is None
 
         consent = db.scalar(select(ConsentLog).where(ConsentLog.worker_id == w.id, ConsentLog.purpose == "registration"))
         assert consent is not None

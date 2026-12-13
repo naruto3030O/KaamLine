@@ -160,18 +160,14 @@ def test_returning_menu_jobs_check_and_delete(client, monkeypatch):
         lambda db, wid, jid, ch: Application(job_id=jid, worker_id=wid, channel=ch, status="applied"),
     )
 
-    # Connect to menu (asks for secret word first)
+    # Connect directly to menu (no secret word prompt)
     res = c.post("/api/phone/calls", json={"from": phone, "to": settings.KAAMLINE_NUMBER}, headers=headers).json()
     assert res["behaviour"] == "connect"
     cid = res["call_id"]
 
     ans = c.post(f"/api/phone/calls/{cid}/answer", headers=headers).json()
-    assert ans["step"] == "menu_verify_secret"
+    assert ans["step"] == "menu"
     assert "Menu Worker" in ans["prompt_text"]
-
-    ver = c.post(f"/api/phone/calls/{cid}/input", data={"text": "lotus"}, headers=headers).json()
-    assert ver["step"] == "menu"
-    assert "Menu Worker" in ver["prompt_text"]
 
     # 1 -> jobs near me -> 2 (next job) -> apply to Helper (6102)
     s1 = c.post(f"/api/phone/calls/{cid}/input", data={"digit": "1"}, headers=headers).json()

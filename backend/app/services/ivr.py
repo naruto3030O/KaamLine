@@ -470,12 +470,13 @@ def _resume_step_for_worker(db: Session, worker: Worker) -> str:
         "safety_word_confirm": "safety_word",
     }
     if last_call and last_call.step in step_remap:
-        return step_remap[last_call.step]
+        mapped = step_remap[last_call.step]
+        return "weekly_days" if mapped == "safety_word" else mapped
     if not (worker.pincode or "").strip():
         return "pincode"
     if not (worker.categories or []):
         return "work"
-    return "safety_word"
+    return "weekly_days"
 
 
 def start_call(
@@ -540,7 +541,7 @@ def start_call(
         )
         return call, "callback"
 
-    initial_step = "menu_verify_secret" if (worker.safety_word or "").strip() else "menu"
+    initial_step = "menu"
     call = Call(
         phone=from_phone,
         direction="in",
@@ -958,9 +959,8 @@ def _handle_register_input(
         if d == "1":
             ctx["weekly_days"] = ctx.get("pending_weekly_days", 6)
             call.context = ctx
-            call.step = "safety_word"
-            db.flush()
-            return make_step(call)
+            w = _get_or_create_registering_worker(db, call.phone)
+            return _complete_registration(db, call, w, ctx)
         call.step = "weekly_days"
         db.flush()
         return make_step(call)
@@ -984,73 +984,86 @@ def _handle_register_input(
         if d == "1":
             w = _get_or_create_registering_worker(db, call.phone)
             w.safety_word = ctx.get("pending_safety_word", "")
-            w.status = "active"
-            call.step = "done"
-            log_event(
-                db,
-                "signup",
-                "worker_registered",
-                {
-                    "phone": w.phone,
-                    "pincode": w.pincode,
-                    "categories": w.categories,
-                    "daily_hours": ctx.get("daily_hours"),
-                    "weekly_days": ctx.get("weekly_days"),
-                },
-                worker_id=w.id,
-            )
-            sms.send_sms(db, w.phone, "registered", w.language, {"name": w.name or "Friend"})
-            alerted = matching.alert_worker(db, w.id)
-            if not alerted:
-                local_q = select(Job).where(
-                    Job.status == "published",
-                    Job.openings > 0,
-                    Job.daily_wage >= (w.min_daily_wage or 0),
-                )
-                if w.categories:
-                    local_q = local_q.where(Job.category.in_(w.categories))
-                init_jobs = list(db.scalars(local_q.order_by(Job.daily_wage.desc()).limit(3)).all())
-                for ij in init_jobs:
-                    sms.send_sms(
-                        db,
-                        w.phone,
-                        "job_alert",
-                        w.language,
-                        {
-                            "job_code": ij.job_code,
-                            "title": ij.title,
-                            "wage": ij.daily_wage,
-                            "hours": float(ij.hours_per_day),
-                            "days": ij.days_per_week,
-                            "village": w.address_text or w.pincode or "Near you",
-                            "km": 2,
-                        },
-                        job_id=ij.id,
-                    )
-                if not init_jobs:
-                    for sj in supabase_sync.fetch_published_jobs(w.categories, w.min_daily_wage, limit=2):
-                        sms.send_sms(
-                            db,
-                            w.phone,
-                            "job_alert",
-                            w.language,
-                            {
-                                "job_code": sj.get("job_code", ""),
-                                "title": sj.get("title", "Helper"),
-                                "wage": int(sj.get("daily_wage") or 0),
-                                "hours": float(sj.get("hours_per_day") or 8),
-                                "days": int(sj.get("days_per_week") or 6),
-                                "village": w.address_text or w.pincode or "Near you",
-                                "km": 2,
-                            },
-                        )
-            supabase_sync.push_worker(w)
-            return _end_call(call, "done", value=w.name or "")
+            return _complete_registration(db, call, w, ctx)
         call.step = "safety_word"
         db.flush()
         return make_step(call)
 
     return _end_call(call, "ended_polite")
+
+
+def _complete_registration(db: Session, call: Call, w: Worker, ctx: dict) -> dict:
+    """Finalize worker registration, send welcome/job-alert SMS, and end call."""
+    w.status = "active"
+    call.step = "done"
+    log_event(
+        db,
+        "signup",
+        "worker_registered",
+        {
+            "phone": w.phone,
+            "pincode": w.pincode,
+            "categories": w.categories,
+            "daily_hours": ctx.get("daily_hours"),
+            "weekly_days": ctx.get("weekly_days"),
+        },
+        worker_id=w.id,
+    )
+    sms.send_sms(db, w.phone, "registered", w.language, {"name": w.name or "Friend"})
+    alerted = matching.alert_worker(db, w.id)
+    if not alerted:
+        local_q = select(Job).where(
+            Job.status == "published",
+            Job.openings > 0,
+            Job.daily_wage >= (w.min_daily_wage or 0),
+        )
+        if w.categories:
+            local_q = local_q.where(Job.category.in_(w.categories))
+        init_jobs = list(db.scalars(local_q.order_by(Job.daily_wage.desc()).limit(3)).all())
+        for ij in init_jobs:
+            sms.send_sms(
+                db,
+                w.phone,
+                "job_alert",
+                w.language,
+                {
+                    "job_code": ij.job_code,
+                    "title": ij.title,
+                    "wage": ij.daily_wage,
+                    "hours": float(ij.hours_per_day),
+                    "days": ij.days_per_week,
+                    "village": w.address_text or w.pincode or "Near you",
+                    "km": 2,
+                    "pay_unit": getattr(ij, "pay_unit", "day"),
+                    "monthly_salary": getattr(ij, "monthly_salary", None),
+                    "job_length": getattr(ij, "job_length", "short"),
+                    "training_given": getattr(ij, "training_given", False),
+                },
+                job_id=ij.id,
+            )
+        if not init_jobs:
+            for sj in supabase_sync.fetch_published_jobs(w.categories, w.min_daily_wage, limit=2):
+                sms.send_sms(
+                    db,
+                    w.phone,
+                    "job_alert",
+                    w.language,
+                    {
+                        "job_code": sj.get("job_code", ""),
+                        "title": sj.get("title", "Helper"),
+                        "wage": int(sj.get("daily_wage") or 0),
+                        "hours": float(sj.get("hours_per_day") or 8),
+                        "days": int(sj.get("days_per_week") or 6),
+                        "village": w.address_text or w.pincode or "Near you",
+                        "km": 2,
+                        "pay_unit": sj.get("pay_unit", "day"),
+                        "monthly_salary": sj.get("monthly_salary"),
+                        "job_length": sj.get("job_length", "short"),
+                        "training_given": sj.get("training_given", False),
+                    },
+                )
+    supabase_sync.push_worker(w)
+    return _end_call(call, "done", value=w.name or "")
 
 
 def _ensure_pincode(db: Session, pin: str | None) -> bool:
