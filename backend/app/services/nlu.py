@@ -189,18 +189,40 @@ def format_job_pitch(job: dict[str, Any], lang: str = "hi-IN") -> str:
     """Turn a job record into a natural, polite 1-sentence helpline description."""
     title = str(job.get("title") or "Helper")
     wage = job.get("daily_wage") or 0
+    pay_unit = str(job.get("pay_unit") or "day")
+    monthly = job.get("monthly_salary")
     pay_cycle = str(job.get("pay_cycle") or "daily")
+    job_length = str(job.get("job_length") or "short")
+    training_given = bool(job.get("training_given"))
     code = str(job.get("job_code") or "")
+    if pay_unit == "month" and monthly:
+        pay_str_hi = f"{monthly} रुपये महीना"
+        pay_str_en = f"{monthly} rupees a month"
+    else:
+        pay_str_hi = f"{wage} रुपये प्रतिदिन"
+        pay_str_en = f"{wage} rupees per day"
+    extras_hi, extras_en = [], []
+    if job_length == "long_term":
+        extras_hi.append("लंबा काम")
+        extras_en.append("long-term")
+    elif job_length == "seasonal":
+        extras_hi.append("मौसमी काम")
+        extras_en.append("seasonal")
+    if training_given:
+        extras_hi.append("ट्रेनिंग मिलेगी")
+        extras_en.append("training given")
+    extra_hi = (" (" + ", ".join(extras_hi) + ")") if extras_hi else ""
+    extra_en = (" (" + ", ".join(extras_en) + ")") if extras_en else ""
     fallback = (
-        f"आपके लिए {title} का काम उपलब्ध है, जिसमें {wage} रुपये प्रतिदिन मिलेंगे। काम कोड {code} है।"
+        f"आपके लिए {title} का काम उपलब्ध है, जिसमें {pay_str_hi} मिलेंगे{extra_hi}। काम कोड {code} है।"
         if lang == "hi-IN"
-        else f"We have a {title} job paying {wage} rupees per day, job code {code}."
+        else f"We have a {title} job paying {pay_str_en}{extra_en}, job code {code}."
     )
     prompt = (
         f"You are a polite Indian job helpline executive speaking in {lang}. "
-        "Describe this job in ONE natural, respectful spoken sentence (mention role, daily wage in rupees, and pay cycle; "
-        "write Hindi in Devanagari and English words like 'helper' or 'daily' in Latin script, no bullets or symbols): "
-        f"{json.dumps({'title': title, 'daily_wage': wage, 'pay_cycle': pay_cycle, 'job_code': code}, ensure_ascii=False)}"
+        "Describe this job in ONE natural, respectful spoken sentence (mention role, pay as offered per day or per month, job length if long-term/seasonal, and training if given; "
+        "write Hindi in Devanagari and English words like 'helper' or 'long-term' in Latin script, no bullets or symbols): "
+        f"{json.dumps({'title': title, 'pay': pay_str_en, 'job_length': job_length, 'training_given': training_given, 'pay_cycle': pay_cycle, 'job_code': code}, ensure_ascii=False)}"
     )
     try:
         out = _llm_generate(prompt, json_mode=False, timeout=5.0)
@@ -223,7 +245,14 @@ def rank_jobs_for_worker(
             "job_code": str(j.get("job_code") or ""),
             "title": str(j.get("title") or "Helper"),
             "category": str(j.get("category") or ""),
+            "pay": (
+                f"Rs {j.get('monthly_salary')}/month"
+                if j.get("pay_unit") == "month" and j.get("monthly_salary")
+                else f"Rs {int(j.get('daily_wage') or 0)}/day"
+            ),
             "daily_wage": int(j.get("daily_wage") or 0),
+            "job_length": str(j.get("job_length") or "short"),
+            "training_given": bool(j.get("training_given")),
             "distance_km": j.get("distance_km"),
             "hours_per_day": float(j.get("hours_per_day") or 8),
             "days_per_week": int(j.get("days_per_week") or 6),
@@ -235,7 +264,7 @@ def rank_jobs_for_worker(
         f"Worker: {json.dumps(worker_profile, ensure_ascii=False)}. "
         f"Jobs: {json.dumps(compact_jobs, ensure_ascii=False)}. "
         "Rank the jobs best-to-worst fit (closest distance_km within max_km, wage, category). "
-        'Return JSON: {"ranked": [{"job_code": "...", "pitch": "ONE short spoken sentence (under 15 words) with role, wage in rupees, and distance_km if present; Hindi in Devanagari + English loanwords in Latin, no symbols"}]}.'
+        'Return JSON: {"ranked": [{"job_code": "...", "pitch": "ONE short spoken sentence (under 18 words) with role, pay as offered (per month or per day), long-term/seasonal & training if true, and distance_km if present; Hindi in Devanagari + English loanwords in Latin, no symbols"}]}.'
     )
     try:
         raw = _llm_generate(prompt, json_mode=True, timeout=6.0)

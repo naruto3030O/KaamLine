@@ -1172,6 +1172,10 @@ def _job_summary(item, lang: str = "hi-IN") -> tuple[int, str, str]:
         "job_code": item.job_code,
         "title": item.title,
         "daily_wage": item.daily_wage,
+        "pay_unit": getattr(item, "pay_unit", "day"),
+        "monthly_salary": getattr(item, "monthly_salary", None),
+        "job_length": getattr(item, "job_length", "short"),
+        "training_given": getattr(item, "training_given", False),
         "pay_cycle": getattr(item, "pay_cycle", "daily"),
     }
     return int(item.id), str(item.job_code), nlu.format_job_pitch(job_dict, lang)
@@ -1268,6 +1272,10 @@ def _handle_menu_input(
                             "title": j.title,
                             "category": j.category,
                             "daily_wage": j.daily_wage,
+                            "pay_unit": getattr(j, "pay_unit", "day"),
+                            "monthly_salary": getattr(j, "monthly_salary", None),
+                            "job_length": getattr(j, "job_length", "short"),
+                            "training_given": getattr(j, "training_given", False),
                             "distance_km": dist,
                             "hours_per_day": float(getattr(j, "hours_per_day", 8)),
                             "days_per_week": int(getattr(j, "days_per_week", 6)),
@@ -1578,7 +1586,12 @@ def _handle_menu_input(
         if job is None:
             sb_job = supabase_sync.find_job_by_code(code)
             if sb_job is not None:
-                msg = f"Job {code} ({sb_job.get('title')}) is real, status {sb_job.get('status')}, Rs {sb_job.get('daily_wage')}/day"
+                pay_str = (
+                    f"Rs {sb_job.get('monthly_salary')}/month"
+                    if sb_job.get("pay_unit") == "month" and sb_job.get("monthly_salary")
+                    else f"Rs {sb_job.get('daily_wage')}/day"
+                )
+                msg = f"Job {code} ({sb_job.get('title')}) is real, status {sb_job.get('status')}, {pay_str}"
                 checked = {"id": int(sb_job.get("id") or 0), "job_code": code}
             else:
                 msg = f"Job code {code} is NOT a real Kaam Line job"
@@ -1586,8 +1599,21 @@ def _handle_menu_input(
             alerted = db.scalar(
                 select(JobAlert).where(JobAlert.job_id == job.id, JobAlert.worker_id == worker.id)
             )
+            pay_str = (
+                f"Rs {job.monthly_salary}/month"
+                if getattr(job, "pay_unit", "day") == "month" and getattr(job, "monthly_salary", None)
+                else f"Rs {job.daily_wage}/day"
+            )
+            extras = []
+            if getattr(job, "job_length", "short") == "long_term":
+                extras.append("long-term")
+            elif getattr(job, "job_length", "short") == "seasonal":
+                extras.append("seasonal")
+            if getattr(job, "training_given", False):
+                extras.append("training given")
+            extra_str = (", " + ", ".join(extras)) if extras else ""
             alert_txt = "and was sent to your number" if alerted else "but was not sent to your number"
-            msg = f"Job {code} ({job.title}) is real, status {job.status}, {alert_txt}"
+            msg = f"Job {code} ({job.title}, {pay_str}{extra_str}) is real, status {job.status}, {alert_txt}"
             checked = {"id": job.id, "job_code": code}
         ctx["checked_job"] = checked
         call.context = ctx

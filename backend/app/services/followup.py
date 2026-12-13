@@ -23,10 +23,16 @@ def _ensure_followup(db: Session, application_id: int, kind: str, due_at: dateti
 
 
 def on_hired(db: Session, application_id: int) -> None:
-    """Schedules day3 and day30 follow-ups."""
+    """Schedules day3 and day30 follow-ups (after first payday for monthly jobs)."""
     now = datetime.now(timezone.utc)
     _ensure_followup(db, application_id, "day3", now + timedelta(days=3))
-    _ensure_followup(db, application_id, "day30", now + timedelta(days=30))
+    day30_due = now + timedelta(days=30)
+    app_row = db.get(Application, application_id)
+    job = db.get(Job, app_row.job_id) if app_row else None
+    if job is not None and getattr(job, "pay_unit", "day") == "month" and job.start_date:
+        start_dt = datetime.combine(job.start_date, datetime.min.time(), tzinfo=timezone.utc)
+        day30_due = max(day30_due, start_dt + timedelta(days=31))
+    _ensure_followup(db, application_id, "day30", day30_due)
     log_event(db, "followup", "scheduled_followups", {"application_id": application_id})
 
 

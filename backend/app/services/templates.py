@@ -40,12 +40,12 @@ TEMPLATES: dict[str, dict[str, str]] = {
     },
     "job_alert": {
         "en-IN": (
-            "Job {job_code}: {title}, Rs {wage}/day, {hours}h x {days}d, {village} ({km} km). "
+            "Job {job_code}: {title}, {pay}{job_meta}, {hours}h x {days}d, {village} ({km} km). "
             "To apply: Call 1800 1800, say your secret word, press 4, and enter code {job_code}. "
             "Kaam Line never asks for money."
         ),
         "hi-IN": (
-            "काम कोड {job_code}: {title}, ₹{wage}/दिन, {hours} घं x {days} दिन, {village} ({km} km)। "
+            "काम कोड {job_code}: {title}, {pay}{job_meta}, {hours} घं x {days} दिन, {village} ({km} km)। "
             "आवेदन करने के लिए 1800 1800 पर कॉल करें, अपना गुप्त शब्द बोलें, 4 दबाएँ और कोड {job_code} डालें। "
             "काम लाइन कभी पैसे नहीं मांगती।"
         ),
@@ -65,8 +65,8 @@ TEMPLATES: dict[str, dict[str, str]] = {
         ),
     },
     "hired_receipt": {
-        "en-IN": "Hired by {business}: Rs {wage}/day, {hours}h/day, {pay_cycle} pay, starts {start_date}. Keep this SMS.",
-        "hi-IN": "{business} में काम पक्का: ₹{wage}/दिन, {hours}घं/दिन, {pay_cycle} भुगतान, शुरू {start_date}। यह SMS संभालकर रखें।",
+        "en-IN": "Hired by {business}: {pay}, {hours}h/day, {pay_cycle} pay{payment_info}, starts {start_date}. Keep this SMS.",
+        "hi-IN": "{business} में काम पक्का: {pay}, {hours}घं/दिन, {pay_cycle} भुगतान{payment_info}, शुरू {start_date}। यह SMS संभालकर रखें।",
     },
     "rejected": {
         "en-IN": "Update: Job {job_code} is filled or closed. We will send you new matching jobs soon.",
@@ -142,4 +142,36 @@ def render_template(template: str, lang: str, params: dict) -> str:
         return str(params.get("body", template))
 
     fmt = variants.get(lang) or variants.get("hi-IN") or variants.get("en-IN", "")
-    return fmt.format_map(_SafeDict(params))
+    enriched = dict(params)
+    if not enriched.get("pay"):
+        wage = enriched.get("wage", 0)
+        if enriched.get("pay_unit") == "month" and enriched.get("monthly_salary"):
+            enriched["pay"] = f"Rs {enriched['monthly_salary']}/month"
+        else:
+            enriched["pay"] = f"Rs {wage}/day"
+    if "job_meta" not in enriched:
+        meta_parts = []
+        jl = enriched.get("job_length")
+        if jl == "long_term":
+            meta_parts.append("लंबा काम" if lang == "hi-IN" else "long-term job")
+        elif jl == "seasonal":
+            meta_parts.append("मौसमी काम" if lang == "hi-IN" else "seasonal job")
+        if enriched.get("training_given"):
+            meta_parts.append("ट्रेनिंग मिलेगी" if lang == "hi-IN" else "training given")
+        enriched["job_meta"] = (", " + ", ".join(meta_parts)) if meta_parts else ""
+    if "payment_info" not in enriched:
+        pay_parts = []
+        pm = str(enriched.get("payment_method") or "").lower()
+        if pm == "upi":
+            pay_parts.append("UPI से" if lang == "hi-IN" else "via UPI")
+        elif pm == "bank":
+            pay_parts.append("बैंक से" if lang == "hi-IN" else "via Bank")
+        elif pm == "cash":
+            pay_parts.append("कैश में" if lang == "hi-IN" else "in Cash")
+        jl = enriched.get("job_length")
+        if jl == "long_term":
+            pay_parts.append("लंबा काम" if lang == "hi-IN" else "long-term")
+        elif jl == "seasonal":
+            pay_parts.append("मौसमी काम" if lang == "hi-IN" else "seasonal")
+        enriched["payment_info"] = (", " + ", ".join(pay_parts)) if pay_parts else ""
+    return fmt.format_map(_SafeDict(enriched))
