@@ -994,9 +994,9 @@ def _handle_register_input(
             sms.send_sms(db, call.phone, "raw", lang, {"body": body})
             ctx["retries"] = 0
             call.context = ctx
-            call.step = "work"
+            call.step = "work_groups"
             db.flush()
-            return _end_call(call, "work_guidance_sms_sent", transcript=spoken)
+            return make_step(call, transcript=spoken)
         ctx["retries"] = 0
         ctx["pending_work_cats"] = cats
         call.context = ctx
@@ -1041,7 +1041,7 @@ def _handle_register_input(
             w = _get_or_create_registering_worker(db, call.phone)
             merged = list(dict.fromkeys([*(w.categories or []), *cats]))[:3]
             w.categories = merged
-            call.step = "education" if len(merged) >= 3 or ctx.get("wants_to_learn") else "work_more"
+            call.step = "education" if len(merged) >= 3 else "work_more"
             db.flush()
             return make_step(call)
         call.step = "work_groups"

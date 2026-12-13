@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Phone, PhoneOff, Mail, ChevronUp, ChevronDown, Wifi } from 'lucide-react';
+import { Phone, PhoneOff, Mail, ChevronUp, ChevronDown, Signal } from 'lucide-react';
 import wallpaper from '../assets/wallpaper/keypad.webp';
 import { KAAMLINE_NUMBER, useCall, useMessages, usePhoneStore } from '../store/phoneStore';
 
@@ -164,7 +164,7 @@ export function KeypadPhone() {
         {/* Top status bar */}
         <div className="flex items-center justify-between border-b border-white/10 pb-1 text-[10px] text-sky-200/90">
           <div className="flex items-center gap-1">
-            <Wifi className="h-3 w-3 text-emerald-400" />
+            <Signal className="h-3 w-3 text-emerald-400" />
             <span className="font-medium tracking-tight">KaamNet</span>
           </div>
           <span className="font-mono text-[9px] text-slate-300">{simPhone.slice(-4)}</span>
