@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.events import log_event
 from app.models import AgentEvent, Application, Call, Complaint, ConsentLog, Employer, FollowUp, FraudReport, Job, JobAlert, Message, Pincode, Worker
-from app.services import ai_agent, applications, complaints, ivr_guard, schemes, listing_check, matching, nlu, pincode_places, sarvam, shield, sms, supabase_sync
+from app.services import ai_agent, applications, complaints, listing_check, matching, nlu, pincode_places, sarvam, shield, sms, supabase_sync
 from app.services.templates import normalize_digits
 
 LANG_MAP = {
@@ -546,65 +546,68 @@ WORK_GROUP_ROLES: dict[str, dict[str, tuple[str, str, str]]] = {
 }
 
 
-def _localities_for_pin(pin: str) -> list[pincode_places.Place]:
-    """Return all GeoNames localities for a 6-digit Indian PIN code."""
-    try:
-        return [p for p in pincode_places.places() if p.pincode == pin]
-    except Exception:
-        return []
+_PIN_LOCALITIES: dict[str, list[str]] | None = None
 
 
-def _matched_locality(address_text: str | None, pin_row: Pincode | None) -> tuple[bool, str | None]:
-    """Check if `address_text` matches any locality/district/state for `pin_row.pincode`.
+def _localities_for_pin(pin: str) -> list[str]:
+    """Return all locality names for `pin` from the GeoNames dataset (`pincodes_in.tsv.gz`)."""
+    global _PIN_LOCALITIES
+    if _PIN_LOCALITIES is None:
+        idx: dict[str, list[str]] = {}
+        try:
+            for p in pincode_places.places():
+                idx.setdefault(p.pincode, []).append(p.place)
+        except Exception:
+            idx = {}
+        _PIN_LOCALITIES = idx
+    return _PIN_LOCALITIES.get(pin, [])
 
-    Returns `(is_match, matched_place_name)`.
-    """
-    if not address_text or pin_row is None:
-        return True, None
-    ignore = {"demo", "india", "unknown", "area", "district", "state", "village", "city", "nagar", "road", "colony", "pur"}
+
+def _matched_locality(address_text: str | None, pin: str) -> str | None:
+    """If worker's address matches one of `pin`'s localities, return that exact locality name."""
+    if not address_text:
+        return None
+    ignore = {"demo", "india", "unknown", "area", "district", "state", "village", "city", "nagar", "road", "pura", "colony"}
     addr_lower = address_text.lower()
     addr_tokens = [w for w in re.findall(r"[a-zA-Z\u0900-\u097f]{3,}", addr_lower) if w not in ignore]
-    if not addr_tokens:
-        return True, None
-
-    all_locs = _localities_for_pin(pin_row.pincode)
-    # 1. Exact/substring match on any specific locality name under this pincode
-    for loc in all_locs:
-        lname = (loc.place or "").strip()
-        if lname and lname.lower() in addr_lower:
-            return True, lname
-    for loc in all_locs:
-        lname = (loc.place or "").strip()
-        ltoks = [w for w in re.findall(r"[a-zA-Z\u0900-\u097f]{3,}", lname.lower()) if w not in ignore]
-        if ltoks and any(t in addr_lower for t in ltoks):
-            return True, lname
-
-    # 2. Fallback: check village/district/state across pin_row + all_locs
-    place_parts = [pin_row.village or "", pin_row.district or "", pin_row.state or ""]
-    for loc in all_locs:
-        place_parts.extend([loc.place or "", loc.district or "", loc.state or ""])
-    place_text = " ".join(place_parts).lower()
-    place_tokens = [w for w in re.findall(r"[a-zA-Z\u0900-\u097f]{3,}", place_text) if w not in ignore]
-    if not place_tokens:
-        return True, None
-    if any(t in addr_lower for t in place_tokens) or any(t in place_text for t in addr_tokens):
-        return True, None
-    return False, None
+    for loc in _localities_for_pin(pin):
+        loc_lower = loc.lower()
+        if loc_lower in addr_lower:
+            return loc
+        loc_tokens = [w for w in re.findall(r"[a-zA-Z\u0900-\u097f]{3,}", loc_lower) if w not in ignore]
+        if loc_tokens and any(t in addr_lower for t in loc_tokens):
+            return loc
+        if addr_tokens and any(t in loc_lower for t in addr_tokens):
+            return loc
+    return None
 
 
 def _pincode_matches_address(address_text: str | None, pin_row: Pincode | None) -> bool:
-    """Return False if worker's spoken address clearly disagrees with the pincode's localities/district/state."""
-    matched, _ = _matched_locality(address_text, pin_row)
-    return matched
+    """Return False if worker's spoken address clearly disagrees with all localities/district/state of `pin_row`."""
+    if not address_text or pin_row is None:
+        return True
+    if _matched_locality(address_text, pin_row.pincode) is not None:
+        return True
+    ignore = {"demo", "india", "unknown", "area", "district", "state", "village", "city", "nagar", "road"}
+    place_parts = [pin_row.village or "", pin_row.district or "", pin_row.state or "", *_localities_for_pin(pin_row.pincode)]
+    place_text = " ".join(place_parts).lower()
+    place_tokens = [w for w in re.findall(r"[a-zA-Z\u0900-\u097f]{3,}", place_text) if w not in ignore]
+    addr_lower = address_text.lower()
+    addr_tokens = [w for w in re.findall(r"[a-zA-Z\u0900-\u097f]{3,}", addr_lower) if w not in ignore]
+    if not place_tokens or not addr_tokens:
+        return True
+    if any(t in addr_lower for t in place_tokens) or any(t in place_text for t in addr_tokens):
+        return True
+    return False
 
 
-def _format_pin_label(pin: str, pin_row: Pincode | None, matched_place: str | None = None) -> str:
+def _format_pin_label(pin: str, pin_row: Pincode | None, address_text: str | None = None) -> str:
     spaced = " ".join(pin)
     if pin_row is None:
         return spaced
-    primary = matched_place or pin_row.village
+    primary_place = _matched_locality(address_text, pin) or pin_row.village
     parts = []
-    for p in (primary, pin_row.district):
+    for p in (primary_place, pin_row.district):
         val = (p or "").strip()
         if val and val.lower() not in {"demo", "india", "unknown"} and val not in parts and not val.lower().startswith("area "):
             parts.append(val)
@@ -657,16 +660,6 @@ def start_call(
     """Handle `POST /calls`. Returns `(call, behaviour)`."""
     if "".join(to_number.split()) != "".join(settings.KAAMLINE_NUMBER.split()):
         return None, "unknown_number"
-
-    block = ivr_guard.blocked(db, from_phone)          # added by A: repeated off-topic calls
-    if block:
-        known = db.scalar(select(Worker).where(Worker.phone == from_phone))
-        call = Call(phone=from_phone, direction="in", purpose="menu", status="active", step="blocked",
-                    context={"lang": known.language if known and known.language else "hi-IN", "block": block})
-        db.add(call)
-        db.flush()
-        log_event(db, "fraud_shield", "blocked_call", {"phone": from_phone, "block": block})
-        return call, "connect"
 
     worker = db.scalar(select(Worker).where(Worker.phone == from_phone))
     if mode == "ai":
@@ -737,12 +730,6 @@ def answer_call(db: Session, call: Call) -> dict:
     call.status = "active"
     db.flush()
     ctx = call.context or {}
-    if call.step == "scheme_call":                         # added by A: government scheme follow-up call
-        return schemes.call_step(call, sarvam.tts, _clean_for_tts)
-    if call.step == "blocked":
-        msg = ivr_guard.text(ctx.get("block", "blocked_for_now"), ctx.get("lang", "hi-IN"))
-        call.status, call.ended_at = "completed", datetime.now(timezone.utc)
-        return make_step(call, ended=True) | {"prompt_text": msg, "audio_url": sarvam.tts(msg, ctx.get("lang", "hi-IN"))}
     if call.step == "ai_chat":
         lang = ctx.get("lang", "hi-IN")
         return {
@@ -819,16 +806,6 @@ def handle_input(
         except Exception:
             pass
 
-    if call.step == "scheme_call":                         # added by A: 1 repeats the scheme, anything else ends
-        return schemes.handle_call_input(db, call, d, sarvam.tts, _clean_for_tts)
-
-    if spoken and not d and call.step in GUARDED_STEPS:   # added by A: questions in the middle of a step
-        kind, reply = ivr_guard.judge(spoken, lang, call.step)
-        if kind == "answer" and call.step in ("work", "menu_edit_work"):
-            kind = "step"                                  # "what work can I do?" has its own guided flow there
-        if kind != "step":
-            return _guarded_reply(db, call, ctx, lang, spoken, kind, reply)
-
     if call.step == "ai_chat" or (call.step == "language" and spoken and not d):
         call.step = "ai_chat"
         user_msg = spoken or d
@@ -872,30 +849,6 @@ def handle_input(
         return _handle_scam_demo_input(db, call, ctx, d)
 
     return _handle_menu_input(db, call, ctx, lang, d, spoken)
-
-
-# Spoken steps where a question can come instead of an answer. Not the safety word or its check (any words
-# are a valid answer there) and not the wage-problem description (a complaint can sound like a question).
-GUARDED_STEPS = {"name", "address", "work", "distance", "daily_hours",
-                 "menu_edit_name", "menu_edit_address", "menu_edit_distance", "menu_edit_work"}
-
-
-def _guarded_reply(db: Session, call: Call, ctx: dict, lang: str, spoken: str, kind: str, reply: str | None) -> dict:
-    """Answer a Kaam Line question, or handle an off-topic one (redirect, warn, end), then repeat the step."""
-    if kind == "answer":
-        lead = reply or ""
-        log_event(db, "fraud_shield", "question_answered", {"step": call.step})
-    else:
-        outcome = ivr_guard.strike(db, call, ctx)
-        if outcome == "end":
-            msg = ivr_guard.text("end", lang)
-            res = _end_call(call, call.step, transcript=spoken)
-            return res | {"prompt_text": msg, "audio_url": sarvam.tts(msg, lang)}
-        lead = ivr_guard.text(outcome, lang)
-    db.flush()
-    res = make_step(call, transcript=spoken)
-    combined = f"{lead} {res['prompt_text']}".strip()
-    return res | {"prompt_text": combined, "audio_url": sarvam.tts(_clean_for_tts(combined, lang), lang)}
 
 
 def _end_call(call: Call, prompt_key: str, *, value: str = "", transcript: str | None = None) -> dict:
@@ -1073,9 +1026,8 @@ def _handle_register_input(
         call.context = ctx
         call.step = "pincode_confirm"
         db.flush()
-        matched, matched_place = _matched_locality(addr, pin_row)
-        label = _format_pin_label(pin, pin_row, matched_place)
-        prompt_key = "pincode_confirm" if matched else "pincode_confirm_mismatch"
+        label = _format_pin_label(pin, pin_row, addr)
+        prompt_key = "pincode_confirm" if _pincode_matches_address(addr, pin_row) else "pincode_confirm_mismatch"
         return make_step(call, prompt_key, value=label)
 
     if step == "pincode_confirm":
@@ -1393,10 +1345,23 @@ def _ensure_pincode(db: Session, pin: str | None) -> bool:
         return False
     if db.get(Pincode, p) is not None:
         return True
-    if pincode_places.ensure_pincode(db, p):
-        return True
     if not re.fullmatch(r"[1-9]\d{5}", p):
         return False
+    try:
+        m = pincode_places.main_place(p)
+        if m is not None:
+            db.execute(
+                text(
+                    "INSERT INTO pincodes (pincode, village, district, state, geo) "
+                    "VALUES (:p, :v, :d, :s, ST_SetSRID(ST_MakePoint(:lng, :lat), 4326)::geography) "
+                    "ON CONFLICT (pincode) DO NOTHING"
+                ),
+                {"p": p, "v": m.place, "d": m.district, "s": m.state, "lat": m.lat, "lng": m.lng},
+            )
+            db.flush()
+            return True
+    except Exception:
+        pass
 
     village, district, state = f"Area {p}", "India", "India"
     try:
@@ -1863,8 +1828,12 @@ def _handle_menu_input(
                 emp = db.get(Employer, job.employer_id)
                 _ensure_alert_before_apply(db, worker, job)
                 applications.apply(db, worker.id, jid, "call")
-                # One database (2026-12-13, A): applying does not use up an opening; openings are counted from
-                # hires (matching.openings_left), and the employer closes the job. No openings change here.
+                if (job.openings or 0) > 1:
+                    job.openings = job.openings - 1
+                    supabase_sync.decrement_job_openings(job.job_code, job.openings)
+                else:
+                    job.status = "closed"
+                    supabase_sync.decrement_job_openings(job.job_code, 0)
                 db.flush()
                 supabase_sync.push_application(worker, job.job_code, "call")
                 log_event(
@@ -2000,8 +1969,12 @@ def _handle_menu_input(
                 emp = db.get(Employer, job.employer_id)
                 _ensure_alert_before_apply(db, worker, job)
                 applications.apply(db, worker.id, jid, "call")
-                # One database (2026-12-13, A): applying does not use up an opening; openings are counted from
-                # hires (matching.openings_left), and the employer closes the job. No openings change here.
+                if (job.openings or 0) > 1:
+                    job.openings = job.openings - 1
+                    supabase_sync.decrement_job_openings(job.job_code, job.openings)
+                else:
+                    job.status = "closed"
+                    supabase_sync.decrement_job_openings(job.job_code, 0)
                 db.flush()
                 supabase_sync.push_application(worker, job.job_code, "call")
                 sms.send_sms(
@@ -2253,8 +2226,12 @@ def _handle_job_reminder_input(db: Session, call: Call, ctx: dict, lang: str, d:
             emp = db.get(Employer, job.employer_id)
             _ensure_alert_before_apply(db, worker, job)
             applications.apply(db, worker.id, job.id, "call")
-            # One database (2026-12-13, A): applying does not use up an opening; openings are counted from
-            # hires (matching.openings_left), and the employer closes the job. No openings change here.
+            if (job.openings or 0) > 1:
+                job.openings = job.openings - 1
+                supabase_sync.decrement_job_openings(job.job_code, job.openings)
+            else:
+                job.status = "closed"
+                supabase_sync.decrement_job_openings(job.job_code, 0)
             db.flush()
             supabase_sync.push_application(worker, job.job_code, "call")
             sms.send_sms(

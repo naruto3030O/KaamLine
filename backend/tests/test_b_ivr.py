@@ -314,3 +314,13 @@ def test_work_guidance_10th_pass_sends_sms_and_resumes(client):
     assert step["step"] == "work_more"
     step = c.post(f"/api/phone/calls/{call_id}/input", data={"digit": "1"}, headers=headers).json()
     assert step["step"] == "distance"
+
+
+def test_multi_locality_pincode_matches_krishna_nagar_110051():
+    from app.services.ivr import _format_pin_label, _pincode_matches_address
+    from app.models import Pincode
+
+    pin_row = Pincode(pincode="110051", village="Ram Nagar", district="East Delhi", state="Delhi")
+    assert _pincode_matches_address("Krishna Nagar, Delhi", pin_row) is True
+    assert "Krishna Nagar" in _format_pin_label("110051", pin_row, "Krishna Nagar, Delhi")
+    assert _pincode_matches_address("Mumbai", pin_row) is False
