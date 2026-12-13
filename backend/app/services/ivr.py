@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.events import log_event
 from app.models import AgentEvent, Application, Call, Complaint, ConsentLog, Employer, FollowUp, FraudReport, Job, JobAlert, Message, Pincode, Worker
-from app.services import ai_agent, applications, complaints, ivr_guard, schemes, listing_check, matching, nlu, sarvam, shield, sms, supabase_sync
+from app.services import ai_agent, applications, complaints, ivr_guard, schemes, listing_check, matching, nlu, pincode_places, sarvam, shield, sms, supabase_sync
 from app.services.templates import normalize_digits
 
 LANG_MAP = {
@@ -546,29 +546,65 @@ WORK_GROUP_ROLES: dict[str, dict[str, tuple[str, str, str]]] = {
 }
 
 
-def _pincode_matches_address(address_text: str | None, pin_row: Pincode | None) -> bool:
-    """Return False if worker's spoken address clearly disagrees with the pincode's village/district/state."""
+def _localities_for_pin(pin: str) -> list[pincode_places.Place]:
+    """Return all GeoNames localities for a 6-digit Indian PIN code."""
+    try:
+        return [p for p in pincode_places.places() if p.pincode == pin]
+    except Exception:
+        return []
+
+
+def _matched_locality(address_text: str | None, pin_row: Pincode | None) -> tuple[bool, str | None]:
+    """Check if `address_text` matches any locality/district/state for `pin_row.pincode`.
+
+    Returns `(is_match, matched_place_name)`.
+    """
     if not address_text or pin_row is None:
-        return True
-    ignore = {"demo", "india", "unknown", "area", "district", "state", "village", "city", "nagar", "road"}
-    place_parts = [pin_row.village or "", pin_row.district or "", pin_row.state or ""]
-    place_text = " ".join(place_parts).lower()
-    place_tokens = [w for w in re.findall(r"[a-zA-Z\u0900-\u097f]{3,}", place_text) if w not in ignore]
+        return True, None
+    ignore = {"demo", "india", "unknown", "area", "district", "state", "village", "city", "nagar", "road", "colony", "pur"}
     addr_lower = address_text.lower()
     addr_tokens = [w for w in re.findall(r"[a-zA-Z\u0900-\u097f]{3,}", addr_lower) if w not in ignore]
-    if not place_tokens or not addr_tokens:
-        return True
+    if not addr_tokens:
+        return True, None
+
+    all_locs = _localities_for_pin(pin_row.pincode)
+    # 1. Exact/substring match on any specific locality name under this pincode
+    for loc in all_locs:
+        lname = (loc.place or "").strip()
+        if lname and lname.lower() in addr_lower:
+            return True, lname
+    for loc in all_locs:
+        lname = (loc.place or "").strip()
+        ltoks = [w for w in re.findall(r"[a-zA-Z\u0900-\u097f]{3,}", lname.lower()) if w not in ignore]
+        if ltoks and any(t in addr_lower for t in ltoks):
+            return True, lname
+
+    # 2. Fallback: check village/district/state across pin_row + all_locs
+    place_parts = [pin_row.village or "", pin_row.district or "", pin_row.state or ""]
+    for loc in all_locs:
+        place_parts.extend([loc.place or "", loc.district or "", loc.state or ""])
+    place_text = " ".join(place_parts).lower()
+    place_tokens = [w for w in re.findall(r"[a-zA-Z\u0900-\u097f]{3,}", place_text) if w not in ignore]
+    if not place_tokens:
+        return True, None
     if any(t in addr_lower for t in place_tokens) or any(t in place_text for t in addr_tokens):
-        return True
-    return False
+        return True, None
+    return False, None
 
 
-def _format_pin_label(pin: str, pin_row: Pincode | None) -> str:
+def _pincode_matches_address(address_text: str | None, pin_row: Pincode | None) -> bool:
+    """Return False if worker's spoken address clearly disagrees with the pincode's localities/district/state."""
+    matched, _ = _matched_locality(address_text, pin_row)
+    return matched
+
+
+def _format_pin_label(pin: str, pin_row: Pincode | None, matched_place: str | None = None) -> str:
     spaced = " ".join(pin)
     if pin_row is None:
         return spaced
+    primary = matched_place or pin_row.village
     parts = []
-    for p in (pin_row.village, pin_row.district):
+    for p in (primary, pin_row.district):
         val = (p or "").strip()
         if val and val.lower() not in {"demo", "india", "unknown"} and val not in parts and not val.lower().startswith("area "):
             parts.append(val)
@@ -1037,8 +1073,9 @@ def _handle_register_input(
         call.context = ctx
         call.step = "pincode_confirm"
         db.flush()
-        label = _format_pin_label(pin, pin_row)
-        prompt_key = "pincode_confirm" if _pincode_matches_address(addr, pin_row) else "pincode_confirm_mismatch"
+        matched, matched_place = _matched_locality(addr, pin_row)
+        label = _format_pin_label(pin, pin_row, matched_place)
+        prompt_key = "pincode_confirm" if matched else "pincode_confirm_mismatch"
         return make_step(call, prompt_key, value=label)
 
     if step == "pincode_confirm":
@@ -1355,6 +1392,8 @@ def _ensure_pincode(db: Session, pin: str | None) -> bool:
     if not re.fullmatch(r"\d{6}", p):
         return False
     if db.get(Pincode, p) is not None:
+        return True
+    if pincode_places.ensure_pincode(db, p):
         return True
     if not re.fullmatch(r"[1-9]\d{5}", p):
         return False
