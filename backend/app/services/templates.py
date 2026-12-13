@@ -40,14 +40,26 @@ TEMPLATES: dict[str, dict[str, str]] = {
     },
     "job_alert": {
         "en-IN": (
-            "Job {job_code}: {title}, {pay}{job_meta}, {hours}h x {days}d, {village} ({km} km). "
+            "Job {job_code}: {title}, {pay}{usual_note}{job_meta}, {hours}h x {days}d, {village} ({km} km). "
             "To apply: Call 1800 1800, press 4, and enter code {job_code}. "
             "Kaam Line never asks for money."
         ),
         "hi-IN": (
-            "काम कोड {job_code}: {title}, {pay}{job_meta}, {hours} घं x {days} दिन, {village} ({km} km)। "
+            "काम कोड {job_code}: {title}, {pay}{usual_note}{job_meta}, {hours} घं x {days} दिन, {village} ({km} km)। "
             "आवेदन करने के लिए 1800 1800 पर कॉल करें, 4 दबाएँ और कोड {job_code} डालें। "
             "काम लाइन कभी पैसे नहीं मांगती।"
+        ),
+    },
+    "job_groups": {
+        "en-IN": (
+            "Kaam Line work groups. Reply with a number: "
+            "1 Construction, 2 Farming, 3 Driving/Delivery, 4 Repair/ITI, "
+            "5 Factory, 6 Shop/Office, 7 Beauty/Tailoring/Home, 8 Hotel/Health/Security."
+        ),
+        "hi-IN": (
+            "काम लाइन: काम के समूह। नंबर भेजें: "
+            "1 निर्माण 2 खेती 3 गाड़ी/डिलीवरी 4 मरम्मत/ITI "
+            "5 फ़ैक्टरी 6 दुकान/ऑफ़िस 7 ब्यूटी/सिलाई/घर 8 होटल/स्वास्थ्य/सुरक्षा।"
         ),
     },
     "applied": {
@@ -97,8 +109,18 @@ TEMPLATES: dict[str, dict[str, str]] = {
         "hi-IN": "ठीक है, काम {job_code} छोड़ दिया गया। हम अन्य काम भेजेंगे।",
     },
     "screening_confirmed": {
-        "en-IN": "Confirmed! {business} knows you are coming for screening.",
-        "hi-IN": "पक्का हो गया! {business} को बता दिया गया है कि आप आएंगे।",
+        "en-IN": (
+            "Confirmed! {business}{place_part}{emp_phone_part}. "
+            "Never pay anything. Tell a family member where you are going. You may bring someone with you. Problem? Call 1800 1800."
+        ),
+        "hi-IN": (
+            "{business} के साथ जांच पक्की{place_part}{emp_phone_part}। "
+            "कभी भी पैसे न दें। घर पर बताकर जाएं और चाहें तो किसी को साथ ले जाएं। समस्या हो तो 1800 1800 पर कॉल करें।"
+        ),
+    },
+    "screening_checkin": {
+        "en-IN": "Safety check-in for {business}: Did you reach safely? Reply 1=Yes, 2=There was a problem.",
+        "hi-IN": "{business} में जांच के लिए सुरक्षित पहुंच गए? 1=हाँ सुरक्षित हूँ, 2=कोई समस्या है।",
     },
     "screening_declined": {
         "en-IN": "Noted that you cannot attend screening for {business}.",
@@ -149,6 +171,16 @@ def render_template(template: str, lang: str, params: dict) -> str:
             enriched["pay"] = f"Rs {enriched['monthly_salary']}/month"
         else:
             enriched["pay"] = f"Rs {wage}/day"
+    if "usual_note" not in enriched:
+        from app.services.listing_config import USUAL_DAILY_WAGE
+
+        cat = str(enriched.get("category") or "")
+        usual = USUAL_DAILY_WAGE.get(cat)
+        if usual and enriched.get("pay_unit") != "month":
+            lo, hi = int(usual * 0.9), int(usual * 1.1)
+            enriched["usual_note"] = f" (आसपास दर: Rs {lo}-{hi})" if lang == "hi-IN" else f" (usual here: Rs {lo}-{hi})"
+        else:
+            enriched["usual_note"] = ""
     if "job_meta" not in enriched:
         meta_parts = []
         jl = enriched.get("job_length")

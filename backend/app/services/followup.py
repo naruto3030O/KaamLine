@@ -48,10 +48,11 @@ def _trigger_followup_contact(db: Session, fu: FollowUp) -> bool:
     business = emp.business_name if emp else "Employer"
     wage = app_row.agreed_daily_wage or job.daily_wage
 
+    tpl = "screening_checkin" if fu.kind == "screening_checkin" else "followup_check"
     sms.send_sms(
         db,
         worker.phone,
-        "followup_check",
+        tpl,
         worker.language,
         {"business": business, "number": settings.KAAMLINE_NUMBER},
         job_id=job.id,

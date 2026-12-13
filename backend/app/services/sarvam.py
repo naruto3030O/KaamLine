@@ -201,3 +201,15 @@ def translate_text(text: str, source_lang: str, target_lang: str) -> str:
     except Exception as exc:
         log.warning("Sarvam translate failed: %s", exc)
         return text
+
+
+def prewarm_static_prompts(prompts: dict[str, dict[str, str]]) -> int:
+    """Pre-synthesize and disk-cache static IVR prompts that contain no placeholders."""
+    warmed = 0
+    for texts in prompts.values():
+        for lang, body in texts.items():
+            if "{" in body:
+                continue
+            if tts(body, lang):
+                warmed += 1
+    return warmed

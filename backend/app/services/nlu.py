@@ -308,6 +308,7 @@ def extract_work_preferences(text: str, lang: str = "hi-IN") -> dict[str, Any]:
         "min_daily_wage (integer rupees/day or null), "
         "daily_hours (integer 1-12 or null), "
         "weekly_days (integer 1-7 or null), "
+        "wants_to_learn (boolean: true if worker says they have no skill yet and want to learn/fresher), "
         f"summary (very short 1-sentence confirmation in {lang}). "
         f"Utterance: {cleaned!r}"
     )
@@ -338,6 +339,8 @@ def extract_work_preferences(text: str, lang: str = "hi-IN") -> dict[str, Any]:
         if not cats:
             cats = ["other"]
         data = {"categories": cats}
+        if any(k in low for k in ("seekhna", "sikhna", "learn", "fresher", "koi kaam nahi", "नहीं आता", "सीखना")):
+            data["wants_to_learn"] = True
 
     result: dict[str, Any] = {}
     if isinstance(data.get("categories"), list):

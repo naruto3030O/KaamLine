@@ -7,11 +7,11 @@ from sqlalchemy.orm import Session
 from app.core.auth import ApiError
 from app.core.config import settings
 from app.core.events import log_event
-from app.models import Call, Employer, FollowUp, Job, Message, Worker
+from app.models import Application, Call, Employer, FollowUp, Job, Message, Worker
 from app.services import applications, complaints, supabase_sync
 from app.services.templates import normalize_digits, render_template
 
-REPLYABLE_TEMPLATES = {"job_alert", "screening_invite", "followup_check"}
+REPLYABLE_TEMPLATES = {"job_alert", "screening_invite", "followup_check", "screening_checkin"}
 
 
 def send_sms(
@@ -235,17 +235,46 @@ def handle_inbound_sms(db: Session, phone: str, raw_body: str) -> tuple[Message,
                 else:
                     reply_id = send_sms(db, phone, "help", lang, {})
         elif latest.template == "screening_invite" and latest.application_id is not None:
+            app_row = db.get(Application, latest.application_id)
+            job = db.get(Job, app_row.job_id) if app_row else None
+            emp = db.get(Employer, job.employer_id) if job else None
+            bname = emp.business_name if emp else "Employer"
             if norm == "1":
                 applications.confirm_screening(db, latest.application_id)
+                place_part = f" ({job.village})" if getattr(job, "village", None) else ""
+                emp_phone_part = (
+                    f", Contact: {emp.phone}"
+                    if emp is not None and emp.verification == "verified" and emp.phone
+                    else ""
+                )
                 reply_id = send_sms(
-                    db, phone, "screening_confirmed", lang, {"business": "Employer"},
+                    db,
+                    phone,
+                    "screening_confirmed",
+                    lang,
+                    {"business": bname, "place_part": place_part, "emp_phone_part": emp_phone_part},
                     application_id=latest.application_id,
+                )
+                due = (app_row.screening_at + timedelta(hours=2)) if (app_row and app_row.screening_at) else (datetime.now(timezone.utc) + timedelta(hours=2))
+                log_event(
+                    db,
+                    "followup",
+                    "screening_checkin_scheduled",
+                    {"application_id": latest.application_id, "due_at": due.isoformat()},
+                    job_id=job.id if job else None,
+                    worker_id=worker.id,
                 )
             else:
                 reply_id = send_sms(
-                    db, phone, "screening_declined", lang, {"business": "Employer"},
+                    db, phone, "screening_declined", lang, {"business": bname},
                     application_id=latest.application_id,
                 )
+        elif latest.template == "screening_checkin" and latest.application_id is not None:
+            if norm == "1":
+                reply_id = send_sms(db, phone, "followup_good", lang, {}, application_id=latest.application_id)
+            else:
+                complaints.record_outcome(db, latest.application_id, "screening_checkin", "unsafe_or_issue", "Screening check-in SMS reply 2")
+                reply_id = send_sms(db, phone, "followup_calling", lang, {}, application_id=latest.application_id)
         elif latest.template == "followup_check" and latest.application_id is not None:
             fu = db.scalar(
                 select(FollowUp)

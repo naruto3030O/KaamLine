@@ -113,6 +113,26 @@ PROMPTS: dict[str, dict[str, str]] = {
         "hi-IN": "आपने {value} का काम चुना है। अगर यह सही है तो 1 दबाएँ, या दोबारा बोलने के लिए 2 दबाएँ।",
         "en-IN": "You chose {value}. Press 1 if that is correct, or 2 to say it again.",
     },
+    "work_groups": {
+        "hi-IN": "सही काम सुनते ही नंबर दबाएँ: 1 निर्माण, 2 खेती, 3 गाड़ी और डिलीवरी, 4 मरम्मत और ITI, 5 फ़ैक्टरी, 6 दुकान और ऑफ़िस, 7 ब्यूटी/सिलाई/घर, 8 होटल/स्वास्थ्य/सुरक्षा। पूरी सूची SMS पर पाने के लिए 9 दबाएँ।",
+        "en-IN": "Press a group number: 1 Construction, 2 Farming, 3 Driving and delivery, 4 Repair and ITI, 5 Factory, 6 Shop and office, 7 Beauty, tailoring and home, 8 Hotel, health and security. Press 9 for the full list by SMS.",
+    },
+    "work_group_roles": {
+        "hi-IN": "{value}। इस समूह में कोई भी काम करने के लिए 1 दबाएँ, या समूह बदलने के लिए 2 दबाएँ।",
+        "en-IN": "{value}. Press 1 to pick this group, or 2 to hear the groups again.",
+    },
+    "work_groups_sms_sent": {
+        "hi-IN": "काम के सभी 8 समूह SMS पर भेज दिए गए हैं। अब अपना काम बोलें या 1 से 8 दबाएँ।",
+        "en-IN": "Sent the 8 work groups by SMS. Now tell me your work or press 1 to 8.",
+    },
+    "work_more": {
+        "hi-IN": "कोई और काम भी जोड़ना चाहते हैं? हाँ के लिए 1 दबाएँ, या आगे बढ़ने के लिए 2 दबाएँ।",
+        "en-IN": "Would you like to add another type of work? Press 1 for yes, or 2 to continue.",
+    },
+    "education": {
+        "hi-IN": "आपकी पढ़ाई कितनी है? 1 आठवीं, 2 दसवीं, 3 बारहवीं, 4 ITI या डिप्लोमा, 5 ग्रेजुएट, या छोड़ने के लिए 0 दबाएँ।",
+        "en-IN": "What is your education level? Press 1 for 8th, 2 for 10th, 3 for 12th, 4 for ITI or diploma, 5 for graduate, or 0 to skip.",
+    },
     "distance": {
         "hi-IN": "बीप के बाद बताइए कि आप घर से कितने किलोमीटर दूर तक काम करने जा सकते हैं?",
         "en-IN": "After the beep, please tell me how many kilometres from home you can travel for work.",
@@ -348,6 +368,10 @@ STEP_EXPECT: dict[str, tuple[str, int, int]] = {
     "pincode_confirm": ("dtmf", 1, 0),
     "work": ("speech", 0, 10),
     "work_voice_confirm": ("dtmf", 1, 0),
+    "work_groups": ("dtmf", 1, 0),
+    "work_group_roles": ("dtmf", 1, 0),
+    "work_more": ("dtmf", 1, 0),
+    "education": ("dtmf", 1, 0),
     "distance": ("speech", 0, 10),
     "distance_confirm": ("dtmf", 1, 0),
     "wage": ("dtmf", 5, 0),
@@ -445,6 +469,19 @@ def _get_or_create_registering_worker(db: Session, phone: str) -> Worker:
         db.add(w)
         db.flush()
     return w
+
+
+WORK_GROUPS = {
+    "1": (["construction"], "निर्माण: राजमिस्त्री, पेंटर, बढ़ई, वेल्डर, टाइल मिस्त्री", "Construction: mason, painter, carpenter, welder, tile fitter"),
+    "2": (["farm"], "खेती: खेत मज़दूर, फ़सल कटाई, डेयरी, मुर्गी पालन, ट्रैक्टर", "Farming: farm worker, harvest, dairy, poultry, tractor driver"),
+    "3": (["driving", "delivery"], "गाड़ी और डिलीवरी: ड्राइवर, ट्रक, ई-रिक्शा, डिलीवरी, लोडिंग", "Driving and delivery: driver, truck, e-rickshaw, delivery, loader"),
+    "4": (["electrical", "plumbing"], "मरम्मत और ITI: बिजली, प्लंबर, मोबाइल/AC रिपेयर, सोलर फ़िटर", "Repair and ITI: electrician, plumber, mobile or AC repair, solar fitter"),
+    "5": (["factory"], "फ़ैक्टरी और गोदाम: मशीन ऑपरेटर, पैकिंग, हेल्पर, फ़िटर, गोदाम", "Factory and warehouse: machine operator, packing, helper, fitter, warehouse"),
+    "6": (["shop"], "दुकान और ऑफ़िस: दुकान सेल्स, कैशियर, कंप्यूटर, बैंक मित्र, टेलीकॉलर", "Shop and office: shop sales, cashier, computer operator, bank mitra, telecaller"),
+    "7": (["tailoring", "domestic"], "ब्यूटी, सिलाई और घर: ब्यूटी पार्लर, सिलाई, रसोइया, घरेलू काम, सफ़ाई", "Beauty, tailoring and home: parlour, tailor, cook, house help, cleaning"),
+    "8": (["other"], "होटल, स्वास्थ्य और सुरक्षा: होटल हेल्पर, वेटर, वार्ड हेल्पर, सुरक्षा गार्ड", "Hotel, health and security: hotel helper, waiter, ward helper, security guard"),
+}
+EDUCATION_MAP = {"1": "8th", "2": "10th", "3": "12th", "4": "iti_diploma", "5": "graduate", "0": None}
 
 
 def _resume_step_for_worker(db: Session, worker: Worker) -> str:
@@ -857,16 +894,55 @@ def _handle_register_input(
         return make_step(call)
 
     if step == "work":
+        if d == "9":
+            sms.send_sms(db, call.phone, "job_groups", lang, {})
+            call.step = "work_groups"
+            db.flush()
+            return make_step(call, "work_groups_sms_sent")
         if not spoken:
             retries = ctx.get("retries", 0) + 1
-            if retries >= 3:
-                return _end_call(call, "ended_polite")
+            if retries >= 2:
+                ctx["retries"] = 0
+                call.context = ctx
+                call.step = "work_groups"
+                db.flush()
+                return make_step(call)
             ctx["retries"] = retries
             call.context = ctx
             return make_step(call)
+        low = spoken.lower()
+        if any(k in low for k in ("कौन-कौन", "kaun kaun", "list", "options", "समूह")):
+            ctx["retries"] = 0
+            call.context = ctx
+            call.step = "work_groups"
+            db.flush()
+            return make_step(call)
+        if any(k in low for k in ("नहीं आता", "सीखना", "seekhna", "sikhna", "learn", "fresher", "koi kaam nahi")):
+            ctx["wants_to_learn"] = True
+            ctx["retries"] = 0
+            call.context = ctx
+            call.step = "work_groups"
+            db.flush()
+            return make_step(call)
         prefs = nlu.extract_work_preferences(spoken, lang)
+        if prefs.get("wants_to_learn"):
+            ctx["wants_to_learn"] = True
+            ctx["retries"] = 0
+            call.context = ctx
+            call.step = "work_groups"
+            db.flush()
+            return make_step(call)
         cats = prefs.get("categories") or []
         if not cats:
+            retries = ctx.get("retries", 0) + 1
+            if retries >= 2:
+                ctx["retries"] = 0
+                call.context = ctx
+                call.step = "work_groups"
+                db.flush()
+                return make_step(call)
+            ctx["retries"] = retries
+            call.context = ctx
             return make_step(call)
         ctx["retries"] = 0
         ctx["pending_work_cats"] = cats
@@ -876,14 +952,63 @@ def _handle_register_input(
         work_label = ", ".join(cats)
         return make_step(call, value=work_label, transcript=spoken)
 
+    if step == "work_groups":
+        if d == "9":
+            sms.send_sms(db, call.phone, "job_groups", lang, {})
+            return make_step(call, "work_groups_sms_sent")
+        grp = WORK_GROUPS.get(d)
+        if not grp:
+            return make_step(call)
+        ctx["pending_group"] = d
+        call.context = ctx
+        call.step = "work_group_roles"
+        db.flush()
+        label = grp[1] if lang == "hi-IN" else grp[2]
+        return make_step(call, value=label)
+
+    if step == "work_group_roles":
+        if d == "1":
+            grp = WORK_GROUPS.get(str(ctx.get("pending_group") or ""))
+            cats = grp[0] if grp else ["other"]
+            w = _get_or_create_registering_worker(db, call.phone)
+            merged = list(dict.fromkeys([*(w.categories or []), *cats]))[:3]
+            w.categories = merged
+            call.step = "education" if len(merged) >= 3 or ctx.get("wants_to_learn") else "work_more"
+            db.flush()
+            return make_step(call)
+        call.step = "work_groups"
+        db.flush()
+        return make_step(call)
+
     if step == "work_voice_confirm":
         if d == "1":
             w = _get_or_create_registering_worker(db, call.phone)
-            w.categories = ctx.get("pending_work_cats") or ["other"]
-            call.step = "distance"
+            existing = list(w.categories or [])
+            new_cats = ctx.get("pending_work_cats") or ["other"]
+            merged = list(dict.fromkeys([*existing, *new_cats]))[:3]
+            w.categories = merged
+            call.step = "education" if len(merged) >= 3 else "work_more"
             db.flush()
             return make_step(call)
         call.step = "work"
+        db.flush()
+        return make_step(call)
+
+    if step == "work_more":
+        if d == "1":
+            call.step = "work"
+            db.flush()
+            return make_step(call)
+        call.step = "education"
+        db.flush()
+        return make_step(call)
+
+    if step == "education":
+        if d not in EDUCATION_MAP:
+            return make_step(call)
+        ctx["education"] = EDUCATION_MAP[d]
+        call.context = ctx
+        call.step = "distance"
         db.flush()
         return make_step(call)
 

@@ -115,10 +115,14 @@ def test_missed_call_callback_and_full_registration(client, monkeypatch):
     step = send_input(digit="1")
     assert step["step"] == "work"
 
-    # Work (voice-only): speak work type -> confirm -> distance -> wage -> hours -> days
+    # Work (voice-only): speak work type -> confirm -> work_more (2) -> education (4 ITI) -> distance
     step = send_input(text="construction and delivery")
     assert step["step"] == "work_voice_confirm"
     step = send_input(digit="1")
+    assert step["step"] == "work_more"
+    step = send_input(digit="2")
+    assert step["step"] == "education"
+    step = send_input(digit="4")
     assert step["step"] == "distance"
 
     # Distance (voice-only): 10 km + confirm -> daily_hours (no wage step)
@@ -227,3 +231,40 @@ def test_resume_incomplete_registration_after_name_and_address(client):
     resumed = c.post(f"/api/phone/calls/{call_id2}/answer", headers=headers).json()
     assert resumed["step"] == "pincode"
     assert "not complete yet" in resumed["prompt_text"]
+
+
+def test_want_to_learn_and_work_groups_sms(client):
+    c, _ = client
+    phone = "+919876543222"
+    headers = {"X-Sim-Key": settings.SIMULATOR_KEY}
+
+    call_id = c.post("/api/phone/calls", json={"from": phone, "to": settings.KAAMLINE_NUMBER}, headers=headers).json()["call_id"]
+    c.post(f"/api/phone/calls/{call_id}/answer", headers=headers)
+    c.post(f"/api/phone/calls/{call_id}/input", data={"digit": "2"}, headers=headers)
+    c.post(f"/api/phone/calls/{call_id}/input", data={"digit": "1"}, headers=headers)
+    c.post(f"/api/phone/calls/{call_id}/input", data={"digit": "1"}, headers=headers)
+    c.post(f"/api/phone/calls/{call_id}/input", data={"text": "Sita"}, headers=headers)
+    c.post(f"/api/phone/calls/{call_id}/input", data={"digit": "1"}, headers=headers)
+    c.post(f"/api/phone/calls/{call_id}/input", data={"text": "Rampur"}, headers=headers)
+    c.post(f"/api/phone/calls/{call_id}/input", data={"digit": "1"}, headers=headers)
+    c.post(f"/api/phone/calls/{call_id}/input", data={"digit": "999001"}, headers=headers)
+    step = c.post(f"/api/phone/calls/{call_id}/input", data={"digit": "1"}, headers=headers).json()
+    assert step["step"] == "work"
+
+    # Worker says they have no skill yet and want to learn -> goes to 8 work groups
+    step = c.post(f"/api/phone/calls/{call_id}/input", data={"text": "I want to learn, fresher"}, headers=headers).json()
+    assert step["step"] == "work_groups"
+
+    # Press 9 -> sends 8-group SMS and stays on work_groups
+    step = c.post(f"/api/phone/calls/{call_id}/input", data={"digit": "9"}, headers=headers).json()
+    assert step["step"] == "work_groups"
+    msgs = c.get(f"/api/phone/{phone}/messages", headers=headers).json()
+    assert any("1 Construction" in m["body"] for m in msgs)
+
+    # Pick group 6 (Shop/Office) -> confirm -> education -> distance
+    step = c.post(f"/api/phone/calls/{call_id}/input", data={"digit": "6"}, headers=headers).json()
+    assert step["step"] == "work_group_roles"
+    step = c.post(f"/api/phone/calls/{call_id}/input", data={"digit": "1"}, headers=headers).json()
+    assert step["step"] == "education"
+    step = c.post(f"/api/phone/calls/{call_id}/input", data={"digit": "2"}, headers=headers).json()
+    assert step["step"] == "distance"
