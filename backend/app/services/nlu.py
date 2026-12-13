@@ -251,6 +251,27 @@ def rank_jobs_for_worker(
     """Rank jobs by worker fit using Groq and attach a 1-sentence personalized pitch."""
     if not jobs:
         return []
+    if len(jobs) == 1:
+        j = dict(jobs[0])
+        title = str(j.get("title") or "Helper")
+        monthly = j.get("monthly_salary")
+        pay_str = (
+            f"{monthly} रुपये महीना"
+            if j.get("pay_unit") == "month" and monthly
+            else f"{int(j.get('daily_wage') or 0)} रुपये रोज़"
+        ) if lang == "hi-IN" else (
+            f"{monthly} rupees a month"
+            if j.get("pay_unit") == "month" and monthly
+            else f"{int(j.get('daily_wage') or 0)} rupees a day"
+        )
+        dist = j.get("distance_km")
+        dist_str = (f", {dist} km दूर" if lang == "hi-IN" else f", {dist} km away") if dist is not None else ""
+        j["ai_pitch"] = (
+            f"आपके लिए {title} का काम है, {pay_str}{dist_str}।"
+            if lang == "hi-IN"
+            else f"We found {title}, {pay_str}{dist_str}."
+        )
+        return [j]
     compact_jobs = [
         {
             "job_code": str(j.get("job_code") or ""),
