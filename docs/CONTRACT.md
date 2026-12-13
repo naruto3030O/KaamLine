@@ -361,6 +361,7 @@ Replies are **digits only**, so they work on any keypad.
 | `registered` | name | none |
 | `job_alert` | job_code, title, wage, hours, days, village, km, trust (employer trust score 0-100; please show it, e.g. "Employer trust 80/100") | `1` apply, `2` not interested, `1 4821` apply to that job code |
 | `job_choice` | count, lines, codes (added 2026-12-13 by A: jobs on the same days, one line each "1) Mason helper, Rampur 2 km, Rs 500/day, 6 days, code 4821", Hindi lines for every language except en-IN) | `1 <code>` applies to the chosen job |
+| `scheme_info` | scheme, summary, where (added 2026-12-13 by A: a government scheme that fits the worker's work, from backend/data/schemes.json; no reply within an hour brings a `scheme_call`) | any reply counts as answered |
 | `applied` | job_code, business | none |
 | `screening_invite` | business, date_time, place | `1` I will come, `2` I cannot |
 | `hired_receipt` | business, wage, hours, pay_cycle, start_date | none (this is the worker's proof of the promise) |
@@ -397,6 +398,15 @@ Added by A: `POST /jobs/sms-preview` (the `job_alert` text for unsaved job field
 Added by A: `GET /complaints?status=`, `POST /complaints/{id}/resolve|dismiss`, `GET /employers?verification=`, `GET /workers?q=` (name or last phone digits). `POST /employers/{id}/verify` on a suspended employer restores them and reopens the jobs their suspension closed; it returns `jobs_reopened`. `GET /agent-events` without `after` returns the latest 50; each event has a plain `summary` sentence (first names only, never phone numbers).
 
 **Error codes used by A's endpoints** (all in the shape from 2.4): `VALIDATION`, `UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`, `METHOD_NOT_ALLOWED`, `RATE_LIMITED`, `EMAIL_TAKEN`, `PHONE_TAKEN`, `INVALID_CREDENTIALS`, `EMPLOYER_SUSPENDED`, `JOB_NOT_FOUND`, `JOB_NOT_EDITABLE`, `JOB_NOT_DRAFT`, `JOB_NOT_OPEN`, `JOB_NOT_IN_REVIEW`, `JOB_CLOSED`, `APPLICATION_NOT_FOUND`, `INVALID_STATUS`, `WAGE_BELOW_POSTED`, `OPENINGS_FILLED`, `NOT_ALERTED`, `ALREADY_APPLIED`, `WORKER_NOT_ACTIVE`, `NOT_HIRED`, `COMPLAINT_NOT_FOUND`, `COMPLAINT_NOT_OPEN`, `EMPLOYER_NOT_FOUND`, `WORKER_NOT_FOUND`, `CODE_EXHAUSTED`, `TRUST_TOO_LOW` (trust score below 60: cannot create or publish jobs), `APPLY_BY_PASSED` (publishing a job whose last day to apply is over).
+
+**One database, openings (2026-12-13).** Both websites use one API and one database. Applying never changes
+`jobs.openings`; filled places are counted from hires (`matching.openings_left`) and the employer closes a job.
+Workers see trust in words, not numbers: `job_alert` params carry `trust_note` (" · भरोसेमंद मालिक" etc.,
+85+ very trusted, 70-84 trusted, below 70 being checked) and `jobs_for_worker` items carry `trust_words`.
+**Classic IVR guard:** at the spoken steps name, address, work, distance, daily_hours and menu_edit_*, a Kaam Line
+question is answered and the step repeated; off-topic gets a fixed redirect, then a warning, then the call ends
+(agent_events fraud_shield/call_ended_off_topic). The 2nd such ended call blocks the number for 7 days, the 3rd for
+30 days, the 4th or more always (calls.step `blocked`). See app/services/ivr_guard.py.
 
 **Trust score (2026-12-12).** Starts at 60, verified +20, each job finished "all good" +5, each open complaint -10 (paid less, unsafe) or -20 (not paid, asked for money). Below 60 an employer cannot post or publish jobs until an admin resolves or dismisses the complaints.
 
