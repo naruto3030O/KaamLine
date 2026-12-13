@@ -180,7 +180,7 @@ export default function Landing() {
           </div>
           <div className="self-end lg:text-right">
             <p className="text-sm text-muted">{t('kaamlineNumber')}</p>
-            <p className="font-display text-3xl font-bold text-accent">1800 000 0000</p>
+            <p className="font-display text-3xl font-bold text-accent">1800 1800</p>
             <p className="text-sm text-muted">{t('demoNumberNote')}</p>
           </div>
         </div>
