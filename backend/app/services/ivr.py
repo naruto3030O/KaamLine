@@ -105,6 +105,10 @@ PROMPTS: dict[str, dict[str, str]] = {
         "hi-IN": "आपने पिन कोड {value} दर्ज किया है। सही होने पर 1 दबाएँ, या बदलने के लिए 2 दबाएँ।",
         "en-IN": "You entered PIN code {value}. Press 1 to confirm, or 2 to change it.",
     },
+    "pincode_confirm_mismatch": {
+        "hi-IN": "ध्यान दें: पिन कोड {value} आपके बताए पते से अलग लगता है। अगर यही सही है तो 1 दबाएँ, या सही पिन कोड डालने के लिए 2 दबाएँ।",
+        "en-IN": "Note: PIN code {value} looks different from the area you said. Press 1 if this PIN is right, or 2 to enter it again.",
+    },
     "work": {
         "hi-IN": "बीप के बाद बताइए कि आप किस तरह का काम करना चाहते हैं, जैसे प्लंबिंग, फैक्ट्री, दुकान या डिलीवरी।",
         "en-IN": "After the beep, please tell me what kind of work you want, such as plumbing, factory, shop, or delivery.",
@@ -542,6 +546,35 @@ WORK_GROUP_ROLES: dict[str, dict[str, tuple[str, str, str]]] = {
 }
 
 
+def _pincode_matches_address(address_text: str | None, pin_row: Pincode | None) -> bool:
+    """Return False if worker's spoken address clearly disagrees with the pincode's village/district/state."""
+    if not address_text or pin_row is None:
+        return True
+    ignore = {"demo", "india", "unknown", "area", "district", "state", "village", "city", "nagar", "road"}
+    place_parts = [pin_row.village or "", pin_row.district or "", pin_row.state or ""]
+    place_text = " ".join(place_parts).lower()
+    place_tokens = [w for w in re.findall(r"[a-zA-Z\u0900-\u097f]{3,}", place_text) if w not in ignore]
+    addr_lower = address_text.lower()
+    addr_tokens = [w for w in re.findall(r"[a-zA-Z\u0900-\u097f]{3,}", addr_lower) if w not in ignore]
+    if not place_tokens or not addr_tokens:
+        return True
+    if any(t in addr_lower for t in place_tokens) or any(t in place_text for t in addr_tokens):
+        return True
+    return False
+
+
+def _format_pin_label(pin: str, pin_row: Pincode | None) -> str:
+    spaced = " ".join(pin)
+    if pin_row is None:
+        return spaced
+    parts = []
+    for p in (pin_row.village, pin_row.district):
+        val = (p or "").strip()
+        if val and val.lower() not in {"demo", "india", "unknown"} and val not in parts and not val.lower().startswith("area "):
+            parts.append(val)
+    return f"{spaced} ({', '.join(parts)})" if parts else spaced
+
+
 def _resume_step_for_worker(db: Session, worker: Worker) -> str:
     """Pick the step to resume an incomplete registration after name & address are saved."""
     last_call = db.scalar(
@@ -947,11 +980,16 @@ def _handle_register_input(
         pin = d[:6]
         if not _ensure_pincode(db, pin):
             return make_step(call, "pincode_invalid")
+        pin_row = db.get(Pincode, pin)
+        w = _get_or_create_registering_worker(db, call.phone)
+        addr = w.address_text or ctx.get("pending_address") or ""
         ctx["pending_pincode"] = pin
         call.context = ctx
         call.step = "pincode_confirm"
         db.flush()
-        return make_step(call, value=" ".join(pin))
+        label = _format_pin_label(pin, pin_row)
+        prompt_key = "pincode_confirm" if _pincode_matches_address(addr, pin_row) else "pincode_confirm_mismatch"
+        return make_step(call, prompt_key, value=label)
 
     if step == "pincode_confirm":
         if d == "1":

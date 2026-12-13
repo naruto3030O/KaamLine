@@ -105,13 +105,17 @@ def test_missed_call_callback_and_full_registration(client, monkeypatch):
     step = send_input(digit="000000")
     assert step["step"] == "pincode"
 
-    # Valid demo PIN 999001 -> confirm (2 to re-enter, then 1 to confirm)
-    step = send_input(digit="999001")
+    # Mismatched demo PIN 999002 (Sitapur Khurd vs Rampur) warns the user -> 2 to re-enter
+    step = send_input(digit="999002")
     assert step["step"] == "pincode_confirm"
+    assert "different from the area" in step["prompt_text"]
     step = send_input(digit="2")
     assert step["step"] == "pincode"
+    # Matching demo PIN 999001 (Rampur) confirms cleanly without mismatch warning
     step = send_input(digit="999001")
     assert step["step"] == "pincode_confirm"
+    assert "different from the area" not in step["prompt_text"]
+    assert "Rampur" in step["prompt_text"]
     step = send_input(digit="1")
     assert step["step"] == "work"
 
