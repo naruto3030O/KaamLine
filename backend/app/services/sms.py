@@ -265,6 +265,8 @@ def handle_inbound_sms(db: Session, phone: str, raw_body: str) -> tuple[Message,
                     worker_id=worker.id,
                 )
             else:
+                if job is not None:
+                    applications.decline(db, worker.id, job.id)
                 reply_id = send_sms(
                     db, phone, "screening_declined", lang, {"business": bname},
                     application_id=latest.application_id,

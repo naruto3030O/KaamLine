@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.events import log_event
 from app.models import AgentEvent, Application, Call, Complaint, ConsentLog, Employer, FollowUp, FraudReport, Job, JobAlert, Message, Pincode, Worker
-from app.services import ai_agent, applications, complaints, matching, nlu, sarvam, shield, sms, supabase_sync
+from app.services import ai_agent, applications, complaints, listing_check, matching, nlu, sarvam, shield, sms, supabase_sync
 from app.services.templates import normalize_digits
 
 LANG_MAP = {
@@ -447,6 +447,15 @@ def make_step(
     if ended:
         expect, max_digits, max_seconds = ("none", 0, 0)
     prompt_text = _prompt(key, lang, value=value)
+    ctx_map = dict(call.context or {})
+    if ctx_map.pop("fraud_warn", False):
+        call.context = ctx_map
+        warn = (
+            "काम लाइन कभी पैसे नहीं मांगती। रिपोर्ट करने के लिए 0 दबाएँ। "
+            if lang == "hi-IN"
+            else "Kaam Line never asks for money. Press 0 to report this. "
+        )
+        prompt_text = warn + prompt_text
     spoken_text = _clean_for_tts(prompt_text, lang)
     return {
         "call_id": call.id,
@@ -662,6 +671,15 @@ def handle_input(
     lang = ctx.get("lang", "hi-IN")
     d = normalize_digits(digit or "").rstrip("#") if digit is not None else ""
     spoken = (text or "").strip()
+    if spoken:
+        try:
+            scan = listing_check.scan_text(spoken, lang, use_llm=False)
+            level = str(scan.get("level") or "safe")
+            log_event(db, "fraud_shield", "transcript_scanned", {"level": level, "step": call.step})
+            if level == "danger":
+                ctx["fraud_warn"] = True
+        except Exception:
+            pass
 
     if call.step == "ai_chat" or (call.step == "language" and spoken and not d):
         call.step = "ai_chat"
@@ -1845,7 +1863,10 @@ def _handle_menu_input(
             .limit(1)
         )
         if app_row is not None:
-            complaints.record_outcome(db, app_row.id, "job_end", outcome, summary)
+            if any(k in spoken.lower() for k in ("paise", "money", "fee", "deposit", "पैसे", "रुपये मांग")):
+                complaints.file_complaint(db, app_row.id, "asked_money", summary)
+            else:
+                complaints.record_outcome(db, app_row.id, "job_end", outcome, summary)
         log_event(
             db,
             "followup",
