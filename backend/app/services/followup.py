@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.events import log_event
-from app.models import Application, Call, Employer, FollowUp, Job, Worker
+from app.models import AgentEvent, Application, Call, Employer, FollowUp, Job, Message, Worker
 from app.services import sms
 
 
@@ -99,14 +99,61 @@ def on_job_ended(db: Session, application_id: int) -> None:
 
 
 def run_due_followups(db: Session, force_all: bool = False) -> int:
-    """Trigger all due (or all unanswered when force_all=True) follow-ups."""
+    """Trigger all due (or all unanswered when force_all=True) follow-ups and screening check-ins."""
+    now = datetime.now(timezone.utc)
     q = select(FollowUp).where(FollowUp.answered_at.is_(None))
     if not force_all:
-        q = q.where(FollowUp.due_at <= datetime.now(timezone.utc))
+        q = q.where(FollowUp.due_at <= now)
     rows = db.scalars(q.order_by(FollowUp.due_at.asc())).all()
 
     count = 0
     for fu in rows:
         if _trigger_followup_contact(db, fu):
             count += 1
+
+    # Also trigger due 2-hour screening safety check-ins scheduled on screening confirmation.
+    scheduled = db.scalars(
+        select(AgentEvent)
+        .where(AgentEvent.agent == "followup", AgentEvent.action == "screening_checkin_scheduled")
+        .order_by(AgentEvent.id.asc())
+    ).all()
+    for ev in scheduled:
+        detail = ev.detail or {}
+        app_id = detail.get("application_id")
+        due_raw = detail.get("due_at")
+        if not app_id:
+            continue
+        if not force_all and due_raw:
+            try:
+                if datetime.fromisoformat(str(due_raw)) > now:
+                    continue
+            except ValueError:
+                pass
+        already_sent = db.scalar(
+            select(Message.id).where(
+                Message.application_id == int(app_id),
+                Message.template == "screening_checkin",
+            ).limit(1)
+        )
+        if already_sent is not None:
+            continue
+        app_row = db.get(Application, int(app_id))
+        if app_row is None:
+            continue
+        worker = db.get(Worker, app_row.worker_id)
+        job = db.get(Job, app_row.job_id)
+        if worker is None or job is None or worker.status == "deleted":
+            continue
+        emp = db.get(Employer, job.employer_id)
+        business = emp.business_name if emp else "Employer"
+        sms.send_sms(
+            db,
+            worker.phone,
+            "screening_checkin",
+            worker.language,
+            {"business": business},
+            job_id=job.id,
+            application_id=app_row.id,
+        )
+        count += 1
     return count

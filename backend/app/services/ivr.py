@@ -137,10 +137,6 @@ PROMPTS: dict[str, dict[str, str]] = {
         "hi-IN": "आगे बढ़ने के लिए 1 दबाएँ, या एक और काम जोड़ने के लिए 2 दबाएँ।",
         "en-IN": "Press 1 to continue, or press 2 to add another type of work.",
     },
-    "education": {
-        "hi-IN": "आपकी पढ़ाई कितनी है? 1 आठवीं, 2 दसवीं, 3 बारहवीं, 4 ITI या डिप्लोमा, 5 ग्रेजुएट, या छोड़ने के लिए 0 दबाएँ।",
-        "en-IN": "What is your education level? Press 1 for 8th, 2 for 10th, 3 for 12th, 4 for ITI or diploma, 5 for graduate, or 0 to skip.",
-    },
     "distance": {
         "hi-IN": "बीप के बाद बताइए कि आप घर से कितने किलोमीटर दूर तक काम करने जा सकते हैं?",
         "en-IN": "After the beep, please tell me how many kilometres from home you can travel for work.",
@@ -379,7 +375,6 @@ STEP_EXPECT: dict[str, tuple[str, int, int]] = {
     "work_groups": ("dtmf", 1, 0),
     "work_group_roles": ("dtmf", 1, 0),
     "work_more": ("dtmf", 1, 0),
-    "education": ("dtmf", 1, 0),
     "distance": ("speech", 0, 10),
     "distance_confirm": ("dtmf", 1, 0),
     "wage": ("dtmf", 5, 0),
@@ -564,7 +559,6 @@ def _resume_step_for_worker(db: Session, worker: Worker) -> str:
         "work_groups": "work_groups",
         "work_group_roles": "work_groups",
         "work_more": "work_more",
-        "education": "education",
         "distance": "distance",
         "distance_confirm": "distance",
         "daily_hours": "daily_hours",
@@ -1258,6 +1252,7 @@ def _complete_registration(db: Session, call: Call, w: Worker, ctx: dict) -> dic
             "categories": w.categories,
             "daily_hours": ctx.get("daily_hours"),
             "weekly_days": ctx.get("weekly_days"),
+            "wants_to_learn": bool(ctx.get("wants_to_learn")),
         },
         worker_id=w.id,
     )
@@ -1499,10 +1494,20 @@ def _handle_menu_input(
                 call.step = "menu_apps"
                 db.flush()
                 return make_step(call, "menu_no_jobs")
+            reg_ev = db.scalar(
+                select(AgentEvent)
+                .where(AgentEvent.worker_id == worker.id, AgentEvent.action == "worker_registered")
+                .order_by(AgentEvent.id.desc())
+                .limit(1)
+            )
+            wants_to_learn = bool((reg_ev.detail or {}).get("wants_to_learn")) if reg_ev else False
+            if wants_to_learn:
+                job_dicts.sort(key=lambda j: (0 if j.get("training_given") else 1, j.get("distance_km") or 999))
             worker_profile = {
                 "categories": worker.categories or [],
                 "min_daily_wage": worker.min_daily_wage,
                 "max_km": max_km,
+                "wants_to_learn": wants_to_learn,
                 "address_text": worker.address_text or "",
                 "pincode": worker.pincode or "",
             }

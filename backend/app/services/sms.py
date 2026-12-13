@@ -11,7 +11,18 @@ from app.models import Application, Call, Employer, FollowUp, Job, Message, Work
 from app.services import applications, complaints, supabase_sync
 from app.services.templates import normalize_digits, render_template
 
-REPLYABLE_TEMPLATES = {"job_alert", "screening_invite", "followup_check", "screening_checkin"}
+REPLYABLE_TEMPLATES = {"job_alert", "screening_invite", "followup_check", "screening_checkin", "job_groups"}
+
+_SMS_GROUP_ROLES = {
+    "1": ("राजमिस्त्री, पेंटर, बढ़ई, वेल्डर, टाइल मिस्त्री", "Mason, Painter, Carpenter, Welder, Tile fitter"),
+    "2": ("खेत मज़दूर, फ़सल कटाई, डेयरी, मुर्गी पालन, ट्रैक्टर चालक", "Farm worker, Harvest, Dairy, Poultry, Tractor driver"),
+    "3": ("ड्राइवर, ट्रक चालक, ई-रिक्शा, डिलीवरी, लोडिंग", "Driver, Truck driver, E-rickshaw, Delivery, Loader"),
+    "4": ("बिजली मिस्त्री, प्लंबर, मोबाइल रिपेयर, AC रिपेयर, बाइक मैकेनिक", "Electrician, Plumber, Mobile repair, AC repair, Bike mechanic"),
+    "5": ("मशीन ऑपरेटर, पैकिंग, फ़ैक्टरी हेल्पर, फ़िटर, गोदाम", "Machine operator, Packing, Factory helper, Fitter, Warehouse"),
+    "6": ("दुकान सेल्स, कैशियर, कंप्यूटर ऑपरेटर, बैंक मित्र, टेलीकॉलर", "Shop sales, Cashier, Computer operator, Bank mitra, Telecaller"),
+    "7": ("ब्यूटी पार्लर, सिलाई, रसोइया, घरेलू काम, सफ़ाई", "Beauty parlour, Tailor, Cook, House help, Cleaning"),
+    "8": ("होटल हेल्पर, वेटर, वार्ड हेल्पर, सुरक्षा गार्ड", "Hotel helper, Waiter, Ward helper, Security guard"),
+}
 
 
 def send_sms(
@@ -207,9 +218,29 @@ def handle_inbound_sms(db: Session, phone: str, raw_body: str) -> tuple[Message,
             reply_id = _apply_for_job(db, worker, job, lang)
         else:
             reply_id = _apply_supabase_job(db, worker, parts[1], lang)
+    elif norm in {"3", "4", "5", "6", "7", "8"}:
+        latest = _latest_replyable(db, phone)
+        if latest is not None and latest.template == "job_groups":
+            roles_hi, roles_en = _SMS_GROUP_ROLES[norm]
+            body = (
+                f"काम लाइन: {roles_hi}। 1800 1800 पर कॉल करके अपना काम बोलें।"
+                if lang == "hi-IN"
+                else f"Kaam Line: {roles_en}. Call 1800 1800 and say the job name you want."
+            )
+            reply_id = send_sms(db, phone, "raw", lang, {"body": body})
+        else:
+            reply_id = send_sms(db, phone, "help", lang, {})
     elif norm in {"1", "2"}:
         latest = _latest_replyable(db, phone)
-        if latest is None or worker is None:
+        if latest is not None and latest.template == "job_groups":
+            roles_hi, roles_en = _SMS_GROUP_ROLES[norm]
+            body = (
+                f"काम लाइन: {roles_hi}। 1800 1800 पर कॉल करके अपना काम बोलें।"
+                if lang == "hi-IN"
+                else f"Kaam Line: {roles_en}. Call 1800 1800 and say the job name you want."
+            )
+            reply_id = send_sms(db, phone, "raw", lang, {"body": body})
+        elif latest is None or worker is None:
             reply_id = send_sms(db, phone, "help", lang, {})
         elif latest.template == "job_alert":
             job = db.get(Job, latest.job_id) if latest.job_id is not None else None

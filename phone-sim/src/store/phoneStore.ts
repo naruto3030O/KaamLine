@@ -322,8 +322,9 @@ export const usePhoneStore = create<PhoneStore>((set, get) => ({
     if (call.status === 'active' && call.submitting) return;
     playDtmf(digit, soundEnabled);
 
-    // During active DTMF call step
+    // During active DTMF call step (barge-in: stop AI speech immediately)
     if (call.status === 'active' && call.expect === 'dtmf' && !call.ended) {
+      stopPromptAudio();
       if (digit === '*' && (call.step === 'pincode' || call.step === 'menu_edit_pincode')) {
         if (call.dtmfBuffer.length > 0) {
           set((s) => ({ call: { ...s.call, dtmfBuffer: s.call.dtmfBuffer.slice(0, -1) } }));
