@@ -232,8 +232,10 @@ export function KeypadPhone() {
               <div className="min-h-[56px] break-all rounded-lg bg-slate-950/80 px-2.5 py-2 font-mono text-xl font-semibold tracking-wider text-white ring-1 ring-white/10">
                 {dialed || <span className="text-slate-600">_</span>}
               </div>
-              <div className="text-[10px] text-slate-400">
-                Press green key to call {dialed ? '' : `(${KAAMLINE_NUMBER})`}
+              {/* Stays while typing, so the tester always knows which number to dial */}
+              <div className="text-[11px] leading-snug text-slate-300">
+                Type and call at <span className="font-semibold text-sky-300">1800-1800</span>
+                <span className="block text-[10px] text-slate-500">then press the green key</span>
               </div>
             </div>
           )}
