@@ -1002,7 +1002,20 @@ def _handle_register_input(
         call.context = ctx
         call.step = "work_voice_confirm"
         db.flush()
-        work_label = ", ".join(cats)
+        cat_labels_hi = {
+            "construction": "निर्माण",
+            "farm": "खेती",
+            "driving": "ड्राइविंग",
+            "delivery": "डिलीवरी",
+            "electrical": "बिजली का काम",
+            "plumbing": "प्लंबिंग",
+            "factory": "फ़ैक्टरी",
+            "shop": "दुकान और ऑफ़िस",
+            "tailoring": "सिलाई या ब्यूटी पार्लर",
+            "domestic": "घरेलू काम",
+            "other": "होटल या सुरक्षा",
+        }
+        work_label = ", ".join(cat_labels_hi.get(c, c) for c in cats) if lang == "hi-IN" else ", ".join(cats)
         return make_step(call, value=work_label, transcript=spoken)
 
     if step == "work_groups":

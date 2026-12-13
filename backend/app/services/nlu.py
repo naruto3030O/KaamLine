@@ -324,7 +324,7 @@ def extract_work_preferences(text: str, lang: str = "hi-IN") -> dict[str, Any]:
         "education (one of '8th', '10th', '12th', 'iti_diploma', 'graduate', or null), "
         "suggested_groups (array of integers 1-8 from [1:Construction, 2:Farming, 3:Driving/Delivery, 4:Repair/ITI, 5:Factory, 6:Shop/Office, 7:Beauty/Tailoring/Home, 8:Hotel/Health/Security] when needs_guidance is true), "
         f"summary (very short 1-sentence confirmation in {lang}). "
-        "IMPORTANT: If the worker is asking what jobs they can do or only stating education (e.g. '10th pass hu kya kar sakta hu'), set categories to [] and needs_guidance to true. Never guess 'other' unless they name a specific job."
+        "IMPORTANT: If the worker is asking what jobs they can do or only stating education (e.g. '10th pass hu kya kar sakta hu'), set categories to [] and needs_guidance to true. Never guess 'other' unless they name a specific job. Note: 'computer operator' maps ONLY to ['shop'], not 'factory'."
         f" Utterance: {cleaned!r}"
     )
     try:
@@ -341,7 +341,7 @@ def extract_work_preferences(text: str, lang: str = "hi-IN") -> dict[str, Any]:
         kw_map = {
             "farm": ["farm", "kheti", "खेती", "harvest", "dairy", "poultry", "tractor", "डेयरी", "मुर्गी", "ट्रैक्टर", "खेत"],
             "construction": ["construction", "mason", "mistri", "painter", "carpenter", "welder", "tile", "निर्माण", "मिस्त्री", "पेंटर", "बढ़ई", "वेल्डर", "टाइल"],
-            "factory": ["factory", "packing", "warehouse", "operator", "fitter", "quality", "फैक्ट्री", "फ़ैक्टरी", "पैकिंग", "गोदाम", "ऑपरेटर", "फ़िटर"],
+            "factory": ["factory", "packing", "warehouse", "machine operator", "fitter", "quality", "फैक्ट्री", "फ़ैक्टरी", "पैकिंग", "गोदाम", "मशीन ऑपरेटर", "फ़िटर"],
             "shop": ["shop", "store", "dukaan", "cashier", "computer", "telecaller", "sales", "bank", "दुकान", "कैशियर", "कंप्यूटर", "टेलीकॉलर", "सेल्स"],
             "delivery": ["delivery", "courier", "loader", "loading", "डिलीवरी", "लोडिंग"],
             "driving": ["driving", "driver", "truck", "rickshaw", "ड्राइवर", "ड्राइविंग", "ट्रक", "रिक्शा"],
