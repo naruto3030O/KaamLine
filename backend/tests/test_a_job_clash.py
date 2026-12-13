@@ -97,3 +97,8 @@ def test_open_ended_jobs_count_as_running_for_a_while():
     long_term = J(start_date=start, end_date=None, job_length="long_term")
     later = J(start_date=start + dt.timedelta(days=30), end_date=None, job_length="short")
     assert not matching.jobs_clash(short, later) and matching.jobs_clash(long_term, later)
+
+
+def test_workers_see_trust_in_words_not_numbers():
+    assert matching.trust_words(90, "hi-IN") == "बहुत भरोसेमंद मालिक" and matching.trust_words(80, "en-IN") == "Trusted employer"
+    assert matching.trust_words(60, "hi-IN") == "मालिक की जाँच जारी" and matching.trust_words(65, "ta-IN") == "मालिक की जाँच जारी"

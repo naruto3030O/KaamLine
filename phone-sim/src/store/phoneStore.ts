@@ -12,6 +12,7 @@ import {
   sendInboundSms,
   translateToEnglish,
   triggerScamDemo,
+  sendSchemeDemo,
   type ApiPhoneMessage,
   type IvrStep,
 } from '../api/phoneApi';
@@ -130,6 +131,7 @@ interface PhoneStore {
   setReminderDelaySec: (sec: number) => void;
   triggerRemindersDemo: (immediate?: boolean) => Promise<void>;
   triggerScam: (type: 'sms' | 'call') => Promise<void>;
+  sendScheme: () => Promise<void>;
 }
 
 const IDLE_CALL: CallState = {
@@ -252,7 +254,7 @@ function applyStep(
 
 export const usePhoneStore = create<PhoneStore>((set, get) => ({
   mode: 'keypad',
-  callMode: 'ivr',
+  callMode: 'ivr', // Classic IVR only: the step-by-step menu tested best (AI Voice option removed from the UI)
   simPhone: DEMO_SIMS.find((s) => s.label === 'New Worker')!.phone, // New Worker: quick registration testing
   soundEnabled: true,
   dialed: '',
@@ -754,6 +756,20 @@ export const usePhoneStore = create<PhoneStore>((set, get) => ({
       await get().pollState();
     } catch {
       set({ backendOnline: false });
+    }
+  },
+
+  sendScheme: async () => {
+    const { simPhone } = get();
+    try {
+      const res = await sendSchemeDemo(simPhone);
+      get().addTranscript('system', res.sent
+        ? 'Government scheme SMS sent. If there is no reply, "Reminder call" rings about it.'
+        : 'This worker has had every scheme that fits their work.');
+      await get().pollState();
+      if (get().keypadScreen === 'inbox' || get().smartApp === 'messages') await get().loadMessages();
+    } catch {
+      get().addTranscript('system', 'Register this number first: schemes are chosen by the work they do.');
     }
   },
 

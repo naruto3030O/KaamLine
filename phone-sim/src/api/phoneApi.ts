@@ -123,6 +123,14 @@ export function runRemindersDemo(
   });
 }
 
+/** Added by A: send this worker the next government scheme that fits their work. */
+export function sendSchemeDemo(phone: string): Promise<{ sent: boolean; scheme: string | null }> {
+  return phoneFetch('/api/phone/demo/send-scheme', {
+    method: 'POST',
+    body: JSON.stringify({ phone }),
+  });
+}
+
 export function triggerScamDemo(
   phone: string,
   type: 'sms' | 'call'

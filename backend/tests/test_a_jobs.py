@@ -92,7 +92,7 @@ def test_sms_preview_without_saving(client):
     assert r.status_code == 200
     sms = r.json()["sms_preview"]
     assert "Mason helper" in sms and "Rs 500/day" in sms and "Rampur" in sms and "never asks for money" in sms
-    assert "Employer trust 60/100" in sms
+    assert "Employer being checked." in sms and "/100" not in sms
     assert client.get("/api/employer/jobs", headers=h).json() == []   # nothing was saved
 
 

@@ -1,4 +1,4 @@
-import { BellRing, Clock, PhoneIncoming, Plus, ShieldAlert } from 'lucide-react';
+import { BellRing, Clock, Landmark, PhoneIncoming, Plus, ShieldAlert } from 'lucide-react';
 import { DEMO_SIMS, usePhoneStore } from '../store/phoneStore';
 import { ThemedSelect } from './ThemedSelect';
 
@@ -9,8 +9,8 @@ export const lockedClass = (locked: boolean) =>
 /** Right column: who is holding the phone, who answers the call, and scenes to show the jury. */
 export function Controls() {
   const {
-    call, callMode, setCallMode, simPhone, setSimPhone, createNewSim, registered,
-    triggerFollowupsDemo, reminderDelaySec, setReminderDelaySec, triggerRemindersDemo, triggerScam,
+    call, simPhone, setSimPhone, createNewSim, registered,
+    triggerFollowupsDemo, reminderDelaySec, setReminderDelaySec, triggerRemindersDemo, triggerScam, sendScheme,
   } = usePhoneStore();
   const youth = DEMO_SIMS.filter((s) => s.youth);
   const others = DEMO_SIMS.filter((s) => !s.youth && s.label !== 'New Worker');
@@ -43,32 +43,18 @@ export function Controls() {
         </div>
       </section>
 
-      <section className={`kl-card p-5 ${lockedClass(inCall)}`} aria-labelledby="agent-title" inert={inCall}>
-        <h2 id="agent-title" className="kl-label mb-2">Who answers the call</h2>
-        <div role="radiogroup" aria-labelledby="agent-title" className="grid grid-cols-2 gap-1 rounded-full border border-[var(--kl-line)] p-1">
-          {([['ai', 'AI Voice (120B)'], ['ivr', 'Classic IVR']] as const).map(([value, label]) => (
-            <button key={value} type="button" role="radio" aria-checked={callMode === value} onClick={() => setCallMode(value)}
-              className={`min-h-10 cursor-pointer rounded-full text-sm font-medium transition ${callMode === value
-                ? 'bg-[var(--kl-accent)] text-white shadow-sm' : 'text-[var(--kl-muted)] hover:text-[var(--kl-accent)]'}`}>
-              {label}
-            </button>
-          ))}
-        </div>
-        <p className="mt-2 text-xs text-[var(--kl-muted)]">
-          {callMode === 'ai' ? 'A free conversation with an AI agent (gpt-oss-120b, Sarvam voice).' : 'One question at a time; the worker answers by voice or keypad.'}
-        </p>
-      </section>
 
       <section className="kl-card p-5" aria-labelledby="scenes-title">
         <h2 id="scenes-title" className="kl-label mb-1">Show a scene</h2>
         <ul className="divide-y divide-[var(--kl-line)]">
           <Scene icon={<ShieldAlert className="h-4 w-4" aria-hidden />} title="A scam SMS arrives" note="Kaam Line warns the worker" onClick={() => triggerScam('sms')} />
           <Scene icon={<PhoneIncoming className="h-4 w-4" aria-hidden />} title="A scam call rings" note="How the worker is protected" onClick={() => triggerScam('call')} />
+          <Scene icon={<Landmark className="h-4 w-4" aria-hidden />} title="Government scheme SMS" note="Chosen for the worker's type of work" onClick={sendScheme} />
           <Scene icon={<Clock className="h-4 w-4" aria-hidden />} title="Follow-up calls" note="“Were you paid properly?”" onClick={triggerFollowupsDemo} />
           <li className="flex items-center gap-3 py-3">
             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-[var(--kl-line)] text-[var(--kl-accent)]"><BellRing className="h-4 w-4" aria-hidden /></span>
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-medium">Reminder call</p>
+              <p className="text-sm font-medium">Reminder call <span className="font-normal text-[var(--kl-muted)]">(job or scheme SMS left unanswered)</span></p>
               <ThemedSelect variant="inline" ariaLabel="When the reminder rings" value={String(reminderDelaySec)}
                 onChange={(v) => setReminderDelaySec(Number(v))} groups={[{ options: [
                   { value: '10', label: 'rings in 10 seconds' }, { value: '30', label: 'rings in 30 seconds' },

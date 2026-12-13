@@ -1,0 +1,68 @@
+{
+  "_about": "Central government schemes useful to rural workers and youth, chosen by type of work. Curated by hand from the official sites listed (no open API exists for myScheme.gov.in). Information only: workers check eligibility on the official site. Kaam Line never charges for any scheme. Last checked 2026-12-13.",
+  "schemes": [
+    {
+      "id": "pm_vishwakarma", "for": ["construction", "tailoring", "other"],
+      "name": {"en-IN": "PM Vishwakarma", "hi-IN": "पीएम विश्वकर्मा योजना"},
+      "summary": {"en-IN": "For craftspeople like masons, tailors and carpenters: training with Rs 500 a day, help up to Rs 15,000 for tools, and a low-interest loan.",
+                  "hi-IN": "राजमिस्त्री, दर्ज़ी, बढ़ई जैसे कारीगरों के लिए: ₹500 रोज़ के साथ प्रशिक्षण, औज़ारों के लिए ₹15,000 तक मदद और कम ब्याज़ का लोन।"},
+      "where": {"en-IN": "pmvishwakarma.gov.in or your nearest CSC centre", "hi-IN": "pmvishwakarma.gov.in या पास का CSC केंद्र"}
+    },
+    {
+      "id": "naps", "for": ["factory", "electrical", "plumbing", "shop", "delivery", "driving"],
+      "name": {"en-IN": "Apprenticeship (NAPS)", "hi-IN": "अप्रेंटिसशिप योजना (NAPS)"},
+      "summary": {"en-IN": "Paid apprenticeship for young people who passed 10th, 12th or ITI: learn on the job and get a monthly stipend.",
+                  "hi-IN": "10वीं, 12वीं या ITI पास युवाओं के लिए वेतन वाली अप्रेंटिसशिप: काम पर सीखें और हर महीने स्टाइपेंड पाएँ।"},
+      "where": {"en-IN": "apprenticeshipindia.gov.in", "hi-IN": "apprenticeshipindia.gov.in"}
+    },
+    {
+      "id": "mgnrega", "for": ["farm", "construction"],
+      "name": {"en-IN": "MGNREGA job card", "hi-IN": "मनरेगा जॉब कार्ड"},
+      "summary": {"en-IN": "Up to 100 days of paid government work a year for every rural household.",
+                  "hi-IN": "गाँव के हर परिवार को साल में 100 दिन तक सरकारी मज़दूरी वाला काम।"},
+      "where": {"en-IN": "your Gram Panchayat (ask for a job card)", "hi-IN": "अपनी ग्राम पंचायत में जॉब कार्ड बनवाएँ"}
+    },
+    {
+      "id": "pm_kisan", "for": ["farm"],
+      "name": {"en-IN": "PM-KISAN", "hi-IN": "पीएम-किसान"},
+      "summary": {"en-IN": "Rs 6,000 a year for farmer families who own farm land.",
+                  "hi-IN": "खेती की ज़मीन वाले किसान परिवारों को साल में ₹6,000।"},
+      "where": {"en-IN": "pmkisan.gov.in or your nearest CSC centre", "hi-IN": "pmkisan.gov.in या पास का CSC केंद्र"}
+    },
+    {
+      "id": "pmkvy", "for": ["*"], "youth": true,
+      "name": {"en-IN": "Skill India (PMKVY)", "hi-IN": "स्किल इंडिया (PMKVY)"},
+      "summary": {"en-IN": "Free skill training with a government certificate for many kinds of work.",
+                  "hi-IN": "कई तरह के कामों के लिए मुफ़्त हुनर प्रशिक्षण और सरकारी प्रमाण-पत्र।"},
+      "where": {"en-IN": "skillindiadigital.gov.in or a nearby training centre", "hi-IN": "skillindiadigital.gov.in या पास का प्रशिक्षण केंद्र"}
+    },
+    {
+      "id": "ddu_gky", "for": ["*"], "youth": true,
+      "name": {"en-IN": "DDU-GKY", "hi-IN": "दीन दयाल उपाध्याय ग्रामीण कौशल्य योजना"},
+      "summary": {"en-IN": "For rural youth aged 15 to 35: free training and help getting a job.",
+                  "hi-IN": "गाँव के 15 से 35 साल के युवाओं के लिए: मुफ़्त प्रशिक्षण और नौकरी दिलाने में मदद।"},
+      "where": {"en-IN": "ddugky.gov.in or your block office", "hi-IN": "ddugky.gov.in या आपका ब्लॉक कार्यालय"}
+    },
+    {
+      "id": "e_shram", "for": ["*"],
+      "name": {"en-IN": "e-Shram card", "hi-IN": "ई-श्रम कार्ड"},
+      "summary": {"en-IN": "A free government ID for unorganised workers that makes other schemes easier to get.",
+                  "hi-IN": "असंगठित कामगारों के लिए मुफ़्त सरकारी पहचान पत्र, जिससे दूसरी योजनाओं का लाभ लेना आसान होता है।"},
+      "where": {"en-IN": "eshram.gov.in or your nearest CSC centre, helpline 14434", "hi-IN": "eshram.gov.in या पास का CSC केंद्र, हेल्पलाइन 14434"}
+    },
+    {
+      "id": "pm_sym", "for": ["*"],
+      "name": {"en-IN": "PM Shram Yogi Maan-dhan (pension)", "hi-IN": "पीएम श्रम योगी मान-धन (पेंशन)"},
+      "summary": {"en-IN": "For workers aged 18 to 40: save a small amount each month and get Rs 3,000 a month pension after 60.",
+                  "hi-IN": "18 से 40 साल के कामगारों के लिए: हर महीने थोड़ा जमा करें और 60 साल के बाद हर महीने ₹3,000 पेंशन पाएँ।"},
+      "where": {"en-IN": "maandhan.in or your nearest CSC centre", "hi-IN": "maandhan.in या पास का CSC केंद्र"}
+    },
+    {
+      "id": "pmsby", "for": ["*"],
+      "name": {"en-IN": "Accident insurance (PMSBY)", "hi-IN": "दुर्घटना बीमा (PMSBY)"},
+      "summary": {"en-IN": "Accident insurance of up to Rs 2 lakh for Rs 20 a year, for ages 18 to 70.",
+                  "hi-IN": "₹20 सालाना में ₹2 लाख तक का दुर्घटना बीमा, 18 से 70 साल तक के लोगों के लिए।"},
+      "where": {"en-IN": "your bank or bank mitra", "hi-IN": "अपना बैंक या बैंक मित्र"}
+    }
+  ]
+}

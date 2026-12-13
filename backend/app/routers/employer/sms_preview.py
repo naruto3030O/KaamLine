@@ -7,6 +7,7 @@ one source of truth.
 SAMPLE_KM = "5.5"
 
 from app.services.pay import pay_text  # noqa: E402
+from app.services.matching import trust_words  # noqa: E402
 
 
 def render_job_alert_preview(job_code: str, job, village: str, trust: int | None = None) -> str:
@@ -22,7 +23,7 @@ def render_job_alert_preview(job_code: str, job, village: str, trust: int | None
         extras.append("training given")
     extra = (", ".join(extras) + ". ") if extras else ""
     extra = extra[:1].upper() + extra[1:]
-    trust_part = f"Employer trust {trust}/100. " if trust is not None else ""
+    trust_part = f"{trust_words(trust, 'en-IN')}. " if trust is not None else ""
     return (
         f"Job {job_code}: {job.title}, {pay_text(job.pay_unit, job.daily_wage, job.monthly_salary)}, "
         f"{h}h x {job.days_per_week}d, {village} ({SAMPLE_KM} km). {extra}{trust_part}"

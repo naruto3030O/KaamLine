@@ -74,6 +74,18 @@ def place_name(db: Session, job: Job) -> str:
     return job.place or db.get(Pincode, job.pincode).village
 
 
+# ---------------------------------------------------------------- trust, in words a worker understands
+def trust_words(score: int, lang: str) -> str:
+    """Workers see words, not a number: 85+ very trusted, 70-84 trusted, below 70 (new or a complaint
+    under review) still being checked. Below 60 an employer cannot post at all."""
+    hindi = lang != "en-IN"
+    if score >= 85:
+        return "बहुत भरोसेमंद मालिक" if hindi else "Very trusted employer"
+    if score >= 70:
+        return "भरोसेमंद मालिक" if hindi else "Trusted employer"
+    return "मालिक की जाँच जारी" if hindi else "Employer being checked"
+
+
 # ---------------------------------------------------------------- jobs on the same days
 # A job without an end date runs for this long, for deciding whether two jobs clash.
 OPEN_ENDED_DAYS = {"short": 7, "seasonal": 90, "long_term": 3650}
@@ -165,6 +177,7 @@ def _send_alert(db: Session, worker: Worker, job: Job, village: str, km, clashin
                          {"job_code": job.job_code, "title": job.title, "wage": job.daily_wage,
                           "hours": float(job.hours_per_day), "days": job.days_per_week, "village": village,
                           "km": float(km), "trust": db.get(Employer, job.employer_id).trust_score,
+                          "trust_note": " · " + trust_words(db.get(Employer, job.employer_id).trust_score, worker.language),
                           "pay_unit": job.pay_unit, "monthly_salary": job.monthly_salary,
                           "job_length": job.job_length, "training_given": job.training_given,
                           "pay": pay.pay_text(job.pay_unit, job.daily_wage, job.monthly_salary)},
@@ -239,6 +252,7 @@ def jobs_for_worker(db: Session, worker_id: int, limit: int = 3) -> list[dict]:
                     "days_per_week": job.days_per_week, "village": place_name(db, job),
                     "distance_km": float(row["distance_km"]),
                     "trust_score": db.get(Employer, job.employer_id).trust_score,
+                    "trust_words": trust_words(db.get(Employer, job.employer_id).trust_score, "hi-IN"),
                     "pay_unit": job.pay_unit, "monthly_salary": job.monthly_salary, "job_length": job.job_length,
                     "training_given": job.training_given, "payment_method": job.payment_method,
                     "apply_by": job.apply_by.isoformat() if job.apply_by else None})

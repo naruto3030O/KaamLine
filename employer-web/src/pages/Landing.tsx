@@ -76,7 +76,8 @@ export default function Landing() {
   const navigate = useNavigate()
   const popup = pathname === '/login' ? 'login' : pathname === '/signup' || pathname === '/register' ? 'register' : null
 
-  if (popup && employer) return <Navigate to="/dashboard" replace />
+  // A signed-in employer has no use for the starter screen: go straight to the dashboard.
+  if (employer) return <Navigate to="/dashboard" replace />
   const close = () => navigate('/', { replace: true })
 
   // Sizes on computers are multiples of u (see .frame in index.css), measured from the 1920x1080 Figma frame.
