@@ -401,8 +401,17 @@ Added by A: `GET /complaints?status=`, `POST /complaints/{id}/resolve|dismiss`, 
 
 **One database, openings (2026-12-13).** Both websites use one API and one database. Applying never changes
 `jobs.openings`; filled places are counted from hires (`matching.openings_left`) and the employer closes a job.
-Workers see trust in words, not numbers: `job_alert` params carry `trust_note` (" · भरोसेमंद मालिक" etc.,
+Workers see trust in words, not numbers: `job_alert` params carry `trust_note` (" भरोसेमंद मालिक।" etc.,
 85+ very trusted, 70-84 trusted, below 70 being checked) and `jobs_for_worker` items carry `trust_words`.
+
+**Job SMS replies and the reminder call (2026-12-14).** `job_alert` and `job_choice` ask the worker to reply
+`CODE-01` (wants the job) or `CODE-02` (not interested); `job_choice` gets a `first_code` param for its example.
+`job_alert` params `pay`, `hours` and `km` are now ready text ("25000 रुपये महीना", "8", "5.5"). An unanswered
+`job_alert` gets a reminder call after 1 hour (`calls.step` `job_reminder`): it reads the job, 1 applies, 2 records
+"not interested" and ends with thanks. On a call, `*` repeats the last question; no answer repeats it, then warns,
+then ends the call (input form field `silence=true`). A role picked on the call is read back for 1/2 confirmation
+(`work_role_confirm`).
+**Listing check:** pay above the usual no longer adds points or sends a job to review; only pay far below it does.
 **Classic IVR guard:** at the spoken steps name, address, work, distance, daily_hours and menu_edit_*, a Kaam Line
 question is answered and the step repeated; off-topic gets a fixed redirect, then a warning, then the call ends
 (agent_events fraud_shield/call_ended_off_topic). The 2nd such ended call blocks the number for 7 days, the 3rd for
