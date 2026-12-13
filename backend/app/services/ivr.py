@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.events import log_event
 from app.models import AgentEvent, Application, Call, Complaint, ConsentLog, Employer, FollowUp, FraudReport, Job, JobAlert, Message, Pincode, Worker
-from app.services import ai_agent, applications, complaints, listing_check, matching, nlu, pincode_places, sarvam, shield, sms, supabase_sync
+from app.services import ai_agent, applications, complaints, ivr_guard, listing_check, matching, nlu, pincode_places, sarvam, schemes, shield, sms, supabase_sync
 from app.services.templates import normalize_digits
 
 LANG_MAP = {
@@ -661,6 +661,22 @@ def start_call(
     if "".join(to_number.split()) != "".join(settings.KAAMLINE_NUMBER.split()):
         return None, "unknown_number"
 
+    block = ivr_guard.blocked(db, from_phone)
+    if block:
+        known = db.scalar(select(Worker).where(Worker.phone == from_phone))
+        call = Call(
+            phone=from_phone,
+            direction="in",
+            purpose="menu",
+            status="active",
+            step="blocked",
+            context={"lang": known.language if known and known.language else "hi-IN", "block": block},
+        )
+        db.add(call)
+        db.flush()
+        log_event(db, "fraud_shield", "blocked_call", {"phone": from_phone, "block": block})
+        return call, "connect"
+
     worker = db.scalar(select(Worker).where(Worker.phone == from_phone))
     if mode == "ai":
         if worker is not None and worker.status == "deleted":
@@ -730,6 +746,12 @@ def answer_call(db: Session, call: Call) -> dict:
     call.status = "active"
     db.flush()
     ctx = call.context or {}
+    if call.step == "scheme_call":
+        return schemes.call_step(call, sarvam.tts, _clean_for_tts)
+    if call.step == "blocked":
+        msg = ivr_guard.text(ctx.get("block", "blocked_for_now"), ctx.get("lang", "hi-IN"))
+        call.status, call.ended_at = "completed", datetime.now(timezone.utc)
+        return make_step(call, ended=True) | {"prompt_text": msg, "audio_url": sarvam.tts(msg, ctx.get("lang", "hi-IN"))}
     if call.step == "ai_chat":
         lang = ctx.get("lang", "hi-IN")
         return {
@@ -806,6 +828,16 @@ def handle_input(
         except Exception:
             pass
 
+    if call.step == "scheme_call":
+        return schemes.handle_call_input(db, call, d, sarvam.tts, _clean_for_tts)
+
+    if spoken and not d and call.step in GUARDED_STEPS:
+        kind, reply = ivr_guard.judge(spoken, lang, call.step)
+        if kind == "answer" and call.step in ("work", "menu_edit_work"):
+            kind = "step"
+        if kind != "step":
+            return _guarded_reply(db, call, ctx, lang, spoken, kind, reply)
+
     if call.step == "ai_chat" or (call.step == "language" and spoken and not d):
         call.step = "ai_chat"
         user_msg = spoken or d
@@ -849,6 +881,30 @@ def handle_input(
         return _handle_scam_demo_input(db, call, ctx, d)
 
     return _handle_menu_input(db, call, ctx, lang, d, spoken)
+
+
+GUARDED_STEPS = {
+    "name", "address", "work", "distance", "daily_hours",
+    "menu_edit_name", "menu_edit_address", "menu_edit_distance", "menu_edit_work",
+}
+
+
+def _guarded_reply(db: Session, call: Call, ctx: dict, lang: str, spoken: str, kind: str, reply: str | None) -> dict:
+    """Answer a Kaam Line question, or handle an off-topic one (redirect, warn, end), then repeat the step."""
+    if kind == "answer":
+        lead = reply or ""
+        log_event(db, "fraud_shield", "question_answered", {"step": call.step})
+    else:
+        outcome = ivr_guard.strike(db, call, ctx)
+        if outcome == "end":
+            msg = ivr_guard.text("end", lang)
+            res = _end_call(call, call.step, transcript=spoken)
+            return res | {"prompt_text": msg, "audio_url": sarvam.tts(msg, lang)}
+        lead = ivr_guard.text(outcome, lang)
+    db.flush()
+    res = make_step(call, transcript=spoken)
+    combined = f"{lead} {res['prompt_text']}".strip()
+    return res | {"prompt_text": combined, "audio_url": sarvam.tts(_clean_for_tts(combined, lang), lang)}
 
 
 def _end_call(call: Call, prompt_key: str, *, value: str = "", transcript: str | None = None) -> dict:
@@ -1815,12 +1871,13 @@ def _handle_menu_input(
             jid = int(jobs[idx]["id"])
             jcode = str(jobs[idx].get("job_code") or "")
             applied_ids, applied_codes = _applied_job_keys(db, worker.id)
-            if (jid and jid in applied_ids) or (jcode and jcode in applied_codes):
+            if (jcode and jcode in applied_codes) or (not jcode and jid and jid in applied_ids):
                 call.step = "menu_apps"
                 db.flush()
                 return make_step(call, "menu_already_applied")
-            job = db.get(Job, jid)
+            job = db.scalar(select(Job).where(Job.job_code == jcode)) if jcode else db.get(Job, jid)
             if job is not None:
+                jid = job.id
                 if job.status != "published" or (job.openings or 0) <= 0:
                     call.step = "menu_apps"
                     db.flush()
@@ -1828,19 +1885,13 @@ def _handle_menu_input(
                 emp = db.get(Employer, job.employer_id)
                 _ensure_alert_before_apply(db, worker, job)
                 applications.apply(db, worker.id, jid, "call")
-                if (job.openings or 0) > 1:
-                    job.openings = job.openings - 1
-                    supabase_sync.decrement_job_openings(job.job_code, job.openings)
-                else:
-                    job.status = "closed"
-                    supabase_sync.decrement_job_openings(job.job_code, 0)
                 db.flush()
                 supabase_sync.push_application(worker, job.job_code, "call")
                 log_event(
                     db,
                     "consent",
                     "call_apply",
-                    {"job_id": jid, "remaining_openings": 0 if job.status == "closed" else job.openings},
+                    {"job_id": jid, "remaining_openings": job.openings},
                     job_id=jid,
                     worker_id=worker.id,
                 )
@@ -1956,12 +2007,13 @@ def _handle_menu_input(
             jid = int(checked.get("id") or 0)
             jcode = str(checked.get("job_code") or "")
             applied_ids, applied_codes = _applied_job_keys(db, worker.id)
-            if (jid and jid in applied_ids) or (jcode and jcode in applied_codes):
+            if (jcode and jcode in applied_codes) or (not jcode and jid and jid in applied_ids):
                 call.step = "menu_apps"
                 db.flush()
                 return make_step(call, "menu_already_applied")
-            job = db.get(Job, jid)
+            job = db.scalar(select(Job).where(Job.job_code == jcode)) if jcode else db.get(Job, jid)
             if job is not None:
+                jid = job.id
                 if job.status != "published" or (job.openings or 0) <= 0:
                     call.step = "menu_apps"
                     db.flush()
@@ -1969,12 +2021,6 @@ def _handle_menu_input(
                 emp = db.get(Employer, job.employer_id)
                 _ensure_alert_before_apply(db, worker, job)
                 applications.apply(db, worker.id, jid, "call")
-                if (job.openings or 0) > 1:
-                    job.openings = job.openings - 1
-                    supabase_sync.decrement_job_openings(job.job_code, job.openings)
-                else:
-                    job.status = "closed"
-                    supabase_sync.decrement_job_openings(job.job_code, 0)
                 db.flush()
                 supabase_sync.push_application(worker, job.job_code, "call")
                 sms.send_sms(
@@ -2226,12 +2272,6 @@ def _handle_job_reminder_input(db: Session, call: Call, ctx: dict, lang: str, d:
             emp = db.get(Employer, job.employer_id)
             _ensure_alert_before_apply(db, worker, job)
             applications.apply(db, worker.id, job.id, "call")
-            if (job.openings or 0) > 1:
-                job.openings = job.openings - 1
-                supabase_sync.decrement_job_openings(job.job_code, job.openings)
-            else:
-                job.status = "closed"
-                supabase_sync.decrement_job_openings(job.job_code, 0)
             db.flush()
             supabase_sync.push_application(worker, job.job_code, "call")
             sms.send_sms(

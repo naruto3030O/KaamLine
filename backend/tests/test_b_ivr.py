@@ -198,6 +198,7 @@ def test_groq_answer_and_sarvam_tts_in_ivr(client, monkeypatch):
     c.post(f"/api/phone/calls/{call_id}/input", data={"digit": "1"}, headers=headers)
     c.post(f"/api/phone/calls/{call_id}/input", data={"digit": "1"}, headers=headers)
 
+    monkeypatch.setattr(ivr_svc.ivr_guard, "judge", lambda q, lang, step: ("step", None))
     monkeypatch.setattr(ivr_svc.nlu, "answer_worker_question", lambda q, lang, step: "Kaam Line is 100% free.")
     tts_calls = []
     monkeypatch.setattr(ivr_svc.sarvam, "tts", lambda txt, lang: tts_calls.append((txt, lang)) or "/api/phone/audio/mock")
@@ -305,7 +306,7 @@ def test_work_guidance_10th_pass_sends_sms_and_resumes(client):
     assert step["ended"] is False
     assert step["step"] == "work_groups"
     msgs = c.get(f"/api/phone/{phone}/messages", headers=headers).json()
-    assert any("Shop sales" in m["body"] and "1 Shop" not in m["body"] for m in msgs)
+    assert any("Suitable jobs for you" in m["body"] and "1 " not in m["body"] for m in msgs)
 
     # Pick group 6 (Shop/Office) -> roles (3=Computer operator) -> work_more (1 continue) -> distance
     step = c.post(f"/api/phone/calls/{call_id}/input", data={"digit": "6"}, headers=headers).json()
