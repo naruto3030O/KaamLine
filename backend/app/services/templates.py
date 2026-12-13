@@ -50,6 +50,20 @@ TEMPLATES: dict[str, dict[str, str]] = {
             "काम लाइन कभी पैसे नहीं मांगती।"
         ),
     },
+    # Added by A (2026-12-13): several jobs on the same days, side by side, so the worker picks one.
+    # {lines} is one line per job: "1) Mason helper, Rampur 2 km, Rs 500/day, 6 days, code 4821".
+    "job_choice": {
+        "en-IN": (
+            "Kaam Line: {count} jobs on the same days near you. Compare and pick one:\n{lines}\n"
+            "To apply: Call 1800 1800, say your secret word, press 4, and enter the code you chose. "
+            "Kaam Line never asks for money."
+        ),
+        "hi-IN": (
+            "काम लाइन: आपके पास एक ही दिनों के {count} काम। तुलना करके एक चुनें:\n{lines}\n"
+            "आवेदन के लिए 1800 1800 पर कॉल करें, अपना गुप्त शब्द बोलें, 4 दबाएँ और चुने हुए काम का कोड डालें। "
+            "काम लाइन कभी पैसे नहीं मांगती।"
+        ),
+    },
     "applied": {
         "en-IN": "Applied for job {job_code} ({business}). Your details are shared. They will SMS/call for screening.",
         "hi-IN": "काम {job_code} ({business}) में आवेदन हो गया। आपका विवरण भेजा गया है। आगे की जानकारी यहीं मिलेगी।",

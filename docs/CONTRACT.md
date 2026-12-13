@@ -360,6 +360,7 @@ Replies are **digits only**, so they work on any keypad.
 |---|---|---|
 | `registered` | name | none |
 | `job_alert` | job_code, title, wage, hours, days, village, km, trust (employer trust score 0-100; please show it, e.g. "Employer trust 80/100") | `1` apply, `2` not interested, `1 4821` apply to that job code |
+| `job_choice` | count, lines, codes (added 2026-12-13 by A: jobs on the same days, one line each "1) Mason helper, Rampur 2 km, Rs 500/day, 6 days, code 4821", Hindi lines for every language except en-IN) | `1 <code>` applies to the chosen job |
 | `applied` | job_code, business | none |
 | `screening_invite` | business, date_time, place | `1` I will come, `2` I cannot |
 | `hired_receipt` | business, wage, hours, pay_cycle, start_date | none (this is the worker's proof of the promise) |
