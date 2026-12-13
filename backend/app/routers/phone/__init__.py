@@ -10,7 +10,7 @@ from app.core.auth import ApiError, require_sim_key
 from app.core.config import settings
 from app.core.db import get_db
 from app.models import Call, Message, Worker
-from app.services import followup, ivr, nlu, sarvam, shield
+from app.services import followup, ivr, nlu, sarvam, schemes, shield
 from app.services.sms import handle_inbound_sms
 
 router = APIRouter(
@@ -222,8 +222,27 @@ def demo_run_reminders(payload: ReminderDemoRequest | None = None, db: Session =
         delay_seconds=req.delay_seconds,
         phone=req.phone.strip() if req.phone else None,
     )
+    # Added by A: unanswered government-scheme SMS get a call too.
+    triggered += schemes.trigger_scheme_calls(db, req.delay_seconds, req.phone.strip() if req.phone else None)
     db.commit()
     return {"triggered": triggered}
+
+
+class SchemeDemoRequest(BaseModel):
+    phone: str
+
+
+@router.post("/demo/send-scheme")
+def demo_send_scheme(payload: SchemeDemoRequest, db: Session = Depends(get_db)):
+    """Added by A: send the next government scheme that fits this worker (demo button on the phone simulator)."""
+    if not settings.DEMO_MODE:
+        raise ApiError("DEMO_DISABLED", "Demo endpoints are disabled", 403)
+    worker = db.scalar(select(Worker).where(Worker.phone == payload.phone.strip(), Worker.status == "active"))
+    if worker is None:
+        raise ApiError("WORKER_NOT_FOUND", "Register this number first: schemes are chosen by the work they do.", 404)
+    scheme = schemes.send_scheme_sms(db, worker)
+    db.commit()
+    return {"sent": scheme is not None, "scheme": scheme["id"] if scheme else None}
 
 
 class TranslateRequest(BaseModel):

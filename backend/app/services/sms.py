@@ -84,12 +84,8 @@ def _apply_for_job(db: Session, worker: Worker, job: Job, lang: str) -> int:
     try:
         app_row = applications.apply(db, worker.id, job.id, "sms")
         app_id = getattr(app_row, "id", None)
-        if (job.openings or 0) > 1:
-            job.openings = job.openings - 1
-            supabase_sync.decrement_job_openings(job.job_code, job.openings)
-        else:
-            job.status = "closed"
-            supabase_sync.decrement_job_openings(job.job_code, 0)
+        # One database (2026-12-13, A): applying does not use up an opening; openings are counted from
+        # hires (matching.openings_left), and the employer closes the job. No openings change here.
         db.flush()
         supabase_sync.push_application(worker, job.job_code, "sms")
         log_event(

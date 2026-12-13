@@ -235,7 +235,7 @@ def test_menu_finds_local_jobs_and_decrements_openings(client, monkeypatch):
     assert "Applied!" in s2["prompt_text"]
 
     with SessionTesting() as db:
-        assert db.get(Job, jid).openings == 1
+        assert db.get(Job, jid).openings == 2   # one database: applying does not use up an opening
 
 
 def test_menu_complaint_code_and_reminder_call(client, monkeypatch):
@@ -301,4 +301,4 @@ def test_menu_complaint_code_and_reminder_call(client, monkeypatch):
     assert done["ended"] is True
 
     with SessionTesting() as db:
-        assert db.get(Job, jid).openings == 1
+        assert db.get(Job, jid).openings == 2   # one database: applying does not use up an opening

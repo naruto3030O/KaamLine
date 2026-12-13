@@ -170,18 +170,19 @@ def test_sms_apply_checks_and_decrements_openings(client, monkeypatch):
         send_sms(db, p2, "job_alert", "en-IN", {"job_code": jcode, "title": "Helper", "wage": 500, "hours": 8, "days": 6, "village": "Rampur", "km": 1}, job_id=jid)
         db.commit()
 
-    # Worker 1 replies 1 -> succeeds and decrements openings from 1 to 0
+    # Worker 1 replies 1 -> succeeds
     r1 = c.post(f"/api/phone/{p1}/messages", json={"body": "1"}, headers=headers)
     assert r1.status_code == 200
     assert f"Applied for job {jcode}" in r1.json()["reply"]["body"]
 
     with SessionTesting() as db:
-        assert db.get(Job, jid).status == "closed"
+        assert db.get(Job, jid).status == "published"   # stays open until the employer hires or closes it
 
-    # Worker 2 replies 1 -> job is now closed/full, receives job_closed
+    # Worker 2 replies 1 -> also applies: applying does not fill the opening, only a hire does
+    # (one database, 2026-12-13). The employer picks between the applicants.
     r2 = c.post(f"/api/phone/{p2}/messages", json={"body": "1"}, headers=headers)
     assert r2.status_code == 200
-    assert "filled" in r2.json()["reply"]["body"].lower() or "closed" in r2.json()["reply"]["body"].lower()
+    assert f"Applied for job {jcode}" in r2.json()["reply"]["body"]
 
 
 def test_sms_code_01_yes_and_02_no(client, monkeypatch):

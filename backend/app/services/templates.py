@@ -76,6 +76,13 @@ TEMPLATES: dict[str, dict[str, str]] = {
             "5 फ़ैक्टरी 6 दुकान/ऑफ़िस 7 ब्यूटी/सिलाई/घर 8 होटल/स्वास्थ्य/सुरक्षा।"
         ),
     },
+    # Added by A (2026-12-13): a government scheme that fits the worker (app/services/schemes.py).
+    "scheme_info": {
+        "en-IN": ("Kaam Line, a government scheme for you: {scheme}. {summary} To apply: {where}. "
+                  "It is free; never pay an agent for it."),
+        "hi-IN": ("काम लाइन, आपके लिए सरकारी योजना: {scheme}। {summary} आवेदन: {where}। "
+                  "यह मुफ़्त है, इसके लिए किसी एजेंट को पैसे न दें।"),
+    },
     "applied": {
         "en-IN": "Applied for job {job_code} ({business}). Your details are shared. They will SMS/call for screening.",
         "hi-IN": "काम {job_code} ({business}) में आवेदन हो गया। आपका विवरण भेजा गया है। आगे की जानकारी यहीं मिलेगी।",
