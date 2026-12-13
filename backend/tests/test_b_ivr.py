@@ -115,14 +115,12 @@ def test_missed_call_callback_and_full_registration(client, monkeypatch):
     step = send_input(digit="1")
     assert step["step"] == "work"
 
-    # Work (voice-only): speak work type -> confirm -> work_more (1 continue) -> education (4 ITI) -> distance
+    # Work (voice-only): speak work type -> confirm -> work_more (1 continue) -> distance
     step = send_input(text="construction and delivery")
     assert step["step"] == "work_voice_confirm"
     step = send_input(digit="1")
     assert step["step"] == "work_more"
     step = send_input(digit="1")
-    assert step["step"] == "education"
-    step = send_input(digit="4")
     assert step["step"] == "distance"
 
     # Distance (voice-only): 10 km + confirm -> daily_hours (no wage step)
@@ -267,14 +265,12 @@ def test_want_to_learn_and_work_groups_sms(client):
     resumed = c.post(f"/api/phone/calls/{call_id2}/answer", headers=headers).json()
     assert resumed["step"] == "work_groups"
 
-    # Pick group 6 (Shop/Office) -> confirm -> education -> distance
+    # Pick group 6 (Shop/Office) -> pick role 3 (Computer operator) -> work_more (1 continue) -> distance
     step = c.post(f"/api/phone/calls/{call_id2}/input", data={"digit": "6"}, headers=headers).json()
     assert step["step"] == "work_group_roles"
-    step = c.post(f"/api/phone/calls/{call_id2}/input", data={"digit": "1"}, headers=headers).json()
+    step = c.post(f"/api/phone/calls/{call_id2}/input", data={"digit": "3"}, headers=headers).json()
     assert step["step"] == "work_more"
     step = c.post(f"/api/phone/calls/{call_id2}/input", data={"digit": "1"}, headers=headers).json()
-    assert step["step"] == "education"
-    step = c.post(f"/api/phone/calls/{call_id2}/input", data={"digit": "2"}, headers=headers).json()
     assert step["step"] == "distance"
 
 
@@ -307,10 +303,10 @@ def test_work_guidance_10th_pass_sends_sms_and_resumes(client):
     msgs = c.get(f"/api/phone/{phone}/messages", headers=headers).json()
     assert any("Shop sales" in m["body"] and "1 Shop" not in m["body"] for m in msgs)
 
-    # Pick group 6 (Shop/Office) -> roles -> confirm -> work_more (1 continue, 2 add another) -> education
+    # Pick group 6 (Shop/Office) -> roles (3=Computer operator) -> work_more (1 continue) -> distance
     step = c.post(f"/api/phone/calls/{call_id}/input", data={"digit": "6"}, headers=headers).json()
     assert step["step"] == "work_group_roles"
-    step = c.post(f"/api/phone/calls/{call_id}/input", data={"digit": "1"}, headers=headers).json()
+    step = c.post(f"/api/phone/calls/{call_id}/input", data={"digit": "3"}, headers=headers).json()
     assert step["step"] == "work_more"
     step = c.post(f"/api/phone/calls/{call_id}/input", data={"digit": "1"}, headers=headers).json()
-    assert step["step"] == "education"
+    assert step["step"] == "distance"
