@@ -119,6 +119,17 @@ def extract_registration_slots(text: str, lang: str = "hi-IN") -> dict[str, Any]
     if isinstance(wage, (int, float)) and int(wage) >= 0:
         result["min_daily_wage"] = int(wage)
 
+    if isinstance(data.get("wants_to_learn"), bool):
+        result["wants_to_learn"] = data["wants_to_learn"]
+    if isinstance(data.get("needs_guidance"), bool):
+        result["needs_guidance"] = data["needs_guidance"]
+    if isinstance(data.get("education"), str) and data["education"] in {"8th", "10th", "12th", "iti_diploma", "graduate"}:
+        result["education"] = data["education"]
+    if isinstance(data.get("suggested_groups"), list):
+        sg = [str(int(x)) for x in data["suggested_groups"] if isinstance(x, (int, float)) or (isinstance(x, str) and x.isdigit())]
+        sg = [g for g in sg if g in {"1", "2", "3", "4", "5", "6", "7", "8"}]
+        if sg:
+            result["suggested_groups"] = list(dict.fromkeys(sg))[:4]
     return result
 
 
@@ -309,8 +320,12 @@ def extract_work_preferences(text: str, lang: str = "hi-IN") -> dict[str, Any]:
         "daily_hours (integer 1-12 or null), "
         "weekly_days (integer 1-7 or null), "
         "wants_to_learn (boolean: true if worker says they have no skill yet and want to learn/fresher), "
+        "needs_guidance (boolean: true if worker asks what jobs they can do, mentions only education like '10th pass', or is unsure what to pick), "
+        "education (one of '8th', '10th', '12th', 'iti_diploma', 'graduate', or null), "
+        "suggested_groups (array of integers 1-8 from [1:Construction, 2:Farming, 3:Driving/Delivery, 4:Repair/ITI, 5:Factory, 6:Shop/Office, 7:Beauty/Tailoring/Home, 8:Hotel/Health/Security] when needs_guidance is true), "
         f"summary (very short 1-sentence confirmation in {lang}). "
-        f"Utterance: {cleaned!r}"
+        "IMPORTANT: If the worker is asking what jobs they can do or only stating education (e.g. '10th pass hu kya kar sakta hu'), set categories to [] and needs_guidance to true. Never guess 'other' unless they name a specific job."
+        f" Utterance: {cleaned!r}"
     )
     try:
         raw = _llm_generate(prompt, json_mode=True, timeout=6.0)
@@ -336,11 +351,22 @@ def extract_work_preferences(text: str, lang: str = "hi-IN") -> dict[str, Any]:
             "domestic": ["domestic", "home", "house", "घरेलू"],
         }
         cats = [cat for cat, kws in kw_map.items() if any(k in low for k in kws)]
-        if not cats:
-            cats = ["other"]
         data = {"categories": cats}
         if any(k in low for k in ("seekhna", "sikhna", "learn", "fresher", "koi kaam nahi", "नहीं आता", "सीखना")):
             data["wants_to_learn"] = True
+        guidance_kws = (
+            "kya kar sakta", "kya kaam", "batao", "btayo", "samajh nahi", "suggest",
+            "what can i do", "which job", "क्या कर सकता", "क्या काम", "बताइए", "समझ नहीं",
+            "10th", "12th", "8th", "pass", "graduate", "iti", "diploma", "पढ़ा", "पास",
+        )
+        if not cats and any(k in low for k in guidance_kws):
+            data["needs_guidance"] = True
+            if "10th" in low or "12th" in low or "graduate" in low:
+                data["suggested_groups"] = [6, 5, 3, 8]
+            elif "iti" in low or "diploma" in low:
+                data["suggested_groups"] = [4, 5, 6]
+            else:
+                data["suggested_groups"] = [5, 6, 3, 8]
 
     result: dict[str, Any] = {}
     if isinstance(data.get("categories"), list):
@@ -358,6 +384,17 @@ def extract_work_preferences(text: str, lang: str = "hi-IN") -> dict[str, Any]:
         result["weekly_days"] = int(days)
     if isinstance(data.get("summary"), str) and data["summary"].strip():
         result["summary"] = data["summary"].strip().replace("*", "").replace("#", "")
+    if isinstance(data.get("wants_to_learn"), bool):
+        result["wants_to_learn"] = data["wants_to_learn"]
+    if isinstance(data.get("needs_guidance"), bool):
+        result["needs_guidance"] = data["needs_guidance"]
+    if isinstance(data.get("education"), str) and data["education"] in {"8th", "10th", "12th", "iti_diploma", "graduate"}:
+        result["education"] = data["education"]
+    if isinstance(data.get("suggested_groups"), list):
+        sg = [str(int(x)) for x in data["suggested_groups"] if isinstance(x, (int, float)) or (isinstance(x, str) and x.isdigit())]
+        sg = [g for g in sg if g in {"1", "2", "3", "4", "5", "6", "7", "8"}]
+        if sg:
+            result["suggested_groups"] = list(dict.fromkeys(sg))[:4]
     return result
 
 

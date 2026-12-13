@@ -115,12 +115,12 @@ def test_missed_call_callback_and_full_registration(client, monkeypatch):
     step = send_input(digit="1")
     assert step["step"] == "work"
 
-    # Work (voice-only): speak work type -> confirm -> work_more (2) -> education (4 ITI) -> distance
+    # Work (voice-only): speak work type -> confirm -> work_more (1 continue) -> education (4 ITI) -> distance
     step = send_input(text="construction and delivery")
     assert step["step"] == "work_voice_confirm"
     step = send_input(digit="1")
     assert step["step"] == "work_more"
-    step = send_input(digit="2")
+    step = send_input(digit="1")
     assert step["step"] == "education"
     step = send_input(digit="4")
     assert step["step"] == "distance"
@@ -272,7 +272,42 @@ def test_want_to_learn_and_work_groups_sms(client):
     assert step["step"] == "work_group_roles"
     step = c.post(f"/api/phone/calls/{call_id2}/input", data={"digit": "1"}, headers=headers).json()
     assert step["step"] == "work_more"
-    step = c.post(f"/api/phone/calls/{call_id2}/input", data={"digit": "2"}, headers=headers).json()
+    step = c.post(f"/api/phone/calls/{call_id2}/input", data={"digit": "1"}, headers=headers).json()
     assert step["step"] == "education"
     step = c.post(f"/api/phone/calls/{call_id2}/input", data={"digit": "2"}, headers=headers).json()
     assert step["step"] == "distance"
+
+
+def test_work_guidance_10th_pass_sends_sms_and_resumes(client):
+    c, _ = client
+    phone = "+919876543223"
+    headers = {"X-Sim-Key": settings.SIMULATOR_KEY}
+
+    call_id = c.post("/api/phone/calls", json={"from": phone, "to": settings.KAAMLINE_NUMBER}, headers=headers).json()["call_id"]
+    c.post(f"/api/phone/calls/{call_id}/answer", headers=headers)
+    c.post(f"/api/phone/calls/{call_id}/input", data={"digit": "2"}, headers=headers)
+    c.post(f"/api/phone/calls/{call_id}/input", data={"digit": "1"}, headers=headers)
+    c.post(f"/api/phone/calls/{call_id}/input", data={"digit": "1"}, headers=headers)
+    c.post(f"/api/phone/calls/{call_id}/input", data={"text": "Aman"}, headers=headers)
+    c.post(f"/api/phone/calls/{call_id}/input", data={"digit": "1"}, headers=headers)
+    c.post(f"/api/phone/calls/{call_id}/input", data={"text": "Rampur"}, headers=headers)
+    c.post(f"/api/phone/calls/{call_id}/input", data={"digit": "1"}, headers=headers)
+    c.post(f"/api/phone/calls/{call_id}/input", data={"digit": "999001"}, headers=headers)
+    step = c.post(f"/api/phone/calls/{call_id}/input", data={"digit": "1"}, headers=headers).json()
+    assert step["step"] == "work"
+
+    # Worker asks what they can do as 10th pass -> does NOT select 'other'; sends tailored SMS & ends call
+    step = c.post(
+        f"/api/phone/calls/{call_id}/input",
+        data={"text": "mai 10th pass hu mujhey btayo mai kya kya kaam kr skta hu"},
+        headers=headers,
+    ).json()
+    assert step["ended"] is True
+    assert "1800 1800" in step["prompt_text"]
+    msgs = c.get(f"/api/phone/{phone}/messages", headers=headers).json()
+    assert any("Shop/Office" in m["body"] or "Factory" in m["body"] for m in msgs)
+
+    # Calling back resumes at work_groups
+    call_id2 = c.post("/api/phone/calls", json={"from": phone, "to": settings.KAAMLINE_NUMBER}, headers=headers).json()["call_id"]
+    resumed = c.post(f"/api/phone/calls/{call_id2}/answer", headers=headers).json()
+    assert resumed["step"] == "work_groups"

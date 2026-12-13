@@ -125,9 +125,13 @@ PROMPTS: dict[str, dict[str, str]] = {
         "hi-IN": "काम के सभी 8 समूह आपके SMS पर भेज दिए गए हैं। अब आप कॉल काटकर SMS में काम देख लें और फिर से 1800 1800 पर कॉल करके वहीं से पंजीकरण पूरा करें। धन्यवाद।",
         "en-IN": "All 8 work groups have been sent to you by SMS. Please check the SMS and call 1800 1800 again to continue your registration from here. Thank you.",
     },
+    "work_guidance_sms_sent": {
+        "hi-IN": "आपकी जानकारी के हिसाब से सही काम के विकल्प आपके SMS पर भेज दिए गए हैं। अब आप कॉल काटकर SMS देख लें और फिर 1800 1800 पर कॉल करके वहीं से अपना काम चुनें। धन्यवाद।",
+        "en-IN": "Suitable work options for you have been sent by SMS. Please check the SMS and call 1800 1800 again to pick your work and finish registration. Thank you.",
+    },
     "work_more": {
-        "hi-IN": "कोई और काम भी जोड़ना चाहते हैं? हाँ के लिए 1 दबाएँ, या आगे बढ़ने के लिए 2 दबाएँ।",
-        "en-IN": "Would you like to add another type of work? Press 1 for yes, or 2 to continue.",
+        "hi-IN": "आगे बढ़ने के लिए 1 दबाएँ, या एक और काम जोड़ने के लिए 2 दबाएँ।",
+        "en-IN": "Press 1 to continue, or press 2 to add another type of work.",
     },
     "education": {
         "hi-IN": "आपकी पढ़ाई कितनी है? 1 आठवीं, 2 दसवीं, 3 बारहवीं, 4 ITI या डिप्लोमा, 5 ग्रेजुएट, या छोड़ने के लिए 0 दबाएँ।",
@@ -947,6 +951,8 @@ def _handle_register_input(
             db.flush()
             return make_step(call)
         prefs = nlu.extract_work_preferences(spoken, lang)
+        if prefs.get("education") and not ctx.get("education"):
+            ctx["education"] = prefs["education"]
         if prefs.get("wants_to_learn"):
             ctx["wants_to_learn"] = True
             ctx["retries"] = 0
@@ -955,17 +961,29 @@ def _handle_register_input(
             db.flush()
             return make_step(call)
         cats = prefs.get("categories") or []
-        if not cats:
-            retries = ctx.get("retries", 0) + 1
-            if retries >= 2:
-                ctx["retries"] = 0
-                call.context = ctx
-                call.step = "work_groups"
-                db.flush()
-                return make_step(call)
-            ctx["retries"] = retries
+        if prefs.get("needs_guidance") or not cats:
+            suggested = prefs.get("suggested_groups") or ["5", "6", "3", "8"]
+            group_names_hi = {
+                "1": "1 निर्माण", "2": "2 खेती", "3": "3 गाड़ी/डिलीवरी", "4": "4 मरम्मत/ITI",
+                "5": "5 फ़ैक्टरी", "6": "6 दुकान/ऑफ़िस", "7": "7 ब्यूटी/सिलाई/घर", "8": "8 होटल/सुरक्षा",
+            }
+            group_names_en = {
+                "1": "1 Construction", "2": "2 Farming", "3": "3 Driving/Delivery", "4": "4 Repair/ITI",
+                "5": "5 Factory", "6": "6 Shop/Office", "7": "7 Beauty/Tailoring/Home", "8": "8 Hotel/Security",
+            }
+            names = group_names_hi if lang == "hi-IN" else group_names_en
+            picked = ", ".join(names[g] for g in suggested if g in names)
+            body = (
+                f"काम लाइन: आपके लिए बेहतर काम: {picked}। बाकी समूह: 1-8। कॉल करके नंबर दबाएँ।"
+                if lang == "hi-IN"
+                else f"Kaam Line: Best groups for you: {picked}. All groups 1-8. Call 1800 1800 and press the number."
+            )
+            sms.send_sms(db, call.phone, "raw", lang, {"body": body})
+            ctx["retries"] = 0
             call.context = ctx
-            return make_step(call)
+            call.step = "work_groups"
+            db.flush()
+            return _end_call(call, "work_guidance_sms_sent", transcript=spoken)
         ctx["retries"] = 0
         ctx["pending_work_cats"] = cats
         call.context = ctx
@@ -1019,11 +1037,11 @@ def _handle_register_input(
         return make_step(call)
 
     if step == "work_more":
-        if d == "1":
+        if d == "2":
             call.step = "work"
             db.flush()
             return make_step(call)
-        call.step = "education"
+        call.step = "education" if not ctx.get("education") else "distance"
         db.flush()
         return make_step(call)
 
