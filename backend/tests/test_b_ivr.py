@@ -276,6 +276,8 @@ def test_want_to_learn_and_work_groups_sms(client):
     step = c.post(f"/api/phone/calls/{call_id2}/input", data={"digit": "6"}, headers=headers).json()
     assert step["step"] == "work_group_roles"
     step = c.post(f"/api/phone/calls/{call_id2}/input", data={"digit": "3"}, headers=headers).json()
+    assert step["step"] == "work_role_confirm" and ("कंप्यूटर ऑपरेटर" in step["prompt_text"] or "Computer operator" in step["prompt_text"])
+    step = c.post(f"/api/phone/calls/{call_id2}/input", data={"digit": "1"}, headers=headers).json()
     assert step["step"] == "work_more"
     step = c.post(f"/api/phone/calls/{call_id2}/input", data={"digit": "1"}, headers=headers).json()
     assert step["step"] == "distance"
@@ -311,6 +313,8 @@ def test_work_guidance_10th_pass_sends_sms_and_resumes(client):
     assert any("Suitable jobs for you" in m["body"] and "1 " not in m["body"] for m in msgs)
 
     # Press 1 (shop, cashier or computer) -> work_more (1 continue) -> distance
+    step = c.post(f"/api/phone/calls/{call_id}/input", data={"digit": "1"}, headers=headers).json()
+    assert step["step"] == "work_role_confirm"
     step = c.post(f"/api/phone/calls/{call_id}/input", data={"digit": "1"}, headers=headers).json()
     assert step["step"] == "work_more"
     step = c.post(f"/api/phone/calls/{call_id}/input", data={"digit": "1"}, headers=headers).json()

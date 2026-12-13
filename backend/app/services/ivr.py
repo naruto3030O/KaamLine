@@ -129,6 +129,10 @@ PROMPTS: dict[str, dict[str, str]] = {
         "hi-IN": "{value}नए लोगों के लिए तीन आसान काम हैं, जिनमें काम सिखाया जाता है। दुकान, कैशियर या कंप्यूटर के काम के लिए 1 दबाएँ। फ़ैक्टरी में पैकिंग या हेल्पर के लिए 2 दबाएँ। होटल या सुरक्षा गार्ड के लिए 3 दबाएँ। दूसरे काम सुनने के लिए 9 दबाएँ।",
         "en-IN": "{value}Here are three easy jobs where the work is taught. Press 1 for shop, cashier or computer work. Press 2 for factory packing or helper. Press 3 for hotel or security guard. Press 9 to hear other work.",
     },
+    "work_role_confirm": {
+        "hi-IN": "आपने {value} चुना है। अगर यह सही है तो 1 दबाएँ। बदलने के लिए 2 दबाएँ।",
+        "en-IN": "You chose {value}. If that is right, press 1. To change it, press 2.",
+    },
     "work_group_roles": {
         "hi-IN": "{value}। समूह बदलने के लिए 0 दबाएँ।",
         "en-IN": "{value}. To change the group, press 0.",
@@ -301,6 +305,10 @@ PROMPTS: dict[str, dict[str, str]] = {
         "hi-IN": "{value}",
         "en-IN": "{value}",
     },
+    "job_reminder_declined": {
+        "hi-IN": "विकल्प चुनने के लिए धन्यवाद। नमस्ते।",
+        "en-IN": "Thank you for letting us know. Goodbye.",
+    },
     "job_reminder_no": {
         "hi-IN": "ठीक है। क्या आप मुख्य मेनू पर जाना चाहते हैं? मेनू के लिए 1 दबाएँ, या कॉल काटने के लिए 2 दबाएँ।",
         "en-IN": "Okay. Would you like to go to the main menu? Press 1 for the menu, or 2 to end the call.",
@@ -379,6 +387,7 @@ STEP_EXPECT: dict[str, tuple[str, int, int]] = {
     "work_groups": ("dtmf", 1, 0),
     "work_group_roles": ("dtmf", 1, 0),
     "work_youth": ("dtmf", 1, 0),
+    "work_role_confirm": ("dtmf", 1, 0),
     "work_more": ("dtmf", 1, 0),
     "distance": ("speech", 0, 10),
     "distance_confirm": ("dtmf", 1, 0),
@@ -573,6 +582,17 @@ def _youth_signal(spoken: str) -> tuple[bool, str | None]:
     return learn, edu
 
 
+def _confirm_role(db: Session, call: Call, ctx: dict, lang: str, pick: tuple[str, str, str], back: str) -> dict:
+    """Say the chosen work back and ask 1 (right) or 2 (change) before saving it."""
+    cat, name_hi, name_en = pick
+    name = name_hi if lang == "hi-IN" else name_en
+    ctx["pending_role"] = {"cat": cat, "name": name, "back": back}
+    call.context = ctx
+    call.step = "work_role_confirm"
+    db.flush()
+    return make_step(call, value=name)
+
+
 def _youth_step(db: Session, call: Call, ctx: dict, lang: str, spoken: str) -> dict:
     ctx["wants_to_learn"] = True
     ctx["retries"] = 0
@@ -688,6 +708,7 @@ def _resume_step_for_worker(db: Session, worker: Worker) -> str:
         "work_groups": "work_groups",
         "work_group_roles": "work_groups",
         "work_youth": "work_youth",
+        "work_role_confirm": "work_groups",
         "work_more": "work_more",
         "distance": "distance",
         "distance_confirm": "distance",
@@ -1354,17 +1375,7 @@ def _handle_register_input(
         pick = YOUTH_CHOICES.get(d)
         if not pick:
             return make_step(call)
-        cat, name_hi, name_en = pick
-        w = _get_or_create_registering_worker(db, call.phone)
-        merged = list(dict.fromkeys([*(w.categories or []), cat]))[:3]
-        w.categories = merged
-        sel = list(ctx.get("selected_roles") or [])
-        sel.append(name_hi if lang == "hi-IN" else name_en)
-        ctx["selected_roles"] = sel[:3]
-        call.context = ctx
-        call.step = "distance" if len(merged) >= 3 else "work_more"
-        db.flush()
-        return make_step(call)
+        return _confirm_role(db, call, ctx, lang, pick, back="work_youth")
 
     if step == "work_groups":
         if d == "9":
@@ -1392,17 +1403,32 @@ def _handle_register_input(
         picked = roles.get(d)
         if not picked:
             return make_step(call)
-        cat, name_hi, name_en = picked
-        w = _get_or_create_registering_worker(db, call.phone)
-        merged = list(dict.fromkeys([*(w.categories or []), cat]))[:3]
-        w.categories = merged
-        sel = list(ctx.get("selected_roles") or [])
-        sel.append(name_hi if lang == "hi-IN" else name_en)
-        ctx["selected_roles"] = sel[:3]
-        call.context = ctx
-        call.step = "distance" if len(merged) >= 3 else "work_more"
-        db.flush()
-        return make_step(call)
+        return _confirm_role(db, call, ctx, lang, picked, back="work_groups")
+
+    if step == "work_role_confirm":
+        pending = ctx.get("pending_role") or {}
+        if d == "1" and pending:
+            w = _get_or_create_registering_worker(db, call.phone)
+            merged = list(dict.fromkeys([*(w.categories or []), pending["cat"]]))[:3]
+            w.categories = merged
+            sel = list(ctx.get("selected_roles") or [])
+            sel.append(pending["name"])
+            ctx["selected_roles"] = sel[:3]
+            ctx.pop("pending_role", None)
+            call.context = ctx
+            call.step = "distance" if len(merged) >= 3 else "work_more"
+            db.flush()
+            return make_step(call)
+        if d == "2":
+            back = pending.get("back") or "work_groups"
+            ctx.pop("pending_role", None)
+            call.context = ctx
+            call.step = back
+            db.flush()
+            if back == "work_youth":
+                return make_step(call, value="")
+            return make_step(call)
+        return make_step(call, value=str(pending.get("name") or ""))
 
     if step == "work_voice_confirm":
         if d == "1":
@@ -2458,9 +2484,13 @@ def _handle_job_reminder_input(db: Session, call: Call, ctx: dict, lang: str, d:
             {"job_code": jcode, "business": "Kaam Line Employer"},
         )
         return _end_call(call, "menu_applied_end")
-    call.step = "job_reminder_no"
-    db.flush()
-    return make_step(call)
+    if d == "2":
+        job = db.get(Job, jid) if jid else (db.scalar(select(Job).where(Job.job_code == jcode)) if jcode else None)
+        if job is not None:
+            applications.decline(db, worker.id, job.id)
+        log_event(db, "consent", "reminder_declined", {"job_code": jcode}, job_id=job.id if job else None, worker_id=worker.id)
+        return _end_call(call, "job_reminder_declined")
+    return make_step(call, value=str(ctx.get("reminder_prompt", "")))
 
 
 def trigger_job_reminders(db: Session, delay_seconds: int = 3600, phone: str | None = None) -> int:
@@ -2505,8 +2535,9 @@ def trigger_job_reminders(db: Session, delay_seconds: int = 3600, phone: str | N
         )
         if replied is not None:
             continue
-        m = re.search(r"\b(\d{4,6})\b", msg.body or "")
-        code = m.group(1) if m else ""
+        alert_job = db.get(Job, msg.job_id) if msg.job_id else None
+        m = re.search(r"(\d{4,6})-01", msg.body or "") or re.search(r"\b(\d{4,6})\b", msg.body or "")
+        code = alert_job.job_code if alert_job is not None else (m.group(1) if m else "")
         if not code:
             continue
         applied_ids, applied_codes = _applied_job_keys(db, worker.id)
@@ -2525,11 +2556,29 @@ def trigger_job_reminders(db: Session, delay_seconds: int = 3600, phone: str | N
                 wage = int(sb.get("daily_wage") or 500)
         lang = worker.language or "hi-IN"
         name = worker.name or ("दोस्त" if lang == "hi-IN" else "Friend")
-        prompt = (
-            f"नमस्ते {name} जी, काम लाइन से याद दिला रहे हैं: {title} काम, कोड {code}, {wage} रुपये प्रतिदिन। आवेदन के लिए 1 दबाएँ, या मना करने के लिए 2 दबाएँ।"
-            if lang == "hi-IN"
-            else f"Namaste {name}, reminder from Kaam Line: {title} job, code {code}, Rs {wage} per day. Press 1 to apply, or 2 to decline."
-        )
+        if alert_job is not None:
+            emp = db.get(Employer, alert_job.employer_id)
+            place = matching.place_name(db, alert_job)
+            pay_part = matching.pay_words(alert_job, lang)
+            trust = matching.trust_words(emp.trust_score, lang) if emp else ""
+            hours = f"{float(alert_job.hours_per_day):g}"
+            prompt = (
+                f"नमस्ते {name} जी। आपको काम कोड {code} से एक काम मिला है: {title}, {place}। "
+                f"{pay_part}, रोज़ {hours} घंटे, हफ़्ते में {alert_job.days_per_week} दिन। {trust}। "
+                "अगर आप यह काम लेना चाहते हैं तो 1 दबाएँ। अगर नहीं चाहते तो 2 दबाएँ।"
+                if lang == "hi-IN"
+                else f"Namaste {name}. Kaam Line has a job for you, code {code}: {title}, {place}. "
+                f"{pay_part}, {hours} hours a day, {alert_job.days_per_week} days a week. {trust}. "
+                "If you want this job, press 1. If not, press 2."
+            )
+        else:
+            prompt = (
+                f"नमस्ते {name} जी। आपको काम कोड {code} से एक काम मिला है: {title}, {wage} रुपये रोज़। "
+                "अगर आप यह काम लेना चाहते हैं तो 1 दबाएँ। अगर नहीं चाहते तो 2 दबाएँ।"
+                if lang == "hi-IN"
+                else f"Namaste {name}. Kaam Line has a job for you, code {code}: {title}, Rs {wage} a day. "
+                "If you want this job, press 1. If not, press 2."
+            )
         db.add(
             Call(
                 phone=worker.phone,

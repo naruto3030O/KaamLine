@@ -187,6 +187,7 @@ function queueEnglishTranslation(
 
 // No answer after the question: the call asks again, then warns, then ends (as a real phone line would).
 const SILENCE_MS = { dtmf: 10000, speech: 12000 } as const;
+let lastReminderCheck = 0;
 let silenceTimer: number | null = null;
 
 export function clearSilenceTimer(): void {
@@ -242,6 +243,19 @@ function applyStep(
       playBeep(soundEnabled);
     }
     if (!step.ended && get().call.step === step.step) armSilenceTimer(set, get);
+    // The line hangs up by itself after the last message, as a real call does.
+    if (step.ended) {
+      window.setTimeout(() => {
+        const now = get().call;
+        if (now.callId !== step.call_id || !now.ended) return;
+        set((s) => ({
+          keypadScreen: 'home',
+          smartApp: 'home',
+          call: { ...IDLE_CALL },
+          transcript: [...s.transcript, { id: `${Date.now()}-end`, who: 'system', text: 'Call ended.', time: nowTime() }],
+        }));
+      }, 1200);
+    }
   });
   const nowId = Date.now();
   const workerId = `${nowId}-w`;
@@ -333,7 +347,7 @@ export const usePhoneStore = create<PhoneStore>((set, get) => ({
 
   setMode: (mode) => set({ mode }),
   setCallMode: (callMode) => set({ callMode }),
-  reminderDelaySec: 10,
+  reminderDelaySec: 3600, // as in the real service: one hour without a reply
   setReminderDelaySec: (reminderDelaySec) => set({ reminderDelaySec }),
 
   setSimPhone: (simPhone) => {
@@ -730,6 +744,16 @@ export const usePhoneStore = create<PhoneStore>((set, get) => ({
         };
       }
       set(next);
+      // Stand-in for the server's scheduler: an SMS left unanswered for the chosen time gets a reminder call.
+      if (state.registered && call.status === 'idle' && Date.now() - lastReminderCheck > 10000) {
+        lastReminderCheck = Date.now();
+        const { reminderDelaySec } = get();
+        runRemindersDemo(simPhone, reminderDelaySec)
+          .then((res) => {
+            if (res.triggered > 0) get().addTranscript('system', 'No reply to the SMS in time: Kaam Line is calling.');
+          })
+          .catch(() => {});
+      }
     } catch {
       set({ backendOnline: false });
     }
@@ -819,7 +843,9 @@ export const usePhoneStore = create<PhoneStore>((set, get) => ({
     const { simPhone, reminderDelaySec } = get();
     try {
       const res = await runRemindersDemo(simPhone, immediate ? 0 : reminderDelaySec);
-      get().addTranscript('system', `Job reminder calls triggered: ${res.triggered}`);
+      get().addTranscript('system', res.triggered > 0
+        ? 'Reminder call ringing: the SMS was not answered.'
+        : 'No unanswered job or scheme SMS for this number yet.');
       await get().pollState();
     } catch {
       set({ backendOnline: false });

@@ -40,13 +40,15 @@ TEMPLATES: dict[str, dict[str, str]] = {
     },
     "job_alert": {
         "en-IN": (
-            "Job {job_code}: {title}, {pay}{usual_note}{job_meta}, {hours}h x {days}d, {village} ({km} km){trust_note}. "
-            "To apply: Call 1800 1800, press 4, and enter code {job_code}. "
+            "Kaam Line: a new job for you. {title} in {village} ({km} km): {pay}{usual_note}{job_meta}; "
+            "{hours} hours a day, {days} days a week.{trust_note} "
+            "Want this job? Reply {job_code}-01. Not interested? Reply {job_code}-02. "
             "Kaam Line never asks for money."
         ),
         "hi-IN": (
-            "काम कोड {job_code}: {title}, {pay}{usual_note}{job_meta}, {hours} घं x {days} दिन, {village} ({km} km){trust_note}। "
-            "आवेदन करने के लिए 1800 1800 पर कॉल करें, 4 दबाएँ और कोड {job_code} डालें। "
+            "काम लाइन: आपके लिए नया काम। {title}, {village} ({km} km): {pay}{usual_note}{job_meta}; "
+            "रोज़ {hours} घंटे, हफ़्ते में {days} दिन।{trust_note} "
+            "यह काम चाहिए तो {job_code}-01 लिखकर भेजें। नहीं चाहिए तो {job_code}-02 भेजें। "
             "काम लाइन कभी पैसे नहीं मांगती।"
         ),
     },
@@ -55,12 +57,12 @@ TEMPLATES: dict[str, dict[str, str]] = {
     "job_choice": {
         "en-IN": (
             "Kaam Line: {count} jobs on the same days near you. Compare and pick one:\n{lines}\n"
-            "To apply: Call 1800 1800, say your secret word, press 4, and enter the code you chose. "
+            "Reply with the code of the job you want and -01, for example {first_code}-01. "
             "Kaam Line never asks for money."
         ),
         "hi-IN": (
             "काम लाइन: आपके पास एक ही दिनों के {count} काम। तुलना करके एक चुनें:\n{lines}\n"
-            "आवेदन के लिए 1800 1800 पर कॉल करें, अपना गुप्त शब्द बोलें, 4 दबाएँ और चुने हुए काम का कोड डालें। "
+            "जो काम चाहिए, उसका कोड -01 के साथ भेजें, जैसे {first_code}-01। "
             "काम लाइन कभी पैसे नहीं मांगती।"
         ),
     },

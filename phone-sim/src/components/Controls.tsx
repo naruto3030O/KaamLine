@@ -55,11 +55,12 @@ export function Controls() {
               <p className="text-sm font-medium">Reminder call <span className="font-normal text-[var(--kl-muted)]">(job or scheme SMS left unanswered)</span></p>
               <ThemedSelect variant="inline" ariaLabel="When the reminder rings" value={String(reminderDelaySec)}
                 onChange={(v) => setReminderDelaySec(Number(v))} groups={[{ options: [
-                  { value: '10', label: 'rings in 10 seconds' }, { value: '30', label: 'rings in 30 seconds' },
-                  { value: '60', label: 'rings in 1 minute' }, { value: '300', label: 'rings in 5 minutes' },
+                  { value: '3600', label: 'rings after 1 hour without a reply' },
+                  { value: '60', label: 'rings after 1 minute without a reply' },
+                  { value: '10', label: 'rings after 10 seconds without a reply' },
                 ] }]} />
             </div>
-            <PlayButton onClick={() => triggerRemindersDemo(true)} label="Start the reminder call" />
+            <PlayButton onClick={() => triggerRemindersDemo(true)} label="Ring the reminder call now" text="Ring now" />
           </li>
         </ul>
       </section>
@@ -80,11 +81,11 @@ function Scene({ icon, title, note, onClick }: { icon: React.ReactNode; title: s
   );
 }
 
-function PlayButton({ onClick, label }: { onClick: () => void; label: string }) {
+function PlayButton({ onClick, label, text = 'Start' }: { onClick: () => void; label: string; text?: string }) {
   return (
     <button type="button" onClick={onClick} aria-label={label}
       className="min-h-9 shrink-0 cursor-pointer rounded-full border border-[var(--kl-accent)] px-4 text-xs font-medium text-[var(--kl-accent)] transition hover:bg-[var(--kl-accent)] hover:text-white">
-      Start
+      {text}
     </button>
   );
 }

@@ -70,6 +70,11 @@ def test_no_skill_10th_pass_gets_three_easy_jobs(client):
     step = c.post(f"/api/phone/calls/{call_id}/input", data={"digit": "5"}, headers=H).json()
     assert step["step"] == "work_youth"  # a wrong key repeats the three choices
     step = c.post(f"/api/phone/calls/{call_id}/input", data={"digit": "1"}, headers=H).json()
+    assert step["step"] == "work_role_confirm" and step["prompt_text"].startswith("आपने दुकान, कैशियर या कंप्यूटर चुना है")
+    step = c.post(f"/api/phone/calls/{call_id}/input", data={"digit": "2"}, headers=H).json()
+    assert step["step"] == "work_youth"  # 2 goes back to the three choices
+    c.post(f"/api/phone/calls/{call_id}/input", data={"digit": "1"}, headers=H)
+    step = c.post(f"/api/phone/calls/{call_id}/input", data={"digit": "1"}, headers=H).json()
     assert step["step"] == "work_more"
     msgs = c.get(f"/api/phone/{phone}/messages", headers=H).json()
     assert any("सिखाया" in m["body"] for m in msgs)
