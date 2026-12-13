@@ -15,7 +15,7 @@ class Settings(BaseSettings):
     SARVAM_TTS_MODEL: str = "bulbul:v3"
     SARVAM_LLM_MODEL: str = "sarvam-105b"
     SPEECH_MODE: str = "mock"
-    KAAMLINE_NUMBER: str = "18000000000"
+    KAAMLINE_NUMBER: str = "18001800"
     SMS_SENDER_ID: str = "VM-KAAMLN-S"
     SIMULATOR_KEY: str = "dev-sim-key"
     DEMO_MODE: bool = True

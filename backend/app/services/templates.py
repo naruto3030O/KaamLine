@@ -40,13 +40,13 @@ TEMPLATES: dict[str, dict[str, str]] = {
     },
     "job_alert": {
         "en-IN": (
-            "Job {job_code}: {title}, Rs {wage}/day, {hours}h x {days}d, {village} ({km} km). "
-            "To apply: Call 1800 1800, say your secret word, press 4, and enter code {job_code}. "
+            "Job {job_code}: {title}, {pay}{usual_note}{job_meta}, {hours}h x {days}d, {village} ({km} km){trust_note}. "
+            "To apply: Call 1800 1800, press 4, and enter code {job_code}. "
             "Kaam Line never asks for money."
         ),
         "hi-IN": (
-            "काम कोड {job_code}: {title}, ₹{wage}/दिन, {hours} घं x {days} दिन, {village} ({km} km)। "
-            "आवेदन करने के लिए 1800 1800 पर कॉल करें, अपना गुप्त शब्द बोलें, 4 दबाएँ और कोड {job_code} डालें। "
+            "काम कोड {job_code}: {title}, {pay}{usual_note}{job_meta}, {hours} घं x {days} दिन, {village} ({km} km){trust_note}। "
+            "आवेदन करने के लिए 1800 1800 पर कॉल करें, 4 दबाएँ और कोड {job_code} डालें। "
             "काम लाइन कभी पैसे नहीं मांगती।"
         ),
     },
@@ -64,6 +64,18 @@ TEMPLATES: dict[str, dict[str, str]] = {
             "काम लाइन कभी पैसे नहीं मांगती।"
         ),
     },
+    "job_groups": {
+        "en-IN": (
+            "Kaam Line work groups. Reply with a number: "
+            "1 Construction, 2 Farming, 3 Driving/Delivery, 4 Repair/ITI, "
+            "5 Factory, 6 Shop/Office, 7 Beauty/Tailoring/Home, 8 Hotel/Health/Security."
+        ),
+        "hi-IN": (
+            "काम लाइन: काम के समूह। नंबर भेजें: "
+            "1 निर्माण 2 खेती 3 गाड़ी/डिलीवरी 4 मरम्मत/ITI "
+            "5 फ़ैक्टरी 6 दुकान/ऑफ़िस 7 ब्यूटी/सिलाई/घर 8 होटल/स्वास्थ्य/सुरक्षा।"
+        ),
+    },
     "applied": {
         "en-IN": "Applied for job {job_code} ({business}). Your details are shared. They will SMS/call for screening.",
         "hi-IN": "काम {job_code} ({business}) में आवेदन हो गया। आपका विवरण भेजा गया है। आगे की जानकारी यहीं मिलेगी।",
@@ -79,8 +91,8 @@ TEMPLATES: dict[str, dict[str, str]] = {
         ),
     },
     "hired_receipt": {
-        "en-IN": "Hired by {business}: Rs {wage}/day, {hours}h/day, {pay_cycle} pay, starts {start_date}. Keep this SMS.",
-        "hi-IN": "{business} में काम पक्का: ₹{wage}/दिन, {hours}घं/दिन, {pay_cycle} भुगतान, शुरू {start_date}। यह SMS संभालकर रखें।",
+        "en-IN": "Hired by {business}: {pay}, {hours}h/day, {pay_cycle} pay{payment_info}, starts {start_date}. Keep this SMS.",
+        "hi-IN": "{business} में काम पक्का: {pay}, {hours}घं/दिन, {pay_cycle} भुगतान{payment_info}, शुरू {start_date}। यह SMS संभालकर रखें।",
     },
     "rejected": {
         "en-IN": "Update: Job {job_code} is filled or closed. We will send you new matching jobs soon.",
@@ -111,8 +123,18 @@ TEMPLATES: dict[str, dict[str, str]] = {
         "hi-IN": "ठीक है, काम {job_code} छोड़ दिया गया। हम अन्य काम भेजेंगे।",
     },
     "screening_confirmed": {
-        "en-IN": "Confirmed! {business} knows you are coming for screening.",
-        "hi-IN": "पक्का हो गया! {business} को बता दिया गया है कि आप आएंगे।",
+        "en-IN": (
+            "Confirmed! {business}{place_part}{emp_phone_part}. "
+            "Never pay anything. Tell a family member where you are going. You may bring someone with you. Problem? Call 1800 1800."
+        ),
+        "hi-IN": (
+            "{business} के साथ जांच पक्की{place_part}{emp_phone_part}। "
+            "कभी भी पैसे न दें। घर पर बताकर जाएं और चाहें तो किसी को साथ ले जाएं। समस्या हो तो 1800 1800 पर कॉल करें।"
+        ),
+    },
+    "screening_checkin": {
+        "en-IN": "Safety check-in for {business}: Did you reach safely? Reply 1=Yes, 2=There was a problem.",
+        "hi-IN": "{business} में जांच के लिए सुरक्षित पहुंच गए? 1=हाँ सुरक्षित हूँ, 2=कोई समस्या है।",
     },
     "screening_declined": {
         "en-IN": "Noted that you cannot attend screening for {business}.",
@@ -156,4 +178,52 @@ def render_template(template: str, lang: str, params: dict) -> str:
         return str(params.get("body", template))
 
     fmt = variants.get(lang) or variants.get("hi-IN") or variants.get("en-IN", "")
-    return fmt.format_map(_SafeDict(params))
+    enriched = dict(params)
+    if not enriched.get("pay"):
+        wage = enriched.get("wage", 0)
+        if enriched.get("pay_unit") == "month" and enriched.get("monthly_salary"):
+            enriched["pay"] = f"Rs {enriched['monthly_salary']}/month"
+        else:
+            enriched["pay"] = f"Rs {wage}/day"
+    if "trust_note" not in enriched:
+        tr = enriched.get("trust")
+        if tr is not None and str(tr).strip() != "":
+            enriched["trust_note"] = f" · भरोसा {tr}/100" if lang == "hi-IN" else f" · Employer trust {tr}/100"
+        else:
+            enriched["trust_note"] = ""
+    if "usual_note" not in enriched:
+        from app.services.listing_config import USUAL_DAILY_WAGE
+
+        cat = str(enriched.get("category") or "")
+        usual = USUAL_DAILY_WAGE.get(cat)
+        if usual and enriched.get("pay_unit") != "month":
+            lo, hi = int(usual * 0.9), int(usual * 1.1)
+            enriched["usual_note"] = f" (आसपास दर: Rs {lo}-{hi})" if lang == "hi-IN" else f" (usual here: Rs {lo}-{hi})"
+        else:
+            enriched["usual_note"] = ""
+    if "job_meta" not in enriched:
+        meta_parts = []
+        jl = enriched.get("job_length")
+        if jl == "long_term":
+            meta_parts.append("लंबा काम" if lang == "hi-IN" else "long-term job")
+        elif jl == "seasonal":
+            meta_parts.append("मौसमी काम" if lang == "hi-IN" else "seasonal job")
+        if enriched.get("training_given"):
+            meta_parts.append("ट्रेनिंग मिलेगी" if lang == "hi-IN" else "training given")
+        enriched["job_meta"] = (", " + ", ".join(meta_parts)) if meta_parts else ""
+    if "payment_info" not in enriched:
+        pay_parts = []
+        pm = str(enriched.get("payment_method") or "").lower()
+        if pm == "upi":
+            pay_parts.append("UPI से" if lang == "hi-IN" else "via UPI")
+        elif pm == "bank":
+            pay_parts.append("बैंक से" if lang == "hi-IN" else "via Bank")
+        elif pm == "cash":
+            pay_parts.append("कैश में" if lang == "hi-IN" else "in Cash")
+        jl = enriched.get("job_length")
+        if jl == "long_term":
+            pay_parts.append("लंबा काम" if lang == "hi-IN" else "long-term")
+        elif jl == "seasonal":
+            pay_parts.append("मौसमी काम" if lang == "hi-IN" else "seasonal")
+        enriched["payment_info"] = (", " + ", ".join(pay_parts)) if pay_parts else ""
+    return fmt.format_map(_SafeDict(enriched))

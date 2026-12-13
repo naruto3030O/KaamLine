@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Phone, PhoneOff, MessageSquare, Delete, ArrowLeft, Wifi, BatteryFull, Send, Mic, Square } from 'lucide-react';
+import { Phone, PhoneOff, MessageSquare, Delete, ArrowLeft, Signal, BatteryFull, Send, Mic, Square } from 'lucide-react';
 import wallpaper from '../assets/wallpaper/smartphone.webp';
 import { startMicRecording, type ActiveRecording } from '../audio/voice';
 import { Wallpaper } from './KeypadPhone';
@@ -117,7 +117,7 @@ export function Smartphone() {
         <span className="tabular-nums">{clock}</span>
         <div className="h-3.5 w-16 rounded-full bg-black ring-1 ring-slate-800" />
         <div className="flex items-center gap-1.5 text-slate-300">
-          <Wifi className="h-3.5 w-3.5 text-emerald-400" />
+          <Signal className="h-3.5 w-3.5 text-emerald-400" />
           <BatteryFull className="h-4 w-4 text-emerald-400" />
         </div>
       </div>

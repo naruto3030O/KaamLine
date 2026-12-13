@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.events import log_event
 from app.models import AgentEvent, Application, Call, Complaint, ConsentLog, Employer, FollowUp, FraudReport, Job, JobAlert, Message, Pincode, Worker
-from app.services import ai_agent, applications, complaints, matching, nlu, sarvam, shield, sms, supabase_sync
+from app.services import ai_agent, applications, complaints, listing_check, matching, nlu, sarvam, shield, sms, supabase_sync
 from app.services.templates import normalize_digits
 
 LANG_MAP = {
@@ -112,6 +112,30 @@ PROMPTS: dict[str, dict[str, str]] = {
     "work_voice_confirm": {
         "hi-IN": "आपने {value} का काम चुना है। अगर यह सही है तो 1 दबाएँ, या दोबारा बोलने के लिए 2 दबाएँ।",
         "en-IN": "You chose {value}. Press 1 if that is correct, or 2 to say it again.",
+    },
+    "work_groups": {
+        "hi-IN": "सही काम सुनते ही नंबर दबाएँ: 1 निर्माण, 2 खेती, 3 गाड़ी और डिलीवरी, 4 मरम्मत और ITI, 5 फ़ैक्टरी, 6 दुकान और ऑफ़िस, 7 ब्यूटी/सिलाई/घर, 8 होटल/स्वास्थ्य/सुरक्षा। पूरी सूची SMS पर पाने के लिए 9 दबाएँ।",
+        "en-IN": "Press a group number: 1 Construction, 2 Farming, 3 Driving and delivery, 4 Repair and ITI, 5 Factory, 6 Shop and office, 7 Beauty, tailoring and home, 8 Hotel, health and security. Press 9 for the full list by SMS.",
+    },
+    "work_groups_guided": {
+        "hi-IN": "आपकी जानकारी के हिसाब से ये काम सही रहेंगे: {value}। चुनने के लिए उसका नंबर दबाएँ, या सूची SMS पर पाने के लिए 9 दबाएँ।",
+        "en-IN": "Based on what you shared, these work groups fit best: {value}. Press a group number to pick a job, or press 9 for the list by SMS.",
+    },
+    "work_group_roles": {
+        "hi-IN": "{value}। काम चुनने के लिए उसका नंबर दबाएँ, या समूह बदलने के लिए 0 दबाएँ।",
+        "en-IN": "{value}. Press the job number to select it, or 0 to change the group.",
+    },
+    "work_groups_sms_sent": {
+        "hi-IN": "काम के सभी 8 समूह आपके SMS पर भेज दिए गए हैं। अब आप कॉल काटकर SMS में काम देख लें और फिर से 1800 1800 पर कॉल करके वहीं से पंजीकरण पूरा करें। धन्यवाद।",
+        "en-IN": "All 8 work groups have been sent to you by SMS. Please check the SMS and call 1800 1800 again to continue your registration from here. Thank you.",
+    },
+    "work_guidance_sms_sent": {
+        "hi-IN": "आपकी जानकारी के हिसाब से सही काम के विकल्प आपके SMS पर भेज दिए गए हैं। अब आप कॉल काटकर SMS देख लें और फिर 1800 1800 पर कॉल करके वहीं से अपना काम चुनें। धन्यवाद।",
+        "en-IN": "Suitable work options for you have been sent by SMS. Please check the SMS and call 1800 1800 again to pick your work and finish registration. Thank you.",
+    },
+    "work_more": {
+        "hi-IN": "आगे बढ़ने के लिए 1 दबाएँ, या एक और काम जोड़ने के लिए 2 दबाएँ।",
+        "en-IN": "Press 1 to continue, or press 2 to add another type of work.",
     },
     "distance": {
         "hi-IN": "बीप के बाद बताइए कि आप घर से कितने किलोमीटर दूर तक काम करने जा सकते हैं?",
@@ -348,6 +372,9 @@ STEP_EXPECT: dict[str, tuple[str, int, int]] = {
     "pincode_confirm": ("dtmf", 1, 0),
     "work": ("speech", 0, 10),
     "work_voice_confirm": ("dtmf", 1, 0),
+    "work_groups": ("dtmf", 1, 0),
+    "work_group_roles": ("dtmf", 1, 0),
+    "work_more": ("dtmf", 1, 0),
     "distance": ("speech", 0, 10),
     "distance_confirm": ("dtmf", 1, 0),
     "wage": ("dtmf", 5, 0),
@@ -423,6 +450,15 @@ def make_step(
     if ended:
         expect, max_digits, max_seconds = ("none", 0, 0)
     prompt_text = _prompt(key, lang, value=value)
+    ctx_map = dict(call.context or {})
+    if ctx_map.pop("fraud_warn", False):
+        call.context = ctx_map
+        warn = (
+            "काम लाइन कभी पैसे नहीं मांगती। रिपोर्ट करने के लिए 0 दबाएँ। "
+            if lang == "hi-IN"
+            else "Kaam Line never asks for money. Press 0 to report this. "
+        )
+        prompt_text = warn + prompt_text
     spoken_text = _clean_for_tts(prompt_text, lang)
     return {
         "call_id": call.id,
@@ -447,6 +483,65 @@ def _get_or_create_registering_worker(db: Session, phone: str) -> Worker:
     return w
 
 
+WORK_GROUP_ROLES: dict[str, dict[str, tuple[str, str, str]]] = {
+    "1": {
+        "1": ("construction", "राजमिस्त्री", "Mason"),
+        "2": ("construction", "पेंटर", "Painter"),
+        "3": ("construction", "बढ़ई", "Carpenter"),
+        "4": ("construction", "वेल्डर", "Welder"),
+        "5": ("construction", "टाइल मिस्त्री", "Tile fitter"),
+    },
+    "2": {
+        "1": ("farm", "खेत मज़दूर", "Farm worker"),
+        "2": ("farm", "फ़सल कटाई", "Harvest"),
+        "3": ("farm", "डेयरी", "Dairy"),
+        "4": ("farm", "मुर्गी पालन", "Poultry"),
+        "5": ("farm", "ट्रैक्टर चालक", "Tractor driver"),
+    },
+    "3": {
+        "1": ("driving", "ड्राइवर", "Driver"),
+        "2": ("driving", "ट्रक चालक", "Truck driver"),
+        "3": ("driving", "ई-रिक्शा", "E-rickshaw"),
+        "4": ("delivery", "डिलीवरी", "Delivery"),
+        "5": ("delivery", "लोडिंग", "Loader"),
+    },
+    "4": {
+        "1": ("electrical", "बिजली मिस्त्री", "Electrician"),
+        "2": ("plumbing", "प्लंबर", "Plumber"),
+        "3": ("electrical", "मोबाइल रिपेयर", "Mobile repair"),
+        "4": ("electrical", "AC रिपेयर", "AC repair"),
+        "5": ("plumbing", "बाइक मैकेनिक", "Bike mechanic"),
+    },
+    "5": {
+        "1": ("factory", "मशीन ऑपरेटर", "Machine operator"),
+        "2": ("factory", "पैकिंग", "Packing"),
+        "3": ("factory", "फ़ैक्टरी हेल्पर", "Factory helper"),
+        "4": ("factory", "फ़िटर", "Fitter"),
+        "5": ("factory", "गोदाम", "Warehouse"),
+    },
+    "6": {
+        "1": ("shop", "दुकान सेल्स", "Shop sales"),
+        "2": ("shop", "कैशियर", "Cashier"),
+        "3": ("shop", "कंप्यूटर ऑपरेटर", "Computer operator"),
+        "4": ("shop", "बैंक मित्र", "Bank mitra"),
+        "5": ("shop", "टेलीकॉलर", "Telecaller"),
+    },
+    "7": {
+        "1": ("tailoring", "ब्यूटी पार्लर", "Beauty parlour"),
+        "2": ("tailoring", "सिलाई", "Tailor"),
+        "3": ("domestic", "रसोइया", "Cook"),
+        "4": ("domestic", "घरेलू काम", "House help"),
+        "5": ("domestic", "सफ़ाई", "Cleaning"),
+    },
+    "8": {
+        "1": ("other", "होटल हेल्पर", "Hotel helper"),
+        "2": ("other", "वेटर", "Waiter"),
+        "3": ("other", "वार्ड हेल्पर", "Ward helper"),
+        "4": ("other", "सुरक्षा गार्ड", "Security guard"),
+    },
+}
+
+
 def _resume_step_for_worker(db: Session, worker: Worker) -> str:
     """Pick the step to resume an incomplete registration after name & address are saved."""
     last_call = db.scalar(
@@ -458,8 +553,12 @@ def _resume_step_for_worker(db: Session, worker: Worker) -> str:
     step_remap = {
         "pincode": "pincode",
         "pincode_confirm": "pincode",
+        "work_guidance_sms_sent": "work",
         "work": "work",
         "work_voice_confirm": "work",
+        "work_groups": "work_groups",
+        "work_group_roles": "work_groups",
+        "work_more": "work_more",
         "distance": "distance",
         "distance_confirm": "distance",
         "daily_hours": "daily_hours",
@@ -470,12 +569,13 @@ def _resume_step_for_worker(db: Session, worker: Worker) -> str:
         "safety_word_confirm": "safety_word",
     }
     if last_call and last_call.step in step_remap:
-        return step_remap[last_call.step]
+        mapped = step_remap[last_call.step]
+        return "weekly_days" if mapped == "safety_word" else mapped
     if not (worker.pincode or "").strip():
         return "pincode"
     if not (worker.categories or []):
         return "work"
-    return "safety_word"
+    return "weekly_days"
 
 
 def start_call(
@@ -540,7 +640,7 @@ def start_call(
         )
         return call, "callback"
 
-    initial_step = "menu_verify_secret" if (worker.safety_word or "").strip() else "menu"
+    initial_step = "menu"
     call = Call(
         phone=from_phone,
         direction="in",
@@ -624,6 +724,15 @@ def handle_input(
     lang = ctx.get("lang", "hi-IN")
     d = normalize_digits(digit or "").rstrip("#") if digit is not None else ""
     spoken = (text or "").strip()
+    if spoken:
+        try:
+            scan = listing_check.scan_text(spoken, lang, use_llm=False)
+            level = str(scan.get("level") or "safe")
+            log_event(db, "fraud_shield", "transcript_scanned", {"level": level, "step": call.step})
+            if level == "danger":
+                ctx["fraud_warn"] = True
+        except Exception:
+            pass
 
     if call.step == "ai_chat" or (call.step == "language" and spoken and not d):
         call.step = "ai_chat"
@@ -856,33 +965,171 @@ def _handle_register_input(
         return make_step(call)
 
     if step == "work":
+        if d == "9":
+            sms.send_sms(db, call.phone, "job_groups", lang, {})
+            call.step = "work_groups"
+            db.flush()
+            return _end_call(call, "work_groups_sms_sent")
         if not spoken:
             retries = ctx.get("retries", 0) + 1
-            if retries >= 3:
-                return _end_call(call, "ended_polite")
+            if retries >= 2:
+                ctx["retries"] = 0
+                call.context = ctx
+                call.step = "work_groups"
+                db.flush()
+                return make_step(call)
             ctx["retries"] = retries
             call.context = ctx
             return make_step(call)
-        prefs = nlu.extract_work_preferences(spoken, lang)
-        cats = prefs.get("categories") or []
-        if not cats:
+        low = spoken.lower()
+        if any(k in low for k in ("कौन-कौन", "kaun kaun", "list", "options", "समूह")):
+            ctx["retries"] = 0
+            call.context = ctx
+            call.step = "work_groups"
+            db.flush()
             return make_step(call)
+        if any(k in low for k in ("नहीं आता", "सीखना", "seekhna", "sikhna", "learn", "fresher", "koi kaam nahi")):
+            ctx["wants_to_learn"] = True
+            ctx["retries"] = 0
+            call.context = ctx
+            call.step = "work_groups"
+            db.flush()
+            return make_step(call)
+        prefs = nlu.extract_work_preferences(spoken, lang)
+        if prefs.get("education") and not ctx.get("education"):
+            ctx["education"] = prefs["education"]
+        if prefs.get("wants_to_learn"):
+            ctx["wants_to_learn"] = True
+            ctx["retries"] = 0
+            call.context = ctx
+            call.step = "work_groups"
+            db.flush()
+            return make_step(call)
+        cats = prefs.get("categories") or []
+        if prefs.get("needs_guidance") or not cats:
+            suggested = prefs.get("suggested_groups") or ["6", "5", "3", "8"]
+            group_roles_hi = {
+                "1": "राजमिस्त्री, पेंटर, बढ़ई, वेल्डर",
+                "2": "खेत मज़दूर, डेयरी, मुर्गी पालन, ट्रैक्टर चालक",
+                "3": "ड्राइवर, डिलीवरी, ई-रिक्शा, लोडिंग",
+                "4": "बिजली मिस्त्री, प्लंबर, मोबाइल/AC रिपेयर, बाइक मैकेनिक",
+                "5": "फ़ैक्टरी पैकिंग, मशीन ऑपरेटर, फ़ैक्टरी हेल्पर, गोदाम",
+                "6": "दुकान सेल्स, कैशियर, कंप्यूटर ऑपरेटर, टेलीकॉलर, फ़ील्ड सेल्स",
+                "7": "ब्यूटी पार्लर, सिलाई, रसोइया, घरेलू काम, सफ़ाई",
+                "8": "होटल हेल्पर, वेटर, वार्ड हेल्पर, सुरक्षा गार्ड",
+            }
+            group_roles_en = {
+                "1": "Mason, Painter, Carpenter, Welder",
+                "2": "Farm worker, Dairy, Poultry, Tractor driver",
+                "3": "Driver, Delivery, E-rickshaw, Loader",
+                "4": "Electrician, Plumber, Mobile/AC repair, Bike mechanic",
+                "5": "Factory packing, Machine operator, Factory helper, Warehouse",
+                "6": "Shop sales, Cashier, Computer operator, Telecaller, Field sales",
+                "7": "Beauty parlour, Tailor, Cook, House help, Cleaning",
+                "8": "Hotel helper, Waiter, Ward helper, Security guard",
+            }
+            roles_map = group_roles_hi if lang == "hi-IN" else group_roles_en
+            picked = ", ".join(roles_map[g] for g in suggested if g in roles_map)
+            body = (
+                f"काम लाइन: आपके लिए उपयुक्त काम — {picked}। अब 1800 1800 पर दोबारा कॉल करें और इनमें से जो काम करना है उनका नाम बोल दें।"
+                if lang == "hi-IN"
+                else f"Kaam Line: Suitable jobs for you — {picked}. Call 1800 1800 again and simply say the job names you want to do."
+            )
+            sms.send_sms(db, call.phone, "raw", lang, {"body": body})
+            ctx["retries"] = 0
+            call.context = ctx
+            call.step = "work_groups"
+            db.flush()
+            group_titles_hi = {
+                "1": "1 निर्माण", "2": "2 खेती", "3": "3 गाड़ी और डिलीवरी", "4": "4 मरम्मत और ITI",
+                "5": "5 फ़ैक्टरी", "6": "6 दुकान और ऑफ़िस", "7": "7 ब्यूटी/सिलाई/घर", "8": "8 होटल/स्वास्थ्य/सुरक्षा",
+            }
+            group_titles_en = {
+                "1": "1 Construction", "2": "2 Farming", "3": "3 Driving and delivery", "4": "4 Repair and ITI",
+                "5": "5 Factory", "6": "6 Shop and office", "7": "7 Beauty, tailoring and home", "8": "8 Hotel, health and security",
+            }
+            gmap = group_titles_hi if lang == "hi-IN" else group_titles_en
+            guided_label = ", ".join(gmap[g] for g in suggested if g in gmap)
+            return make_step(call, "work_groups_guided", value=guided_label, transcript=spoken)
         ctx["retries"] = 0
         ctx["pending_work_cats"] = cats
         call.context = ctx
         call.step = "work_voice_confirm"
         db.flush()
-        work_label = ", ".join(cats)
+        cat_labels_hi = {
+            "construction": "निर्माण",
+            "farm": "खेती",
+            "driving": "ड्राइविंग",
+            "delivery": "डिलीवरी",
+            "electrical": "बिजली का काम",
+            "plumbing": "प्लंबिंग",
+            "factory": "फ़ैक्टरी",
+            "shop": "दुकान और ऑफ़िस",
+            "tailoring": "सिलाई या ब्यूटी पार्लर",
+            "domestic": "घरेलू काम",
+            "other": "होटल या सुरक्षा",
+        }
+        work_label = ", ".join(cat_labels_hi.get(c, c) for c in cats) if lang == "hi-IN" else ", ".join(cats)
         return make_step(call, value=work_label, transcript=spoken)
+
+    if step == "work_groups":
+        if d == "9":
+            sms.send_sms(db, call.phone, "job_groups", lang, {})
+            call.step = "work_groups"
+            db.flush()
+            return _end_call(call, "work_groups_sms_sent")
+        roles = WORK_GROUP_ROLES.get(d)
+        if not roles:
+            return make_step(call)
+        ctx["pending_group"] = d
+        call.context = ctx
+        call.step = "work_group_roles"
+        db.flush()
+        idx = 1 if lang == "hi-IN" else 2
+        label = ", ".join(f"{k} {v[idx]}" for k, v in roles.items())
+        return make_step(call, value=label)
+
+    if step == "work_group_roles":
+        if d == "0":
+            call.step = "work_groups"
+            db.flush()
+            return make_step(call)
+        roles = WORK_GROUP_ROLES.get(str(ctx.get("pending_group") or ""), {})
+        picked = roles.get(d)
+        if not picked:
+            return make_step(call)
+        cat, name_hi, name_en = picked
+        w = _get_or_create_registering_worker(db, call.phone)
+        merged = list(dict.fromkeys([*(w.categories or []), cat]))[:3]
+        w.categories = merged
+        sel = list(ctx.get("selected_roles") or [])
+        sel.append(name_hi if lang == "hi-IN" else name_en)
+        ctx["selected_roles"] = sel[:3]
+        call.context = ctx
+        call.step = "distance" if len(merged) >= 3 else "work_more"
+        db.flush()
+        return make_step(call)
 
     if step == "work_voice_confirm":
         if d == "1":
             w = _get_or_create_registering_worker(db, call.phone)
-            w.categories = ctx.get("pending_work_cats") or ["other"]
-            call.step = "distance"
+            existing = list(w.categories or [])
+            new_cats = ctx.get("pending_work_cats") or ["other"]
+            merged = list(dict.fromkeys([*existing, *new_cats]))[:3]
+            w.categories = merged
+            call.step = "distance" if len(merged) >= 3 else "work_more"
             db.flush()
             return make_step(call)
         call.step = "work"
+        db.flush()
+        return make_step(call)
+
+    if step == "work_more":
+        if d == "2":
+            call.step = "work"
+            db.flush()
+            return make_step(call)
+        call.step = "distance"
         db.flush()
         return make_step(call)
 
@@ -958,9 +1205,8 @@ def _handle_register_input(
         if d == "1":
             ctx["weekly_days"] = ctx.get("pending_weekly_days", 6)
             call.context = ctx
-            call.step = "safety_word"
-            db.flush()
-            return make_step(call)
+            w = _get_or_create_registering_worker(db, call.phone)
+            return _complete_registration(db, call, w, ctx)
         call.step = "weekly_days"
         db.flush()
         return make_step(call)
@@ -984,73 +1230,35 @@ def _handle_register_input(
         if d == "1":
             w = _get_or_create_registering_worker(db, call.phone)
             w.safety_word = ctx.get("pending_safety_word", "")
-            w.status = "active"
-            call.step = "done"
-            log_event(
-                db,
-                "signup",
-                "worker_registered",
-                {
-                    "phone": w.phone,
-                    "pincode": w.pincode,
-                    "categories": w.categories,
-                    "daily_hours": ctx.get("daily_hours"),
-                    "weekly_days": ctx.get("weekly_days"),
-                },
-                worker_id=w.id,
-            )
-            sms.send_sms(db, w.phone, "registered", w.language, {"name": w.name or "Friend"})
-            alerted = matching.alert_worker(db, w.id)
-            if not alerted:
-                local_q = select(Job).where(
-                    Job.status == "published",
-                    Job.openings > 0,
-                    Job.daily_wage >= (w.min_daily_wage or 0),
-                )
-                if w.categories:
-                    local_q = local_q.where(Job.category.in_(w.categories))
-                init_jobs = list(db.scalars(local_q.order_by(Job.daily_wage.desc()).limit(3)).all())
-                for ij in init_jobs:
-                    sms.send_sms(
-                        db,
-                        w.phone,
-                        "job_alert",
-                        w.language,
-                        {
-                            "job_code": ij.job_code,
-                            "title": ij.title,
-                            "wage": ij.daily_wage,
-                            "hours": float(ij.hours_per_day),
-                            "days": ij.days_per_week,
-                            "village": w.address_text or w.pincode or "Near you",
-                            "km": 2,
-                        },
-                        job_id=ij.id,
-                    )
-                if not init_jobs:
-                    for sj in supabase_sync.fetch_published_jobs(w.categories, w.min_daily_wage, limit=2):
-                        sms.send_sms(
-                            db,
-                            w.phone,
-                            "job_alert",
-                            w.language,
-                            {
-                                "job_code": sj.get("job_code", ""),
-                                "title": sj.get("title", "Helper"),
-                                "wage": int(sj.get("daily_wage") or 0),
-                                "hours": float(sj.get("hours_per_day") or 8),
-                                "days": int(sj.get("days_per_week") or 6),
-                                "village": w.address_text or w.pincode or "Near you",
-                                "km": 2,
-                            },
-                        )
-            supabase_sync.push_worker(w)
-            return _end_call(call, "done", value=w.name or "")
+            return _complete_registration(db, call, w, ctx)
         call.step = "safety_word"
         db.flush()
         return make_step(call)
 
     return _end_call(call, "ended_polite")
+
+
+def _complete_registration(db: Session, call: Call, w: Worker, ctx: dict) -> dict:
+    """Finalize worker registration, send welcome/job-alert SMS, and end call."""
+    w.status = "active"
+    call.step = "done"
+    log_event(
+        db,
+        "signup",
+        "worker_registered",
+        {
+            "phone": w.phone,
+            "pincode": w.pincode,
+            "categories": w.categories,
+            "daily_hours": ctx.get("daily_hours"),
+            "weekly_days": ctx.get("weekly_days"),
+            "wants_to_learn": bool(ctx.get("wants_to_learn")),
+        },
+        worker_id=w.id,
+    )
+    sms.send_sms(db, w.phone, "registered", w.language, {"name": w.name or "Friend"})
+    supabase_sync.push_worker(w)
+    return _end_call(call, "done", value=w.name or "")
 
 
 def _ensure_pincode(db: Session, pin: str | None) -> bool:
@@ -1172,6 +1380,10 @@ def _job_summary(item, lang: str = "hi-IN") -> tuple[int, str, str]:
         "job_code": item.job_code,
         "title": item.title,
         "daily_wage": item.daily_wage,
+        "pay_unit": getattr(item, "pay_unit", "day"),
+        "monthly_salary": getattr(item, "monthly_salary", None),
+        "job_length": getattr(item, "job_length", "short"),
+        "training_given": getattr(item, "training_given", False),
         "pay_cycle": getattr(item, "pay_cycle", "daily"),
     }
     return int(item.id), str(item.job_code), nlu.format_job_pitch(job_dict, lang)
@@ -1268,6 +1480,10 @@ def _handle_menu_input(
                             "title": j.title,
                             "category": j.category,
                             "daily_wage": j.daily_wage,
+                            "pay_unit": getattr(j, "pay_unit", "day"),
+                            "monthly_salary": getattr(j, "monthly_salary", None),
+                            "job_length": getattr(j, "job_length", "short"),
+                            "training_given": getattr(j, "training_given", False),
                             "distance_km": dist,
                             "hours_per_day": float(getattr(j, "hours_per_day", 8)),
                             "days_per_week": int(getattr(j, "days_per_week", 6)),
@@ -1278,10 +1494,20 @@ def _handle_menu_input(
                 call.step = "menu_apps"
                 db.flush()
                 return make_step(call, "menu_no_jobs")
+            reg_ev = db.scalar(
+                select(AgentEvent)
+                .where(AgentEvent.worker_id == worker.id, AgentEvent.action == "worker_registered")
+                .order_by(AgentEvent.id.desc())
+                .limit(1)
+            )
+            wants_to_learn = bool((reg_ev.detail or {}).get("wants_to_learn")) if reg_ev else False
+            if wants_to_learn:
+                job_dicts.sort(key=lambda j: (0 if j.get("training_given") else 1, j.get("distance_km") or 999))
             worker_profile = {
                 "categories": worker.categories or [],
                 "min_daily_wage": worker.min_daily_wage,
                 "max_km": max_km,
+                "wants_to_learn": wants_to_learn,
                 "address_text": worker.address_text or "",
                 "pincode": worker.pincode or "",
             }
@@ -1578,7 +1804,12 @@ def _handle_menu_input(
         if job is None:
             sb_job = supabase_sync.find_job_by_code(code)
             if sb_job is not None:
-                msg = f"Job {code} ({sb_job.get('title')}) is real, status {sb_job.get('status')}, Rs {sb_job.get('daily_wage')}/day"
+                pay_str = (
+                    f"Rs {sb_job.get('monthly_salary')}/month"
+                    if sb_job.get("pay_unit") == "month" and sb_job.get("monthly_salary")
+                    else f"Rs {sb_job.get('daily_wage')}/day"
+                )
+                msg = f"Job {code} ({sb_job.get('title')}) is real, status {sb_job.get('status')}, {pay_str}"
                 checked = {"id": int(sb_job.get("id") or 0), "job_code": code}
             else:
                 msg = f"Job code {code} is NOT a real Kaam Line job"
@@ -1586,8 +1817,21 @@ def _handle_menu_input(
             alerted = db.scalar(
                 select(JobAlert).where(JobAlert.job_id == job.id, JobAlert.worker_id == worker.id)
             )
+            pay_str = (
+                f"Rs {job.monthly_salary}/month"
+                if getattr(job, "pay_unit", "day") == "month" and getattr(job, "monthly_salary", None)
+                else f"Rs {job.daily_wage}/day"
+            )
+            extras = []
+            if getattr(job, "job_length", "short") == "long_term":
+                extras.append("long-term")
+            elif getattr(job, "job_length", "short") == "seasonal":
+                extras.append("seasonal")
+            if getattr(job, "training_given", False):
+                extras.append("training given")
+            extra_str = (", " + ", ".join(extras)) if extras else ""
             alert_txt = "and was sent to your number" if alerted else "but was not sent to your number"
-            msg = f"Job {code} ({job.title}) is real, status {job.status}, {alert_txt}"
+            msg = f"Job {code} ({job.title}, {pay_str}{extra_str}) is real, status {job.status}, {alert_txt}"
             checked = {"id": job.id, "job_code": code}
         ctx["checked_job"] = checked
         call.context = ctx
@@ -1681,7 +1925,10 @@ def _handle_menu_input(
             .limit(1)
         )
         if app_row is not None:
-            complaints.record_outcome(db, app_row.id, "job_end", outcome, summary)
+            if any(k in spoken.lower() for k in ("paise", "money", "fee", "deposit", "पैसे", "रुपये मांग")):
+                complaints.file_complaint(db, app_row.id, "asked_money", summary)
+            else:
+                complaints.record_outcome(db, app_row.id, "job_end", outcome, summary)
         log_event(
             db,
             "followup",

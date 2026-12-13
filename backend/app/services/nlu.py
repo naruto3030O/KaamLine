@@ -119,6 +119,17 @@ def extract_registration_slots(text: str, lang: str = "hi-IN") -> dict[str, Any]
     if isinstance(wage, (int, float)) and int(wage) >= 0:
         result["min_daily_wage"] = int(wage)
 
+    if isinstance(data.get("wants_to_learn"), bool):
+        result["wants_to_learn"] = data["wants_to_learn"]
+    if isinstance(data.get("needs_guidance"), bool):
+        result["needs_guidance"] = data["needs_guidance"]
+    if isinstance(data.get("education"), str) and data["education"] in {"8th", "10th", "12th", "iti_diploma", "graduate"}:
+        result["education"] = data["education"]
+    if isinstance(data.get("suggested_groups"), list):
+        sg = [str(int(x)) for x in data["suggested_groups"] if isinstance(x, (int, float)) or (isinstance(x, str) and x.isdigit())]
+        sg = [g for g in sg if g in {"1", "2", "3", "4", "5", "6", "7", "8"}]
+        if sg:
+            result["suggested_groups"] = list(dict.fromkeys(sg))[:4]
     return result
 
 
@@ -189,18 +200,40 @@ def format_job_pitch(job: dict[str, Any], lang: str = "hi-IN") -> str:
     """Turn a job record into a natural, polite 1-sentence helpline description."""
     title = str(job.get("title") or "Helper")
     wage = job.get("daily_wage") or 0
+    pay_unit = str(job.get("pay_unit") or "day")
+    monthly = job.get("monthly_salary")
     pay_cycle = str(job.get("pay_cycle") or "daily")
+    job_length = str(job.get("job_length") or "short")
+    training_given = bool(job.get("training_given"))
     code = str(job.get("job_code") or "")
+    if pay_unit == "month" and monthly:
+        pay_str_hi = f"{monthly} रुपये महीना"
+        pay_str_en = f"{monthly} rupees a month"
+    else:
+        pay_str_hi = f"{wage} रुपये प्रतिदिन"
+        pay_str_en = f"{wage} rupees per day"
+    extras_hi, extras_en = [], []
+    if job_length == "long_term":
+        extras_hi.append("लंबा काम")
+        extras_en.append("long-term")
+    elif job_length == "seasonal":
+        extras_hi.append("मौसमी काम")
+        extras_en.append("seasonal")
+    if training_given:
+        extras_hi.append("ट्रेनिंग मिलेगी")
+        extras_en.append("training given")
+    extra_hi = (" (" + ", ".join(extras_hi) + ")") if extras_hi else ""
+    extra_en = (" (" + ", ".join(extras_en) + ")") if extras_en else ""
     fallback = (
-        f"आपके लिए {title} का काम उपलब्ध है, जिसमें {wage} रुपये प्रतिदिन मिलेंगे। काम कोड {code} है।"
+        f"आपके लिए {title} का काम उपलब्ध है, जिसमें {pay_str_hi} मिलेंगे{extra_hi}। काम कोड {code} है।"
         if lang == "hi-IN"
-        else f"We have a {title} job paying {wage} rupees per day, job code {code}."
+        else f"We have a {title} job paying {pay_str_en}{extra_en}, job code {code}."
     )
     prompt = (
         f"You are a polite Indian job helpline executive speaking in {lang}. "
-        "Describe this job in ONE natural, respectful spoken sentence (mention role, daily wage in rupees, and pay cycle; "
-        "write Hindi in Devanagari and English words like 'helper' or 'daily' in Latin script, no bullets or symbols): "
-        f"{json.dumps({'title': title, 'daily_wage': wage, 'pay_cycle': pay_cycle, 'job_code': code}, ensure_ascii=False)}"
+        "Describe this job in ONE natural, respectful spoken sentence (mention role, pay as offered per day or per month, job length if long-term/seasonal, and training if given; "
+        "write Hindi in Devanagari and English words like 'helper' or 'long-term' in Latin script, no bullets or symbols): "
+        f"{json.dumps({'title': title, 'pay': pay_str_en, 'job_length': job_length, 'training_given': training_given, 'pay_cycle': pay_cycle, 'job_code': code}, ensure_ascii=False)}"
     )
     try:
         out = _llm_generate(prompt, json_mode=False, timeout=5.0)
@@ -223,7 +256,14 @@ def rank_jobs_for_worker(
             "job_code": str(j.get("job_code") or ""),
             "title": str(j.get("title") or "Helper"),
             "category": str(j.get("category") or ""),
+            "pay": (
+                f"Rs {j.get('monthly_salary')}/month"
+                if j.get("pay_unit") == "month" and j.get("monthly_salary")
+                else f"Rs {int(j.get('daily_wage') or 0)}/day"
+            ),
             "daily_wage": int(j.get("daily_wage") or 0),
+            "job_length": str(j.get("job_length") or "short"),
+            "training_given": bool(j.get("training_given")),
             "distance_km": j.get("distance_km"),
             "hours_per_day": float(j.get("hours_per_day") or 8),
             "days_per_week": int(j.get("days_per_week") or 6),
@@ -235,7 +275,7 @@ def rank_jobs_for_worker(
         f"Worker: {json.dumps(worker_profile, ensure_ascii=False)}. "
         f"Jobs: {json.dumps(compact_jobs, ensure_ascii=False)}. "
         "Rank the jobs best-to-worst fit (closest distance_km within max_km, wage, category). "
-        'Return JSON: {"ranked": [{"job_code": "...", "pitch": "ONE short spoken sentence (under 15 words) with role, wage in rupees, and distance_km if present; Hindi in Devanagari + English loanwords in Latin, no symbols"}]}.'
+        'Return JSON: {"ranked": [{"job_code": "...", "pitch": "ONE short spoken sentence (under 18 words) with role, pay as offered (per month or per day), long-term/seasonal & training if true, and distance_km if present; Hindi in Devanagari + English loanwords in Latin, no symbols"}]}.'
     )
     try:
         raw = _llm_generate(prompt, json_mode=True, timeout=6.0)
@@ -279,8 +319,13 @@ def extract_work_preferences(text: str, lang: str = "hi-IN") -> dict[str, Any]:
         "min_daily_wage (integer rupees/day or null), "
         "daily_hours (integer 1-12 or null), "
         "weekly_days (integer 1-7 or null), "
+        "wants_to_learn (boolean: true if worker says they have no skill yet and want to learn/fresher), "
+        "needs_guidance (boolean: true if worker asks what jobs they can do, mentions only education like '10th pass', or is unsure what to pick), "
+        "education (one of '8th', '10th', '12th', 'iti_diploma', 'graduate', or null), "
+        "suggested_groups (array of integers 1-8 from [1:Construction, 2:Farming, 3:Driving/Delivery, 4:Repair/ITI, 5:Factory, 6:Shop/Office, 7:Beauty/Tailoring/Home, 8:Hotel/Health/Security] when needs_guidance is true), "
         f"summary (very short 1-sentence confirmation in {lang}). "
-        f"Utterance: {cleaned!r}"
+        "IMPORTANT: If the worker is asking what jobs they can do or only stating education (e.g. '10th pass hu kya kar sakta hu'), set categories to [] and needs_guidance to true. Never guess 'other' unless they name a specific job. Note: 'computer operator' maps ONLY to ['shop'], not 'factory'."
+        f" Utterance: {cleaned!r}"
     )
     try:
         raw = _llm_generate(prompt, json_mode=True, timeout=6.0)
@@ -294,21 +339,35 @@ def extract_work_preferences(text: str, lang: str = "hi-IN") -> dict[str, Any]:
     if not data:
         low = cleaned.lower()
         kw_map = {
-            "farm": ["farm", "kheti", "खेती", "harvest"],
-            "construction": ["construction", "mason", "mistri", "निर्माण", "मिस्त्री"],
-            "factory": ["factory", "packing", "फैक्ट्री", "पैकिंग"],
-            "shop": ["shop", "store", "dukaan", "दुकान"],
-            "delivery": ["delivery", "courier", "डिलीवरी"],
-            "driving": ["driving", "driver", "ड्राइवर", "ड्राइविंग"],
-            "electrical": ["electric", "bijli", "बिजली"],
-            "plumbing": ["plumb", "प्लंबिंग", "नल"],
-            "tailoring": ["tailor", "silai", "सिलाई"],
-            "domestic": ["domestic", "home", "house", "घरेलू"],
+            "farm": ["farm", "kheti", "खेती", "harvest", "dairy", "poultry", "tractor", "डेयरी", "मुर्गी", "ट्रैक्टर", "खेत"],
+            "construction": ["construction", "mason", "mistri", "painter", "carpenter", "welder", "tile", "निर्माण", "मिस्त्री", "पेंटर", "बढ़ई", "वेल्डर", "टाइल"],
+            "factory": ["factory", "packing", "warehouse", "machine operator", "fitter", "quality", "फैक्ट्री", "फ़ैक्टरी", "पैकिंग", "गोदाम", "मशीन ऑपरेटर", "फ़िटर"],
+            "shop": ["shop", "store", "dukaan", "cashier", "computer", "telecaller", "sales", "bank", "दुकान", "कैशियर", "कंप्यूटर", "टेलीकॉलर", "सेल्स"],
+            "delivery": ["delivery", "courier", "loader", "loading", "डिलीवरी", "लोडिंग"],
+            "driving": ["driving", "driver", "truck", "rickshaw", "ड्राइवर", "ड्राइविंग", "ट्रक", "रिक्शा"],
+            "electrical": ["electric", "solar", "mobile", "ac", "bijli", "बिजली", "सोलर", "मोबाइल"],
+            "plumbing": ["plumb", "pump", "mechanic", "प्लंब", "पंप", "मैकेनिक", "नल"],
+            "tailoring": ["tailor", "silai", "beauty", "parlour", "सिलाई", "ब्यूटी", "पार्लर"],
+            "domestic": ["domestic", "home", "house", "cook", "clean", "care", "घरेलू", "रसोइया", "सफ़ाई", "सफाई"],
+            "other": ["hotel", "waiter", "ward", "nursing", "pharmacy", "security", "guard", "होटल", "वेटर", "वार्ड", "सुरक्षा", "गार्ड"],
         }
         cats = [cat for cat, kws in kw_map.items() if any(k in low for k in kws)]
-        if not cats:
-            cats = ["other"]
         data = {"categories": cats}
+        if any(k in low for k in ("seekhna", "sikhna", "learn", "fresher", "koi kaam nahi", "नहीं आता", "सीखना")):
+            data["wants_to_learn"] = True
+        guidance_kws = (
+            "kya kar sakta", "kya kaam", "batao", "btayo", "samajh nahi", "suggest",
+            "what can i do", "which job", "क्या कर सकता", "क्या काम", "बताइए", "समझ नहीं",
+            "10th", "12th", "8th", "pass", "graduate", "iti", "diploma", "पढ़ा", "पास",
+        )
+        if not cats and any(k in low for k in guidance_kws):
+            data["needs_guidance"] = True
+            if "10th" in low or "12th" in low or "graduate" in low:
+                data["suggested_groups"] = [6, 5, 3, 8]
+            elif "iti" in low or "diploma" in low:
+                data["suggested_groups"] = [4, 5, 6]
+            else:
+                data["suggested_groups"] = [5, 6, 3, 8]
 
     result: dict[str, Any] = {}
     if isinstance(data.get("categories"), list):
@@ -326,6 +385,17 @@ def extract_work_preferences(text: str, lang: str = "hi-IN") -> dict[str, Any]:
         result["weekly_days"] = int(days)
     if isinstance(data.get("summary"), str) and data["summary"].strip():
         result["summary"] = data["summary"].strip().replace("*", "").replace("#", "")
+    if isinstance(data.get("wants_to_learn"), bool):
+        result["wants_to_learn"] = data["wants_to_learn"]
+    if isinstance(data.get("needs_guidance"), bool):
+        result["needs_guidance"] = data["needs_guidance"]
+    if isinstance(data.get("education"), str) and data["education"] in {"8th", "10th", "12th", "iti_diploma", "graduate"}:
+        result["education"] = data["education"]
+    if isinstance(data.get("suggested_groups"), list):
+        sg = [str(int(x)) for x in data["suggested_groups"] if isinstance(x, (int, float)) or (isinstance(x, str) and x.isdigit())]
+        sg = [g for g in sg if g in {"1", "2", "3", "4", "5", "6", "7", "8"}]
+        if sg:
+            result["suggested_groups"] = list(dict.fromkeys(sg))[:4]
     return result
 
 
