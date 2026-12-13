@@ -12,7 +12,7 @@ from app.services.matching import trust_words  # noqa: E402
 
 def render_job_alert_preview(job_code: str, job, village: str, trust: int | None = None) -> str:
     """B's English job_alert wording, plus what we now tell workers: pay as offered (per day or per month),
-    a long-term or seasonal job, training, and the employer's trust score."""
+    a long-term or seasonal job, training, and the employer's trust in words."""
     h = f"{float(job.hours_per_day):g}"
     extras = []
     if job.job_length == "long_term":
@@ -27,6 +27,6 @@ def render_job_alert_preview(job_code: str, job, village: str, trust: int | None
     return (
         f"Job {job_code}: {job.title}, {pay_text(job.pay_unit, job.daily_wage, job.monthly_salary)}, "
         f"{h}h x {job.days_per_week}d, {village} ({SAMPLE_KM} km). {extra}{trust_part}"
-        f"To apply: Call 1800 1800, say your secret word, press 4, and enter code {job_code}. "
+        f"To apply: Call 1800 1800, press 4, and enter code {job_code}. "
         f"Kaam Line never asks for money."
     )
