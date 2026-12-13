@@ -118,8 +118,8 @@ PROMPTS: dict[str, dict[str, str]] = {
         "en-IN": "You chose {value}. Press 1 if that is correct, or 2 to say it again.",
     },
     "work_groups": {
-        "hi-IN": "सही काम सुनते ही नंबर दबाएँ: 1 निर्माण, 2 खेती, 3 गाड़ी और डिलीवरी, 4 मरम्मत और ITI, 5 फ़ैक्टरी, 6 दुकान और ऑफ़िस, 7 ब्यूटी/सिलाई/घर, 8 होटल/स्वास्थ्य/सुरक्षा। पूरी सूची SMS पर पाने के लिए 9 दबाएँ।",
-        "en-IN": "Press a group number: 1 Construction, 2 Farming, 3 Driving and delivery, 4 Repair and ITI, 5 Factory, 6 Shop and office, 7 Beauty, tailoring and home, 8 Hotel, health and security. Press 9 for the full list by SMS.",
+        "hi-IN": "सही काम चुनने के लिए समूह का नंबर दबाएँ: निर्माण के लिए 1, खेती के लिए 2, गाड़ी और डिलीवरी के लिए 3, मरम्मत और ITI के लिए 4, फ़ैक्टरी के लिए 5, दुकान और ऑफ़िस के लिए 6, ब्यूटी, सिलाई और घर के लिए 7, या होटल, स्वास्थ्य और सुरक्षा के लिए 8 दबाएँ। पूरी सूची SMS पर पाने के लिए 9 दबाएँ।",
+        "en-IN": "Press a group number to choose your work: 1 for Construction, 2 for Farming, 3 for Driving and delivery, 4 for Repair and ITI, 5 for Factory, 6 for Shop and office, 7 for Beauty, tailoring and home, or 8 for Hotel, health and security. Press 9 to get the list by SMS.",
     },
     "work_groups_guided": {
         "hi-IN": "आपकी जानकारी के हिसाब से ये काम सही रहेंगे: {value}। चुनने के लिए उसका नंबर दबाएँ, या सूची SMS पर पाने के लिए 9 दबाएँ।",
@@ -202,24 +202,20 @@ PROMPTS: dict[str, dict[str, str]] = {
         "en-IN": "That secret word did not match. Please say your secret word again after the beep.",
     },
     "menu_verified": {
-        "hi-IN": "पहचान सत्यापित हुई, {value} जी। 1 नए काम, 2 शिकायत, 3 जानकारी बदलें, 4 कोड से आवेदन, 5 शिकायत जवाब, 6 मेरे आवेदन।",
-        "en-IN": "Verified, {value}. Press 1 jobs, 2 complaint, 3 edit details, 4 apply by code, 5 complaint reply, 6 my applications.",
+        "hi-IN": "आपकी पहचान सत्यापित हो गई है, {value} जी। नए काम देखने के लिए 1 दबाएँ, शिकायत करने के लिए 2 दबाएँ, अपनी जानकारी बदलने के लिए 3 दबाएँ, जॉब कोड से आवेदन करने के लिए 4 दबाएँ, शिकायत का जवाब जानने के लिए 5 दबाएँ, या अपने आवेदनों का स्टेटस जानने के लिए 6 दबाएँ।",
+        "en-IN": "Verified, {value}. Press 1 for new jobs near you, 2 to file a complaint, 3 to update your details, 4 to apply by job code, 5 to check a complaint reply, or 6 to check your applications.",
     },
     "menu": {
-        "hi-IN": "नमस्ते {value} जी। 1 नए काम, 2 शिकायत, 3 जानकारी बदलें, 4 कोड से आवेदन, 5 शिकायत जवाब, 6 मेरे आवेदन।",
-        "en-IN": "Namaste {value}. Press 1 jobs, 2 complaint, 3 edit details, 4 apply by code, 5 complaint reply, 6 my applications.",
+        "hi-IN": "नमस्ते {value} जी। नए काम देखने के लिए 1 दबाएँ, शिकायत करने के लिए 2 दबाएँ, अपनी जानकारी बदलने के लिए 3 दबाएँ, जॉब कोड से आवेदन करने के लिए 4 दबाएँ, शिकायत का जवाब जानने के लिए 5 दबाएँ, या अपने पुराने आवेदनों का स्टेटस जानने के लिए 6 दबाएँ।",
+        "en-IN": "Namaste {value}. Press 1 for new jobs near you, 2 to file a complaint, 3 to update your details, 4 to apply by job code, 5 to check a complaint reply, or 6 to check your applications.",
     },
     "menu_edit": {
-        "hi-IN": "क्या बदलना है? 1 पता, 2 पिन कोड, 3 दूरी, 4 काम, 5 दिहाड़ी, 0 मेनू।",
-        "en-IN": "What to update? 1 address, 2 PIN, 3 distance, 4 work, 5 wage, 0 menu.",
+        "hi-IN": "आप क्या बदलना चाहते हैं? पता बदलने के लिए 1 दबाएँ, पिन कोड के लिए 2, दूरी के लिए 3, काम बदलने के लिए 4, दिहाड़ी के लिए 5, या मुख्य मेनू के लिए 0 दबाएँ।",
+        "en-IN": "What would you like to update? Press 1 for address, 2 for PIN code, 3 for distance, 4 for work type, 5 for minimum wage, or 0 for the main menu.",
     },
     "menu_edit_distance": {
         "hi-IN": "बीप के बाद बताइए कि आप अब कितने किलोमीटर दूर तक काम करने जा सकते हैं?",
         "en-IN": "After the beep, tell me how many kilometres you can travel for work now.",
-    },
-    "menu_edit_work": {
-        "hi-IN": "बीप के बाद बताइए कि आप अब किस तरह का काम करना चाहते हैं?",
-        "en-IN": "After the beep, tell me what kind of work you want now.",
     },
     "menu_check_complaint": {
         "hi-IN": "अपनी शिकायत का 4 अंकों का कोड दर्ज करें।",
@@ -262,8 +258,8 @@ PROMPTS: dict[str, dict[str, str]] = {
         "en-IN": "There are no more jobs to show right now. Press 0 for the main menu.",
     },
     "menu_job_item": {
-        "hi-IN": "{value} आवेदन के लिए 1, अगला काम 2, SMS के लिए 3, मेनू 0 दबाएँ।",
-        "en-IN": "{value} Press 1 to apply, 2 next job, 3 send SMS, 0 menu.",
+        "hi-IN": "{value} आवेदन करने के लिए 1 दबाएँ, अगला काम सुनने के लिए 2 दबाएँ, जानकारी SMS पर पाने के लिए 3 दबाएँ, या मुख्य मेनू के लिए 0 दबाएँ।",
+        "en-IN": "{value} Press 1 to apply, 2 for the next job, 3 to get details by SMS, or 0 for the main menu.",
     },
     "menu_sms_sent": {
         "hi-IN": "इस काम की पूरी जानकारी आपके SMS पर भेज दी गई है। आप मुख्य मेनू के लिए 0 दबा सकते हैं, या मेनू में 4 दबाकर जॉब कोड से आवेदन कर सकते हैं।",
@@ -338,8 +334,8 @@ PROMPTS: dict[str, dict[str, str]] = {
         "en-IN": "Your personal data has been deleted. Goodbye.",
     },
     "followup_wage": {
-        "hi-IN": "{value}क्या आपको वादे के अनुसार प्रतिदिन वेतन मिला? 1 हां, 2 कम मिला, 3 नहीं मिला, 4 असुरक्षित या अन्य समस्या।",
-        "en-IN": "{value}Did you get the promised daily wage? 1 yes, 2 less, 3 nothing, 4 unsafe or other problem.",
+        "hi-IN": "{value}क्या आपको वादे के अनुसार पूरा वेतन मिला? हाँ के लिए 1 दबाएँ, कम पैसे मिले हों तो 2, पैसे न मिले हों तो 3, या किसी और समस्या के लिए 4 दबाएँ।",
+        "en-IN": "{value}Did you receive the promised pay? Press 1 for yes, 2 if paid less, 3 if not paid, or 4 for unsafe work or another issue.",
     },
     "followup_good_end": {
         "hi-IN": "बहुत बढ़िया! काम लाइन से जुड़ने के लिए धन्यवाद।",
