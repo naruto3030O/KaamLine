@@ -165,7 +165,9 @@ export async function startMicRecording(
     throw new Error('Microphone unavailable (requires localhost or HTTPS)');
   }
 
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  const stream = await navigator.mediaDevices.getUserMedia({
+    audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+  });
   const candidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'];
   const supported = candidates.find((t) => typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(t));
   const recorder = supported ? new MediaRecorder(stream, { mimeType: supported }) : new MediaRecorder(stream);

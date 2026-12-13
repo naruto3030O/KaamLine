@@ -29,6 +29,8 @@ export interface IvrStep {
   max_seconds: number;
   transcript: string | null;
   ended: boolean;
+  /** Voice was unclear (silence, noise or echo): the call says nothing and listens again. */
+  ignored?: boolean;
 }
 
 async function phoneFetch<T>(path: string, init?: RequestInit): Promise<T> {

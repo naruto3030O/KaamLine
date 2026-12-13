@@ -181,6 +181,16 @@ function queueEnglishTranslation(
     .catch(() => {});
 }
 
+/** Unclear voice: the call stays quiet on the same question; a beep says it is listening again. */
+function listenAgain(
+  set: (fn: (s: PhoneStore) => Partial<PhoneStore>) => void,
+  get: () => PhoneStore
+) {
+  set((s) => ({ call: { ...s.call, submitting: false } }));
+  get().addTranscript('system', "Didn't catch that clearly. Speak again.");
+  playBeep(get().soundEnabled);
+}
+
 function applyStep(
   step: IvrStep,
   set: (fn: (s: PhoneStore) => Partial<PhoneStore>) => void,
@@ -796,6 +806,7 @@ export const usePhoneStore = create<PhoneStore>((set, get) => ({
     set((s) => ({ call: { ...s.call, submitting: true } }));
     try {
       const step = await sendCallInput(call.callId, { text });
+      if (step.ignored) return listenAgain(set, get);
       applyStep(step, set, get);
     } catch {
       set((s) => ({ backendOnline: false, call: { ...s.call, submitting: false } }));
@@ -812,9 +823,7 @@ export const usePhoneStore = create<PhoneStore>((set, get) => ({
     set((s) => ({ call: { ...s.call, submitting: true } }));
     try {
       const step = await sendCallInput(call.callId, { audio, text: fallbackText });
-      if (!step.transcript && !fallbackText?.trim()) {
-        get().addTranscript('system', 'Voice unclear or STT returned empty — please try again or type.');
-      }
+      if (step.ignored) return listenAgain(set, get);
       applyStep(step, set, get);
     } catch {
       set((s) => ({ backendOnline: false, call: { ...s.call, submitting: false } }));

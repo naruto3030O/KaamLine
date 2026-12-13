@@ -125,6 +125,10 @@ PROMPTS: dict[str, dict[str, str]] = {
         "hi-IN": "आपकी जानकारी के हिसाब से ये काम सही रहेंगे: {value}। चुनने के लिए उसका नंबर दबाएँ, या सूची SMS पर पाने के लिए 9 दबाएँ।",
         "en-IN": "Based on what you shared, these work groups fit best: {value}. Press a group number to pick a job, or press 9 for the list by SMS.",
     },
+    "work_youth": {
+        "hi-IN": "{value}नए लोगों के लिए तीन आसान काम हैं, जिनमें काम सिखाया जाता है। दुकान, कैशियर या कंप्यूटर के काम के लिए 1 दबाएँ। फ़ैक्टरी में पैकिंग या हेल्पर के लिए 2 दबाएँ। होटल या सुरक्षा गार्ड के लिए 3 दबाएँ। दूसरे काम सुनने के लिए 9 दबाएँ।",
+        "en-IN": "{value}Here are three easy jobs where the work is taught. Press 1 for shop, cashier or computer work. Press 2 for factory packing or helper. Press 3 for hotel or security guard. Press 9 to hear other work.",
+    },
     "work_group_roles": {
         "hi-IN": "{value}। काम चुनने के लिए उसका नंबर दबाएँ, या समूह बदलने के लिए 0 दबाएँ।",
         "en-IN": "{value}. Press the job number to select it, or 0 to change the group.",
@@ -374,6 +378,7 @@ STEP_EXPECT: dict[str, tuple[str, int, int]] = {
     "work_voice_confirm": ("dtmf", 1, 0),
     "work_groups": ("dtmf", 1, 0),
     "work_group_roles": ("dtmf", 1, 0),
+    "work_youth": ("dtmf", 1, 0),
     "work_more": ("dtmf", 1, 0),
     "distance": ("speech", 0, 10),
     "distance_confirm": ("dtmf", 1, 0),
@@ -541,6 +546,62 @@ WORK_GROUP_ROLES: dict[str, dict[str, tuple[str, str, str]]] = {
     },
 }
 
+# Young first-timers (A, by agreement): three easy jobs that are taught on the job, instead of all 8 groups.
+YOUTH_CHOICES: dict[str, tuple[str, str, str]] = {
+    "1": ("shop", "दुकान, कैशियर या कंप्यूटर", "Shop, cashier or computer"),
+    "2": ("factory", "फ़ैक्टरी पैकिंग या हेल्पर", "Factory packing or helper"),
+    "3": ("other", "होटल या सुरक्षा गार्ड", "Hotel or security guard"),
+}
+_LEARN_WORDS = (
+    "नहीं आता", "नही आता", "सीखना", "सीखूँगा", "पता नहीं", "नहीं पता", "नया हूँ", "पहली नौकरी", "कुछ नहीं आता",
+    "seekhna", "sikhna", "learn", "fresher", "koi kaam nahi", "kuch nahi aata", "pata nahi", "nahi aata",
+    "don't know", "dont know", "first job",
+)
+_EDU_PATTERNS = (
+    ("graduate", re.compile(r"graduat|ग्रेजुएट|स्नातक|\bb\.?a\b|बी\.?\s?ए", re.I)),
+    ("12th", re.compile(r"\b12\s*(th|वीं|वी|वां|वा)|\b12\s*(pass|पास|class|कक्षा)|बारहवीं|बारहवी|twelfth|intermediate", re.I)),
+    ("10th", re.compile(r"\b10\s*(th|वीं|वी|वां|वा)|\b10\s*(pass|पास|class|कक्षा)|दसवीं|दसवी|tenth|matric|मैट्रिक", re.I)),
+    ("8th", re.compile(r"\b8\s*(th|वीं|वी|वां|वा)|\b8\s*(pass|पास|class|कक्षा)|आठवीं|आठवी|eighth", re.I)),
+)
+
+
+def _youth_signal(spoken: str) -> tuple[bool, str | None]:
+    """(says they know no work / want to learn, schooling they mention)."""
+    low = spoken.lower()
+    learn = any(k in low for k in _LEARN_WORDS)
+    edu = next((name for name, rx in _EDU_PATTERNS if rx.search(spoken)), None)
+    return learn, edu
+
+
+def _youth_step(db: Session, call: Call, ctx: dict, lang: str, spoken: str) -> dict:
+    ctx["wants_to_learn"] = True
+    ctx["retries"] = 0
+    if not ctx.get("youth_sms_sent"):
+        names = "; ".join(v[1] if lang == "hi-IN" else v[2] for v in YOUTH_CHOICES.values())
+        body = (
+            f"काम लाइन: आपके लिए आसान काम, जिनमें काम सिखाया जाता है — {names}। कॉल पर इनमें से एक चुनें।"
+            if lang == "hi-IN"
+            else f"Kaam Line: Suitable jobs for you, where the work is taught — {names}. Pick one on the call."
+        )
+        sms.send_sms(db, call.phone, "raw", lang, {"body": body})
+        ctx["youth_sms_sent"] = True
+    call.context = ctx
+    call.step = "work_youth"
+    db.flush()
+    intro = "कोई बात नहीं, शुरुआत सबकी होती है। " if lang == "hi-IN" else "No problem, everyone starts somewhere. "
+    return make_step(call, value=intro, transcript=spoken)
+
+
+def _is_noise(spoken: str, step: str, lang: str) -> bool:
+    """Nothing heard, or the phone's own prompt picked up again (echo)."""
+    words = [w for w in re.split(r"[\s,।.?!]+", spoken.lower()) if w]
+    if not words:
+        return True
+    if len(words) < 5:
+        return False
+    prompt_words = set(re.split(r"[\s,।.?!]+", _prompt(step, lang).lower()))
+    return sum(w in prompt_words for w in words) / len(words) >= 0.8
+
 
 _PIN_LOCALITIES: dict[str, list[str]] | None = None
 
@@ -626,6 +687,7 @@ def _resume_step_for_worker(db: Session, worker: Worker) -> str:
         "work_voice_confirm": "work",
         "work_groups": "work_groups",
         "work_group_roles": "work_groups",
+        "work_youth": "work_youth",
         "work_more": "work_more",
         "distance": "distance",
         "distance_confirm": "distance",
@@ -827,7 +889,32 @@ def handle_input(
     if call.step == "scheme_call":
         return schemes.handle_call_input(db, call, d, sarvam.tts, _clean_for_tts)
 
-    if spoken and not d and call.step in GUARDED_STEPS:
+    # Unclear voice or echo: say nothing and listen again (twice), so noise never moves the call on.
+    if not d and STEP_EXPECT.get(call.step, ("none",))[0] == "speech" and _is_noise(spoken, call.step, lang):
+        noise = int(ctx.get("noise", 0)) + 1
+        if noise <= 2:
+            ctx["noise"] = noise
+            call.context = ctx
+            db.flush()
+            log_event(db, "signup", "voice_unclear", {"step": call.step})
+            return make_step(call) | {"prompt_text": "", "audio_url": None, "ignored": True}
+        ctx["noise"] = 0
+        call.context = ctx
+        spoken = ""
+    elif spoken:
+        ctx.pop("noise", None)
+
+    if spoken and not d and call.step in ("work", "menu_edit_work"):
+        learn, edu = _youth_signal(spoken)
+        if edu:
+            ctx["education"] = edu
+            call.context = ctx
+        if call.step == "work" and learn:
+            return _youth_step(db, call, ctx, lang, spoken)
+        if edu:
+            ctx["skip_guard"] = True
+
+    if spoken and not d and call.step in GUARDED_STEPS and not ctx.pop("skip_guard", False):
         kind, reply = ivr_guard.judge(spoken, lang, call.step)
         if kind == "answer" and call.step in ("work", "menu_edit_work"):
             kind = "step"
@@ -1117,24 +1204,12 @@ def _handle_register_input(
             call.step = "work_groups"
             db.flush()
             return make_step(call)
-        if any(k in low for k in ("नहीं आता", "सीखना", "seekhna", "sikhna", "learn", "fresher", "koi kaam nahi")):
-            ctx["wants_to_learn"] = True
-            ctx["retries"] = 0
-            call.context = ctx
-            call.step = "work_groups"
-            db.flush()
-            return make_step(call)
         prefs = nlu.extract_work_preferences(spoken, lang)
         if prefs.get("education") and not ctx.get("education"):
             ctx["education"] = prefs["education"]
-        if prefs.get("wants_to_learn"):
-            ctx["wants_to_learn"] = True
-            ctx["retries"] = 0
-            call.context = ctx
-            call.step = "work_groups"
-            db.flush()
-            return make_step(call)
         cats = prefs.get("categories") or []
+        if prefs.get("wants_to_learn") or (ctx.get("education") and not cats):
+            return _youth_step(db, call, ctx, lang, spoken)
         if prefs.get("needs_guidance") or not cats:
             suggested = prefs.get("suggested_groups") or ["6", "5", "3", "8"]
             group_roles_hi = {
@@ -1200,6 +1275,26 @@ def _handle_register_input(
         }
         work_label = ", ".join(cat_labels_hi.get(c, c) for c in cats) if lang == "hi-IN" else ", ".join(cats)
         return make_step(call, value=work_label, transcript=spoken)
+
+    if step == "work_youth":
+        if d == "9":
+            call.step = "work_groups"
+            db.flush()
+            return make_step(call)
+        pick = YOUTH_CHOICES.get(d)
+        if not pick:
+            return make_step(call)
+        cat, name_hi, name_en = pick
+        w = _get_or_create_registering_worker(db, call.phone)
+        merged = list(dict.fromkeys([*(w.categories or []), cat]))[:3]
+        w.categories = merged
+        sel = list(ctx.get("selected_roles") or [])
+        sel.append(name_hi if lang == "hi-IN" else name_en)
+        ctx["selected_roles"] = sel[:3]
+        call.context = ctx
+        call.step = "distance" if len(merged) >= 3 else "work_more"
+        db.flush()
+        return make_step(call)
 
     if step == "work_groups":
         if d == "9":

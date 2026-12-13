@@ -254,8 +254,10 @@ def test_want_to_learn_and_work_groups_sms(client):
     step = c.post(f"/api/phone/calls/{call_id}/input", data={"digit": "1"}, headers=headers).json()
     assert step["step"] == "work"
 
-    # Worker says they have no skill yet and want to learn -> goes to 8 work groups
+    # Worker says they have no skill yet and want to learn -> three easy jobs first; 9 opens the 8 groups
     step = c.post(f"/api/phone/calls/{call_id}/input", data={"text": "I want to learn, fresher"}, headers=headers).json()
+    assert step["step"] == "work_youth"
+    step = c.post(f"/api/phone/calls/{call_id}/input", data={"digit": "9"}, headers=headers).json()
     assert step["step"] == "work_groups"
 
     # Press 9 -> sends 8-group SMS and ends call so user can check SMS and call back
@@ -297,21 +299,19 @@ def test_work_guidance_10th_pass_sends_sms_and_resumes(client):
     step = c.post(f"/api/phone/calls/{call_id}/input", data={"digit": "1"}, headers=headers).json()
     assert step["step"] == "work"
 
-    # Worker asks what they can do as 10th pass -> sends SMS AND stays on call in work_groups (no forced hangup)
+    # Worker asks what they can do as 10th pass -> SMS of easy jobs AND stays on call with three easy choices
     step = c.post(
         f"/api/phone/calls/{call_id}/input",
         data={"text": "mai 10th pass hu mujhey btayo mai kya kya kaam kr skta hu"},
         headers=headers,
     ).json()
     assert step["ended"] is False
-    assert step["step"] == "work_groups"
+    assert step["step"] == "work_youth"
     msgs = c.get(f"/api/phone/{phone}/messages", headers=headers).json()
     assert any("Suitable jobs for you" in m["body"] and "1 " not in m["body"] for m in msgs)
 
-    # Pick group 6 (Shop/Office) -> roles (3=Computer operator) -> work_more (1 continue) -> distance
-    step = c.post(f"/api/phone/calls/{call_id}/input", data={"digit": "6"}, headers=headers).json()
-    assert step["step"] == "work_group_roles"
-    step = c.post(f"/api/phone/calls/{call_id}/input", data={"digit": "3"}, headers=headers).json()
+    # Press 1 (shop, cashier or computer) -> work_more (1 continue) -> distance
+    step = c.post(f"/api/phone/calls/{call_id}/input", data={"digit": "1"}, headers=headers).json()
     assert step["step"] == "work_more"
     step = c.post(f"/api/phone/calls/{call_id}/input", data={"digit": "1"}, headers=headers).json()
     assert step["step"] == "distance"

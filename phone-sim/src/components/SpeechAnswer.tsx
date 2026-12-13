@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Mic, Send, Square } from 'lucide-react';
-import { startMicRecording, type ActiveRecording } from '../audio/voice';
+import { startMicRecording, stopPromptAudio, type ActiveRecording } from '../audio/voice';
 import { usePhoneStore } from '../store/phoneStore';
 
 /**
@@ -25,6 +25,7 @@ export function SpeechAnswer() {
       return;
     }
     try {
+      stopPromptAudio(); // the worker can cut in at any time
       setRecording(true);
       setText('');
       recRef.current = await startMicRecording(10, call.language, (live) => setText(live), async (res) => {
