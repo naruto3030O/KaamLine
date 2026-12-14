@@ -16,6 +16,31 @@ CACHE_DIR = Path(__file__).resolve().parents[2] / ".tts_cache"
 DEFAULT_SPEAKER = "priya"
 SARVAM_BASE = "https://api.sarvam.ai"
 
+V4_SPEAKERS_BY_LANG = {
+    "hi-IN": "ishita_enhi_customer_expressive",
+    "en-IN": "simran_en_customer",
+    "bn-IN": "roopa_bn_conversational",
+    "gu-IN": "pooja_gu_customer",
+    "kn-IN": "chaitra_kn_conversation",
+    "mr-IN": "ishita_mr_conversational",
+    "pa-IN": "anand_pa_customer",
+    "ta-IN": "aravind_ta_ads",
+    "te-IN": "kavitha_te_conversation",
+}
+
+
+def _resolve_tts_voice(lang: str, speaker: str) -> tuple[str, str]:
+    """Choose the expressive v4-flash persona for `lang`, falling back to v3 for unsupported v4 languages."""
+    model = settings.SARVAM_TTS_MODEL
+    if "v4" in model:
+        if speaker == DEFAULT_SPEAKER:
+            v4_sp = V4_SPEAKERS_BY_LANG.get(lang)
+            if v4_sp:
+                return model, v4_sp
+            return "bulbul:v3", DEFAULT_SPEAKER
+        return model, speaker
+    return model, speaker
+
 
 def tts_cache_key(text: str, lang: str, speaker: str = DEFAULT_SPEAKER, model: str | None = None) -> str:
     """Deterministic SHA-256 cache key for (text, language, voice, model)."""
@@ -40,7 +65,8 @@ def tts(text: str, lang: str, speaker: str = DEFAULT_SPEAKER) -> str | None:
     if not text.strip():
         return None
 
-    key = tts_cache_key(text, lang, speaker, settings.SARVAM_TTS_MODEL)
+    effective_model, effective_speaker = _resolve_tts_voice(lang, speaker)
+    key = tts_cache_key(text, lang, effective_speaker, effective_model)
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     out_path = CACHE_DIR / f"{key}.wav"
     if out_path.is_file():
@@ -51,7 +77,7 @@ def tts(text: str, lang: str, speaker: str = DEFAULT_SPEAKER) -> str | None:
         try:
             resp = httpx.post(
                 local_tts,
-                json={"text": text[:2500], "language_code": lang, "speaker": speaker},
+                json={"text": text[:2500], "language_code": lang, "speaker": effective_speaker},
                 timeout=20.0,
             )
             resp.raise_for_status()
@@ -70,16 +96,16 @@ def tts(text: str, lang: str, speaker: str = DEFAULT_SPEAKER) -> str | None:
     try:
         tts_payload: dict = {
             "text": text[:2500],
-            "model": settings.SARVAM_TTS_MODEL,
+            "model": effective_model,
             "target_language_code": lang,
-            "speaker": speaker,
+            "speaker": effective_speaker,
             "speech_sample_rate": 16000,
             "output_audio_codec": "wav",
-            "temperature": 0.6,
-            "pace": 1.02,
+            "temperature": 0.8,
+            "pace": 0.97,
         }
-        if "v4" in settings.SARVAM_TTS_MODEL:
-            tts_payload["pitch"] = 0.0
+        if "v4" in effective_model:
+            tts_payload["pitch"] = 0.05
         resp = httpx.post(
             f"{SARVAM_BASE}/text-to-speech",
             headers={"api-subscription-key": settings.SARVAM_API_KEY},
@@ -102,17 +128,19 @@ def stream_tts_chunks(text: str, lang: str, speaker: str = DEFAULT_SPEAKER):
     """Stream MP3 audio chunks from Sarvam HTTP streaming endpoint for low-latency playback."""
     if not text.strip() or settings.SPEECH_MODE != "sarvam" or not settings.SARVAM_API_KEY:
         return
+    effective_model, effective_speaker = _resolve_tts_voice(lang, speaker)
     tts_payload: dict = {
         "text": text[:3500],
-        "model": settings.SARVAM_TTS_MODEL,
+        "model": effective_model,
         "target_language_code": lang,
-        "speaker": speaker,
+        "speaker": effective_speaker,
         "speech_sample_rate": 16000,
         "output_audio_codec": "mp3",
-        "temperature": 0.6,
-        "pace": 1.02,
+        "temperature": 0.8,
+        "pace": 0.97,
     }
-    if "v4" in settings.SARVAM_TTS_MODEL:
+    if "v4" in effective_model:
+        tts_payload["pitch"] = 0.05
         tts_payload["pitch"] = 0.0
     with httpx.stream(
         "POST",

@@ -12,7 +12,7 @@ class Settings(BaseSettings):
     JWT_SECRET: str = "change-me"
     SARVAM_API_KEY: str = ""
     SARVAM_STT_MODEL: str = "saaras:v3"
-    SARVAM_TTS_MODEL: str = "bulbul:v3"
+    SARVAM_TTS_MODEL: str = "bulbul:v4-flash"
     SARVAM_LLM_MODEL: str = "sarvam-105b"
     SPEECH_MODE: str = "mock"
     KAAMLINE_NUMBER: str = "18001800"
