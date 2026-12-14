@@ -200,7 +200,7 @@ export function Smartphone() {
                   </form>
                 )}
 
-                {call.status === 'active' && !call.ended && (showInCallKeypad || call.expect === 'dtmf') && (
+                {call.status === 'active' && !call.ended && (showInCallKeypad || call.expect === 'dtmf' || call.step === 'menu_wage_issue') && (
                   <div>
                     {call.dtmfBuffer && (
                       <div className="mb-1 font-mono text-xs text-sky-300">

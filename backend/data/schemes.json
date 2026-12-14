@@ -1,68 +1,2256 @@
 {
-  "_about": "Central government schemes useful to rural workers and youth, chosen by type of work. Curated by hand from the official sites listed (no open API exists for myScheme.gov.in). Information only: workers check eligibility on the official site. Kaam Line never charges for any scheme. Last checked 2026-12-13.",
+  "_about": "Verified Central & State government schemes for rural workers and youth, matched by work type, state (via PIN code), and non-obvious eligibility conditions. Information only: apply via nearest Cyber Cafe, CSC centre, Gram Panchayat, or official .gov.in portal. Kaam Line never charges any fee.",
   "schemes": [
     {
-      "id": "pm_vishwakarma", "for": ["construction", "tailoring", "other"],
-      "name": {"en-IN": "PM Vishwakarma", "hi-IN": "पीएम विश्वकर्मा योजना"},
-      "summary": {"en-IN": "For craftspeople like masons, tailors and carpenters: training with Rs 500 a day, help up to Rs 15,000 for tools, and a low-interest loan.",
-                  "hi-IN": "राजमिस्त्री, दर्ज़ी, बढ़ई जैसे कारीगरों के लिए: ₹500 रोज़ के साथ प्रशिक्षण, औज़ारों के लिए ₹15,000 तक मदद और कम ब्याज़ का लोन।"},
-      "where": {"en-IN": "pmvishwakarma.gov.in or your nearest CSC centre", "hi-IN": "pmvishwakarma.gov.in या पास का CSC केंद्र"}
+      "id": "pm_vishwakarma",
+      "state": [
+        "ALL"
+      ],
+      "for": [
+        "construction",
+        "tailoring",
+        "other"
+      ],
+      "youth": false,
+      "name": {
+        "en-IN": "PM Vishwakarma",
+        "hi-IN": "पीएम विश्वकर्मा योजना",
+        "bn-IN": "পিএম বিশ্বকর্মা যোজনা",
+        "ta-IN": "பிஎம் விஸ்வகர்மா திட்டம்",
+        "te-IN": "పీఎం విశ్వకర్మ యోజన",
+        "kn-IN": "ಪಿಎಂ ವಿಶ್ವಕರ್ಮ ಯೋಜನೆ",
+        "ml-IN": "പിഎം വിശ്വകർമ്മ പദ്ധതി",
+        "mr-IN": "पीएम विश्वकर्मा योजना",
+        "gu-IN": "પીએમ વિશ્વકર્મા યોજના",
+        "pa-IN": "ਪੀਐਮ ਵਿਸ਼ਵਕਰਮਾ ਯੋਜਨਾ",
+        "od-IN": "ପିଏମ ବିଶ୍ୱକର୍ମା ଯୋଜନା"
+      },
+      "summary": {
+        "en-IN": "Toolkit support up to Rs 15,000, training stipend of Rs 500/day, and loans up to Rs 3 lakh at 5% interest.",
+        "hi-IN": "औजारों के लिए ₹15,000 तक, प्रशिक्षण में ₹500 रोज़ और 5% ब्याज पर ₹3 लाख तक का लोन।",
+        "bn-IN": "যন্ত্রপাতির জন্য ₹15,000 পর্যন্ত, প্রশিক্ষণে দৈনিক ₹500 ভাতা ও 5% সুদে ₹3 লাখ পর্যন্ত ঋণ।",
+        "ta-IN": "கருவிகளுக்கு ₹15,000, பயிற்சியில் தினம் ₹500 மற்றும் 5% வட்டியில் ₹3 லட்சம் வரை கடன்.",
+        "te-IN": "పనిముట్లకు ₹15,000, శిక్షణలో రోజుకు ₹500, మరియు 5% వడ్డీతో ₹3 లక్షల వరకు రుణం.",
+        "kn-IN": "ಉಪಕರಣಗಳಿಗೆ ₹15,000, ತರಬೇತಿಯಲ್ಲಿ ದಿನಕ್ಕೆ ₹500, ಮತ್ತು 5% ಬಡ್ಡಿಯಲ್ಲಿ ₹3 ಲಕ್ಷ ಸಾಲ.",
+        "ml-IN": "ഉപകരണങ്ങൾക്ക് ₹15,000, പരിശീലനത്തിൽ ദിവസം ₹500, 5% പലിശയ്ക്ക് ₹3 ലക്ഷം വരെ വായ്പ.",
+        "mr-IN": "अवजारांसाठी ₹15,000, प्रशिक्षणात रोज ₹500 आणि 5% व्याजावर ₹3 लाखांपर्यंत कर्ज.",
+        "gu-IN": "ઓજાર માટે ₹15,000, તાલીમમાં રોજ ₹500 અને 5% વ્યાજે ₹3 લાખ સુધીની લોન.",
+        "pa-IN": "ਔਜ਼ਾਰਾਂ ਲਈ ₹15,000, ਟ੍ਰੇਨਿੰਗ ਦੌਰਾਨ ₹500 ਰੋਜ਼ਾਨਾ ਅਤੇ 5% ਵਿਆਜ ਤੇ ₹3 ਲੱਖ ਤੱਕ ਕਰਜ਼ਾ।",
+        "od-IN": "ଯନ୍ତ୍ରପାତି ପାଇଁ ₹15,000, ତାଲିମରେ ଦୈନିକ ₹500 ଏବଂ 5% ସୁଧରେ ₹3 ଲକ୍ଷ ପର୍ଯ୍ୟନ୍ତ ଋଣ।"
+      },
+      "eligibility": {
+        "en-IN": "Age 18+; self-employed in 1 of 18 notified traditional trades; 1 member per family; no government employees in family; no similar government business loan in last 5 years (fully repaid MUDRA/SVANidhi allowed).",
+        "hi-IN": "उम्र 18+; 18 निर्धारित पारंपरिक व्यवसायों में स्वरोज़गार; परिवार से केवल 1 सदस्य; सरकारी कर्मचारी के परिवार अपात्र; पिछले 5 साल में समान सरकारी बिज़नेस लोन न लिया हो (पूरी तरह चुकाए MUDRA/SVANidhi अपवाद)।"
+      },
+      "where": {
+        "en-IN": "https://pmvishwakarma.gov.in via nearest Cyber Cafe or CSC centre",
+        "hi-IN": "नज़दीकी साइबर कैफ़े या CSC केंद्र से https://pmvishwakarma.gov.in पर",
+        "bn-IN": "নিকটস্থ সাইবার ক্যাফে বা CSC কেন্দ্র থেকে https://pmvishwakarma.gov.in",
+        "ta-IN": "அருகிலுள்ள சைபர் கஃபே அல்லது CSC மூலம் https://pmvishwakarma.gov.in",
+        "te-IN": "సమీప సైబర్ కేఫ్ లేదా CSC ద్వారా https://pmvishwakarma.gov.in",
+        "kn-IN": "ಹತ್ತಿರದ ಸೈಬರ್ ಕೆಫೆ ಅಥವಾ CSC ಮೂಲಕ https://pmvishwakarma.gov.in",
+        "ml-IN": "അടുത്തുള്ള സൈബർ കഫേ അല്ലെങ്കിൽ CSC വഴി https://pmvishwakarma.gov.in",
+        "mr-IN": "जवळच्या सायबर कॅफे किंवा CSC मधून https://pmvishwakarma.gov.in",
+        "gu-IN": "નજીકના સાયબર કેફે અથવા CSC થી https://pmvishwakarma.gov.in",
+        "pa-IN": "ਨੇੜਲੇ ਸਾਈਬਰ ਕੈਫੇ ਜਾਂ CSC ਰਾਹੀਂ https://pmvishwakarma.gov.in",
+        "od-IN": "ନିକଟସ୍ଥ ସାଇବର କାଫେ କିମ୍ବା CSC ରେ https://pmvishwakarma.gov.in"
+      }
     },
     {
-      "id": "naps", "for": ["factory", "electrical", "plumbing", "shop", "delivery", "driving"],
-      "name": {"en-IN": "Apprenticeship (NAPS)", "hi-IN": "अप्रेंटिसशिप योजना (NAPS)"},
-      "summary": {"en-IN": "Paid apprenticeship for young people who passed 10th, 12th or ITI: learn on the job and get a monthly stipend.",
-                  "hi-IN": "10वीं, 12वीं या ITI पास युवाओं के लिए वेतन वाली अप्रेंटिसशिप: काम पर सीखें और हर महीने स्टाइपेंड पाएँ।"},
-      "where": {"en-IN": "apprenticeshipindia.gov.in", "hi-IN": "apprenticeshipindia.gov.in"}
+      "id": "naps",
+      "state": [
+        "ALL"
+      ],
+      "for": [
+        "factory",
+        "electrical",
+        "plumbing",
+        "shop",
+        "delivery",
+        "driving"
+      ],
+      "youth": true,
+      "name": {
+        "en-IN": "National Apprenticeship Promotion Scheme (NAPS)",
+        "hi-IN": "राष्ट्रीय शिक्षुता प्रोत्साहन योजना (NAPS)",
+        "bn-IN": "ন্যাশনাল অ্যাপ্রেন্টিসশিপ (NAPS)",
+        "ta-IN": "தேசிய தொழிற்பயிற்சி திட்டம் (NAPS)",
+        "te-IN": "నేషనల్ అప్రెంటిస్‌షిప్ (NAPS)",
+        "kn-IN": "ನ್ಯಾಷನಲ್ ಅಪ್ರೆಂಟಿಸ್‌ಶಿಪ್ (NAPS)",
+        "ml-IN": "നാഷണൽ അപ്രന്റീസ്ഷിപ്പ് (NAPS)",
+        "mr-IN": "राष्ट्रीय अप्रेंटिसशिप योजना (NAPS)",
+        "gu-IN": "નેશનલ એપ્રેન્ટિસશીપ (NAPS)",
+        "pa-IN": "ਨੈਸ਼ਨਲ ਅਪ੍ਰੈਂਟਿਸਸ਼ਿਪ ਸਕੀਮ (NAPS)",
+        "od-IN": "ନ୍ୟାସନାଲ ଆପ୍ରେଣ୍ଟିସଶିପ୍ (NAPS)"
+      },
+      "summary": {
+        "en-IN": "Paid workplace training with prescribed monthly stipends generally ranging from Rs 6,800 to Rs 12,300 by qualification.",
+        "hi-IN": "कंपनी में काम सीखने का अवसर। योग्यता के अनुसार निर्धारित मासिक स्टाइपेंड सामान्यतः ₹6,800 से ₹12,300।",
+        "bn-IN": "দশম, দ্বাদশ বা ITI পাস যুবকদের জন্য কাজের পাশাপাশি মাসিক স্টাইপেন্ড সহ প্রশিক্ষণ।",
+        "ta-IN": "10, 12 அல்லது ITI முடித்த இளைஞர்களுக்கு மாத உதவித்தொகையுடன் பணிப் பயிற்சி.",
+        "te-IN": "10వ, 12వ లేదా ITI చదివిన యువతకు నెలవారీ స్టైపెండ్‌తో పని శిక్షణ.",
+        "kn-IN": "10ನೇ, 12ನೇ ಅಥವಾ ITI ಪಾಸಾದ ಯುವಕರಿಗೆ ತಿಂಗಳ ಸ್ಟೈಪೆಂಡ್ ಸಹಿತ ತರಬೇತಿ.",
+        "ml-IN": "10, 12 അല്ലെങ്കിൽ ITI ജയിച്ചവർക്ക് പ്രതിമാസ സ്റ്റൈപ്പൻഡോടെ തൊഴിൽ പരിശീലനം.",
+        "mr-IN": "10वी, 12वी किंवा ITI उत्तीर्ण तरुणांसाठी मासिक स्टायपेंडसह प्रशिक्षण.",
+        "gu-IN": "10, 12 કે ITI પાસ યુવાનો માટે માસિક સ્ટાઇપેન્ડ સાથે તાલીમ.",
+        "pa-IN": "10ਵੀਂ, 12ਵੀਂ ਜਾਂ ITI ਪਾਸ ਨੌਜਵਾਨਾਂ ਲਈ ਮਹੀਨਾਵਾਰ ਸਟਾਈਪੈਂਡ ਸਮੇਤ ਸਿਖਲਾਈ।",
+        "od-IN": "୧୦ମ, ୧୨ଶ କିମ୍ବା ITI ପାସ୍ ଯୁବକଙ୍କ ପାଇଁ ମାସିକ ଭତ୍ତା ସହ କାମ ଶିଖିବାର ସୁଯୋଗ।"
+      },
+      "eligibility": {
+        "en-IN": "Minimum age 14 (18 for hazardous trades); trade-specific education required; must be selected by a participating employer.",
+        "hi-IN": "न्यूनतम उम्र 14 वर्ष (खतरनाक काम के लिए 18 वर्ष); व्यवसाय के अनुसार पढ़ाई की शर्त और सहभागी कंपनी द्वारा चयन ज़रूरी।"
+      },
+      "where": {
+        "en-IN": "https://www.apprenticeshipindia.gov.in via nearest Cyber Cafe, CSC, or ITI",
+        "hi-IN": "नज़दीकी साइबर कैफ़े, CSC या ITI से https://www.apprenticeshipindia.gov.in पर",
+        "bn-IN": "সাইবার ক্যাফে বা ITI থেকে https://www.apprenticeshipindia.gov.in",
+        "ta-IN": "சைபர் கஃபே அல்லது ITI மூலம் https://www.apprenticeshipindia.gov.in",
+        "te-IN": "సైబర్ కేఫ్ లేదా ITI ద్వారా https://www.apprenticeshipindia.gov.in",
+        "kn-IN": "ಸೈಬರ್ ಕೆಫೆ ಅಥವಾ ITI ಮೂಲಕ https://www.apprenticeshipindia.gov.in",
+        "ml-IN": "സൈബർ കഫേ അല്ലെങ്കിൽ ITI വഴി https://www.apprenticeshipindia.gov.in",
+        "mr-IN": "सायबर कॅफे किंवा ITI मधून https://www.apprenticeshipindia.gov.in",
+        "gu-IN": "સાયબર કેફે અથવા ITI દ્વારા https://www.apprenticeshipindia.gov.in",
+        "pa-IN": "ਸਾਈਬਰ ਕੈਫੇ ਜਾਂ ITI ਰਾਹੀਂ https://www.apprenticeshipindia.gov.in",
+        "od-IN": "ସାଇବର କାଫେ କିମ୍ବା ITI ରେ https://www.apprenticeshipindia.gov.in"
+      }
     },
     {
-      "id": "mgnrega", "for": ["farm", "construction"],
-      "name": {"en-IN": "MGNREGA job card", "hi-IN": "मनरेगा जॉब कार्ड"},
-      "summary": {"en-IN": "Up to 100 days of paid government work a year for every rural household.",
-                  "hi-IN": "गाँव के हर परिवार को साल में 100 दिन तक सरकारी मज़दूरी वाला काम।"},
-      "where": {"en-IN": "your Gram Panchayat (ask for a job card)", "hi-IN": "अपनी ग्राम पंचायत में जॉब कार्ड बनवाएँ"}
+      "id": "mgnrega",
+      "state": [
+        "ALL"
+      ],
+      "for": [
+        "farm",
+        "construction"
+      ],
+      "youth": false,
+      "name": {
+        "en-IN": "Viksit Bharat Guarantee for Rozgar & Ajeevika Mission / MGNREGA (Gramin)",
+        "hi-IN": "विकसित भारत रोज़गार और आजीविका गारंटी मिशन / मनरेगा (ग्रामीण)",
+        "bn-IN": "মনরেগা / গ্রামীণ রোজগার গ্যারান্টি মিশন",
+        "ta-IN": "மகாத்மா காந்தி கிராமப்புற வேலை உறுதித் திட்டம் (MGNREGA)",
+        "te-IN": "గ్రామీణ ఉపాధి హామీ పథకం (MGNREGA)",
+        "kn-IN": "ಗ್ರಾಮೀಣ ಉದ್ಯೋಗ ಖಾತರಿ ಯೋಜನೆ (MGNREGA)",
+        "ml-IN": "ഗ്രാമീണ തൊഴിലുറപ്പ് പദ്ധതി (MGNREGA)",
+        "mr-IN": "ग्रामीण रोजगार हमी योजना / मनरेगा (MGNREGA)",
+        "gu-IN": "ગ્રામીણ રોજગાર ગેરંટી યોજના / મનરેગા (MGNREGA)",
+        "pa-IN": "ਪੇਂਡੂ ਰੁਜ਼ਗਾਰ ਗਾਰੰਟੀ ਮਿਸ਼ਨ / ਮਨਰੇਗਾ (MGNREGA)",
+        "od-IN": "ଗ୍ରାମୀଣ ରୋଜଗାର ଗ୍ୟାରେଣ୍ଟି ଯୋଜନା / ମନରେଗା (MGNREGA)"
+      },
+      "summary": {
+        "en-IN": "Guaranteed paid manual wage work per rural household every year (125 days under VB-G-RAM-G replacing 100-day MGNREGA from July 2026).",
+        "hi-IN": "हर ग्रामीण परिवार को साल में पक्की मज़दूरी वाला काम (1 जुलाई 2026 से मनरेगा की जगह VB-G-RAM-G में 125 दिन गारंटी)।",
+        "bn-IN": "প্রতিটি গ্রামীণ পরিবারকে বছরে নিশ্চিত সরকারি মজুরির কাজ।",
+        "ta-IN": "ஒவ்வொரு கிராமப்புற குடும்பத்திற்கும் ஆண்டிற்கு உறுதி செய்யப்பட்ட கூலி வேலை.",
+        "te-IN": "ప్రతి గ్రామీణ కుటుంబానికి ఏడాదికి ప్రభుత్వ వేతన పని హామీ.",
+        "kn-IN": "ಪ್ರತಿ ಗ್ರಾಮೀಣ ಕುಟುಂಬಕ್ಕೆ ವರ್ಷಕ್ಕೆ ಖಚಿತ ಸರ್ಕಾರಿ ಕೂಲಿ ಕೆಲಸ.",
+        "ml-IN": "ഗ്രാമീണ കുടുംബങ്ങൾക്ക് വർഷത്തിൽ ഉറപ്പുള്ള കൂലിത്തൊഴിൽ.",
+        "mr-IN": "प्रत्येक ग्रामीण कुटुंबाला वर्षातून हमीचे सरकारी मजुरी काम.",
+        "gu-IN": "દરેક ગ્રામીણ પરિવારને વર્ષમાં સરકારી મજૂરીનું પાકું કામ.",
+        "pa-IN": "ਹਰ ਪੇਂਡੂ ਪਰਿਵਾਰ ਨੂੰ ਸਾਲ ਵਿੱਚ ਪੱਕੀ ਸਰਕਾਰੀ ਮਜ਼ਦੂਰੀ ਵਾਲਾ ਕੰਮ।",
+        "od-IN": "ପ୍ରତି ଗ୍ରାମୀଣ ପରିବାରକୁ ବର୍ଷକୁ ନିଶ୍ଚିତ ସରକାରୀ ମଜୁରୀ କାମ।"
+      },
+      "eligibility": {
+        "en-IN": "Rural household (Gram Panchayat area) with adult members willing to do unskilled manual work.",
+        "hi-IN": "ग्रामीण (ग्राम पंचायत) परिवार का 18+ वयस्क सदस्य जो बिना विशेष कौशल वाला श्रम करने को तैयार हो।"
+      },
+      "where": {
+        "en-IN": "Gram Panchayat or Block Development Office; info at https://dord.gov.in",
+        "hi-IN": "ग्राम पंचायत या खंड विकास कार्यालय में संपर्क करें। जानकारी https://dord.gov.in पर",
+        "bn-IN": "আপনার গ্রাম পঞ্চায়েত বা ব্লক অফিসে আবেদন করুন",
+        "ta-IN": "உங்கள் கிராம பஞ்சாயத்து அல்லது வட்டார அலுவலகம்",
+        "te-IN": "మీ గ్రామ పంచాయతీ లేదా బ్లాక్ కార్యాలయం",
+        "kn-IN": "ನಿಮ್ಮ ಗ್ರಾಮ ಪಂಚಾಯತಿ ಅಥವಾ ಬ್ಲಾಕ್ ಕಚೇರಿ",
+        "ml-IN": "നിങ്ങളുടെ ഗ്രാമപഞ്ചായത്ത് അല്ലെങ്കിൽ ബ്ലോക്ക് ഓഫീസ്",
+        "mr-IN": "तुमचे ग्रामपंचायत किंवा गट विकास कार्यालय",
+        "gu-IN": "તમારી ગ્રામ પંચાયત કે તાલુકા પંચાયત કચેરી",
+        "pa-IN": "ਤੁਹਾਡੀ ਗ੍ਰਾਮ ਪੰਚਾਇਤ ਜਾਂ ਬਲਾਕ ਦਫ਼ਤਰ",
+        "od-IN": "ଆପଣଙ୍କ ଗ୍ରାମ ପଞ୍ଚାୟତ କିମ୍ବା ବ୍ଲକ କାର୍ଯ୍ୟାଳୟ"
+      }
     },
     {
-      "id": "pm_kisan", "for": ["farm"],
-      "name": {"en-IN": "PM-KISAN", "hi-IN": "पीएम-किसान"},
-      "summary": {"en-IN": "Rs 6,000 a year for farmer families who own farm land.",
-                  "hi-IN": "खेती की ज़मीन वाले किसान परिवारों को साल में ₹6,000।"},
-      "where": {"en-IN": "pmkisan.gov.in or your nearest CSC centre", "hi-IN": "pmkisan.gov.in या पास का CSC केंद्र"}
+      "id": "pm_kisan",
+      "state": [
+        "ALL"
+      ],
+      "for": [
+        "farm"
+      ],
+      "youth": false,
+      "name": {
+        "en-IN": "Pradhan Mantri Kisan Samman Nidhi (PM-KISAN)",
+        "hi-IN": "प्रधानमंत्री किसान सम्मान निधि (PM-KISAN)",
+        "bn-IN": "পিএম-কিষাণ সম্মান নিধি",
+        "ta-IN": "பிஎம்-கிசான் சம்மான் நிதி",
+        "te-IN": "పీఎం-కిసాన్ సమ్మాన్ నిధి",
+        "kn-IN": "ಪಿಎಂ-ಕಿಸಾನ್ ಸಮ್ಮಾನ್ ನಿಧಿ",
+        "ml-IN": "പിഎം-കിസാൻ സമ്മാൻ നിധി",
+        "mr-IN": "पीएम-किसान सन्मान निधी",
+        "gu-IN": "પીએમ-કિસાન સન્માન નિધિ",
+        "pa-IN": "ਪੀਐਮ-ਕਿਸਾਨ ਸਨਮਾਨ ਨਿਧੀ",
+        "od-IN": "ପିଏମ-କିଷାନ ସମ୍ମାନ ନିଧି"
+      },
+      "summary": {
+        "en-IN": "Eligible farming families receive Rs 6,000 per year in three instalments of Rs 2,000.",
+        "hi-IN": "पात्र किसान परिवार को सालाना ₹6,000, ₹2,000 की तीन किस्तों में मिलते हैं।",
+        "bn-IN": "চাষযোগ্য জমির মালিক কৃষক পরিবারকে বছরে ₹6,000।",
+        "ta-IN": "விவசாய நிலம் உள்ள குடும்பங்களுக்கு ஆண்டுக்கு ₹6,000 உதவித்தொகை.",
+        "te-IN": "వ్యవసాయ భూమి ఉన్న రైతు కుటుంబాలకు ఏడాదికి ₹6,000.",
+        "kn-IN": "ಕೃಷಿ ಭೂಮಿ ಹೊಂದಿರುವ ರೈತ ಕುಟುಂಬಗಳಿಗೆ ವರ್ಷಕ್ಕೆ ₹6,000.",
+        "ml-IN": "കൃഷിഭൂമിയുള്ള കർഷക കുടുംബങ്ങൾക്ക് വർഷം ₹6,000.",
+        "mr-IN": "शेतीची जमीन असलेल्या शेतकरी कुटुंबांना वर्षाला ₹6,000.",
+        "gu-IN": "ખેતીની જમીન ધરાવતા ખેડૂત પરિવારને વર્ષે ₹6,000.",
+        "pa-IN": "ਖੇਤੀ ਵਾਲੀ ਜ਼ਮੀਨ ਵਾਲੇ ਕਿਸਾਨ ਪਰਿਵਾਰਾਂ ਨੂੰ ਸਾਲਾਨਾ ₹6,000।",
+        "od-IN": "ଚାଷ ଜମି ଥିବା କୃଷକ ପରିବାରଙ୍କୁ ବର୍ଷକୁ ₹6,000।"
+      },
+      "eligibility": {
+        "en-IN": "Family must own cultivable land; landless farm labourers and tenant-only farmers are excluded, along with taxpayers and specified government employees.",
+        "hi-IN": "परिवार के नाम कृषि भूमि दर्ज होनी ज़रूरी है। भूमिहीन खेत मज़दूर, किरायेदार किसान, आयकरदाता और सरकारी कर्मचारी अपात्र हैं।"
+      },
+      "where": {
+        "en-IN": "https://pmkisan.gov.in via nearest Cyber Cafe, CSC, or agriculture office",
+        "hi-IN": "नज़दीकी साइबर कैफ़े, CSC या कृषि विभाग से https://pmkisan.gov.in पर",
+        "bn-IN": "সাইবার ক্যাফে বা CSC থেকে https://pmkisan.gov.in",
+        "ta-IN": "சைபர் கஃபே அல்லது CSC மூலம் https://pmkisan.gov.in",
+        "te-IN": "సైబర్ కేఫ్ లేదా CSC ద్వారా https://pmkisan.gov.in",
+        "kn-IN": "ಸೈಬರ್ ಕೆಫೆ ಅಥವಾ CSC ಮೂಲಕ https://pmkisan.gov.in",
+        "ml-IN": "സൈബർ കഫേ അല്ലെങ്കിൽ CSC വഴി https://pmkisan.gov.in",
+        "mr-IN": "सायबर कॅफे किंवा CSC मधून https://pmkisan.gov.in",
+        "gu-IN": "સાયબર કેફે અથવા CSC થી https://pmkisan.gov.in",
+        "pa-IN": "ਸਾਈਬਰ ਕੈਫੇ ਜਾਂ CSC ਰਾਹੀਂ https://pmkisan.gov.in",
+        "od-IN": "ସାଇବର କାଫେ କିମ୍ବା CSC ରେ https://pmkisan.gov.in"
+      }
     },
     {
-      "id": "pmkvy", "for": ["*"], "youth": true,
-      "name": {"en-IN": "Skill India (PMKVY)", "hi-IN": "स्किल इंडिया (PMKVY)"},
-      "summary": {"en-IN": "Free skill training with a government certificate for many kinds of work.",
-                  "hi-IN": "कई तरह के कामों के लिए मुफ़्त हुनर प्रशिक्षण और सरकारी प्रमाण-पत्र।"},
-      "where": {"en-IN": "skillindiadigital.gov.in or a nearby training centre", "hi-IN": "skillindiadigital.gov.in या पास का प्रशिक्षण केंद्र"}
+      "id": "pmkvy",
+      "state": [
+        "ALL"
+      ],
+      "for": [
+        "*"
+      ],
+      "youth": true,
+      "name": {
+        "en-IN": "Pradhan Mantri Kaushal Vikas Yojana (PMKVY)",
+        "hi-IN": "प्रधानमंत्री कौशल विकास योजना (PMKVY)",
+        "bn-IN": "স্কিল ইন্ডিয়া (PMKVY)",
+        "ta-IN": "ஸ்கில் இந்தியா (PMKVY)",
+        "te-IN": "స్కిల్ ఇండియా (PMKVY)",
+        "kn-IN": "ಸ್ಕಿಲ್ ಇಂಡಿಯಾ (PMKVY)",
+        "ml-IN": "സ്കിൽ ഇന്ത്യ (PMKVY)",
+        "mr-IN": "स्किल इंडिया (PMKVY)",
+        "gu-IN": "સ્કિલ ઇન્ડિયા (PMKVY)",
+        "pa-IN": "ਸਕਿੱਲ ਇੰਡੀਆ (PMKVY)",
+        "od-IN": "ସ୍କିଲ୍ ଇଣ୍ଡିଆ (PMKVY)"
+      },
+      "summary": {
+        "en-IN": "Government-funded skill training and assessment, or official certification of existing work skills through approved training batches.",
+        "hi-IN": "सरकारी खर्च पर कौशल प्रशिक्षण और परीक्षा, या पहले से सीखे काम का सरकारी सर्टिफ़िकेट।",
+        "bn-IN": "বিভিন্ন কাজে বিনামূল্যে দক্ষতা প্রশিক্ষণ ও সরকারি সার্টিফিকেট।",
+        "ta-IN": "பல்வேறு தொழில்களில் இலவச திறன் பயிற்சி மற்றும் அரசு சான்றிதழ்.",
+        "te-IN": "వివిధ వృత్తులలో ఉచిత నైపుణ్య శిక్షణ మరియు ప్రభుత్వ సర్టిఫికేట్.",
+        "kn-IN": "ವಿವಿಧ ಕೆಲಸಗಳಲ್ಲಿ ಉಚಿತ ಕೌಶಲ್ಯ ತರಬೇತಿ ಮತ್ತು ಸರ್ಕಾರಿ ಪ್ರಮಾಣಪತ್ರ.",
+        "ml-IN": "വിവിധ തൊഴിലുകളിൽ സൗജന്യ നൈപുണ്യ പരിശീലനവും സർക്കാർ സർട്ടിഫിക്കറ്റും.",
+        "mr-IN": "विविध कामांचे मोफत कौशल्य प्रशिक्षण आणि सरकारी प्रमाणपत्र.",
+        "gu-IN": "વિવિધ કામોની મફત તાલીમ અને સરકારી પ્રમાણપત્ર.",
+        "pa-IN": "ਕਈ ਕੰਮਾਂ ਦੀ ਮੁਫ਼ਤ ਸਿਖਲਾਈ ਅਤੇ ਸਰਕਾਰੀ ਸਰਟੀਫਿਕੇਟ।",
+        "od-IN": "ବିଭିନ୍ନ କାମର ମାଗଣା ତାଲିମ ଏବଂ ସରକାରୀ ପ୍ରମାଣପତ୍ର।"
+      },
+      "eligibility": {
+        "en-IN": "Must meet age and educational requirements of the chosen job role; prior work experience required for Recognition of Prior Learning certificate.",
+        "hi-IN": "चुने हुए काम के अनुसार उम्र और पढ़ाई की शर्त पूरी होनी चाहिए; पूर्व-कौशल प्रमाणपत्र के लिए पहले से कार्य अनुभव ज़रूरी।"
+      },
+      "where": {
+        "en-IN": "https://www.skillindiadigital.gov.in via nearest Cyber Cafe or CSC",
+        "hi-IN": "नज़दीकी साइबर कैफ़े या CSC केंद्र से https://www.skillindiadigital.gov.in पर",
+        "bn-IN": "সাইবার ক্যাফে থেকে https://www.skillindiadigital.gov.in",
+        "ta-IN": "சைபர் கஃபே மூலம் https://www.skillindiadigital.gov.in",
+        "te-IN": "సైబర్ కేఫ్ ద్వారా https://www.skillindiadigital.gov.in",
+        "kn-IN": "ಸೈಬರ್ ಕೆಫೆ ಮೂಲಕ https://www.skillindiadigital.gov.in",
+        "ml-IN": "സൈബർ കഫേ വഴി https://www.skillindiadigital.gov.in",
+        "mr-IN": "सायबर कॅफेमधून https://www.skillindiadigital.gov.in",
+        "gu-IN": "સાયબર કેફે દ્વારા https://www.skillindiadigital.gov.in",
+        "pa-IN": "ਸਾਈਬਰ ਕੈਫੇ ਰਾਹੀਂ https://www.skillindiadigital.gov.in",
+        "od-IN": "ସାଇବର କାଫେରୁ https://www.skillindiadigital.gov.in"
+      }
     },
     {
-      "id": "ddu_gky", "for": ["*"], "youth": true,
-      "name": {"en-IN": "DDU-GKY", "hi-IN": "दीन दयाल उपाध्याय ग्रामीण कौशल्य योजना"},
-      "summary": {"en-IN": "For rural youth aged 15 to 35: free training and help getting a job.",
-                  "hi-IN": "गाँव के 15 से 35 साल के युवाओं के लिए: मुफ़्त प्रशिक्षण और नौकरी दिलाने में मदद।"},
-      "where": {"en-IN": "ddugky.gov.in or your block office", "hi-IN": "ddugky.gov.in या आपका ब्लॉक कार्यालय"}
+      "id": "ddu_gky",
+      "state": [
+        "ALL"
+      ],
+      "for": [
+        "*"
+      ],
+      "youth": true,
+      "name": {
+        "en-IN": "Deen Dayal Upadhyaya Grameen Kaushalya Yojana 2.0 (DDU-GKY)",
+        "hi-IN": "दीनदयाल उपाध्याय ग्रामीण कौशल्य योजना 2.0 (DDU-GKY)",
+        "bn-IN": "দীনদয়াল উপাধ্যায় গ্রামীণ কৌশল্য যোজনা (DDU-GKY)",
+        "ta-IN": "தீன்தயாள் உபாத்யாய கிராமப்புற திறன் திட்டம் (DDU-GKY)",
+        "te-IN": "దీన్ దయాళ్ ఉపాధ్యాయ గ్రామీణ కౌశల్య యోజన (DDU-GKY)",
+        "kn-IN": "ದೀನ್ ದಯಾಳ್ ಉಪಾಧ್ಯಾಯ ಗ್ರಾಮೀಣ ಕೌಶಲ್ಯ ಯೋಜನೆ (DDU-GKY)",
+        "ml-IN": "ദീൻ ദയാൽ ഉപാധ്യായ ഗ്രാമീണ കൗശല്യ യോജന (DDU-GKY)",
+        "mr-IN": "दीनदयाल उपाध्याय ग्रामीण कौशल्य योजना (DDU-GKY)",
+        "gu-IN": "દીનદયાલ ઉપાધ્યાય ગ્રામીણ કૌશલ્ય યોજના (DDU-GKY)",
+        "pa-IN": "ਦੀਨ ਦਿਆਲ ਉਪਾਧਿਆਏ ਗ੍ਰਾਮੀਣ ਕੌਸ਼ਲਿਆ ਯੋਜਨਾ (DDU-GKY)",
+        "od-IN": "ଦୀନଦୟାଲ ଉପାଧ୍ୟାୟ ଗ୍ରାମୀଣ କୌଶଲ୍ୟ ଯୋଜନା (DDU-GKY)"
+      },
+      "summary": {
+        "en-IN": "Free job-oriented skill training, placement assistance, and post-placement support for rural youth.",
+        "hi-IN": "ग्रामीण युवाओं को मुफ़्त रोज़गार प्रशिक्षण, नौकरी दिलाने में सहायता और नौकरी के बाद सहयोग।",
+        "bn-IN": "গ্রামীণ যুবকদের জন্য বিনামূল্যে প্রশিক্ষণ ও চাকরির সহায়তা।",
+        "ta-IN": "கிராமப்புற இளைஞர்களுக்கு இலவச பயிற்சி மற்றும் வேலை வாய்ப்பு உதவி.",
+        "te-IN": "గ్రామీణ యువతకు ఉచిత శిక్షణ మరియు ఉద్యోగ సహాయం.",
+        "kn-IN": "ಗ್ರಾಮೀಣ ಯುವಕರಿಗೆ ಉಚಿತ ತರಬೇತಿ ಮತ್ತು ಉದ್ಯೋಗ ನೆರವು.",
+        "ml-IN": "ഗ്രാമീണ യുവാക്കൾക്ക് സൗജന്യ പരിശീലനവും തൊഴിൽ സഹായവും.",
+        "mr-IN": "ग्रामीण तरुणांसाठी मोफत प्रशिक्षण आणि रोजगार मदत.",
+        "gu-IN": "ગ્રામીણ યુવાનો માટે મફત તાલીમ અને નોકરીમાં મદદ.",
+        "pa-IN": "ਪੇਂਡੂ ਨੌਜਵਾਨਾਂ ਲਈ ਮੁਫ਼ਤ ਸਿਖਲਾਈ ਅਤੇ ਨੌਕਰੀ ਵਿੱਚ ਮਦਦ।",
+        "od-IN": "ଗ୍ରାମୀଣ ଯୁବକଙ୍କ ପାଇଁ ମାଗଣା ତାଲିମ ଏବଂ ଚାକିରି ସହାୟତା।"
+      },
+      "eligibility": {
+        "en-IN": "Rural youth from eligible poor/BPL/MGNREGA/SHG households, generally aged 15-35 (relaxations for notified categories).",
+        "hi-IN": "पात्र गरीब ग्रामीण परिवार (BPL/मनरेगा/SHG) के युवा, सामान्यतः उम्र 15–35 वर्ष।"
+      },
+      "where": {
+        "en-IN": "Block Development Office or State Rural Livelihoods Mission; info at https://dord.gov.in",
+        "hi-IN": "खंड विकास कार्यालय या राज्य ग्रामीण आजीविका मिशन। जानकारी https://dord.gov.in पर",
+        "bn-IN": "আপনার ব্লক অফিস বা সাইবার ক্যাফে থেকে https://dord.gov.in",
+        "ta-IN": "உங்கள் வட்டார அலுவலகம் அல்லது சைபர் கஃபே மூலம் https://dord.gov.in",
+        "te-IN": "మీ బ్లాక్ ఆఫీస్ లేదా సైబర్ కేఫ్ ద్వారా https://dord.gov.in",
+        "kn-IN": "ನಿಮ್ಮ ಬ್ಲಾಕ್ ಕಚೇರಿ ಅಥವಾ ಸೈಬರ್ ಕೆಫೆ ಮೂಲಕ https://dord.gov.in",
+        "ml-IN": "നിങ്ങളുടെ ബ്ലോക്ക് ഓഫീസ് അല്ലെങ്കിൽ സൈബർ കഫേ വഴി https://dord.gov.in",
+        "mr-IN": "तुमचे ब्लॉक ऑफिस किंवा सायबर कॅफेमधून https://dord.gov.in",
+        "gu-IN": "તમારી બ્લોક ઓફિસ અથવા સાયબર કેફે દ્વારા https://dord.gov.in",
+        "pa-IN": "ਤੁਹਾਡੇ ਬਲਾਕ ਦਫ਼ਤਰ ਜਾਂ ਸਾਈਬਰ ਕੈਫੇ ਰਾਹੀਂ https://dord.gov.in",
+        "od-IN": "ଆପଣଙ୍କ ବ୍ଲକ ଅଫିସ୍ କିମ୍ବା ସାଇବର କାଫେରୁ https://dord.gov.in"
+      }
     },
     {
-      "id": "e_shram", "for": ["*"],
-      "name": {"en-IN": "e-Shram card", "hi-IN": "ई-श्रम कार्ड"},
-      "summary": {"en-IN": "A free government ID for unorganised workers that makes other schemes easier to get.",
-                  "hi-IN": "असंगठित कामगारों के लिए मुफ़्त सरकारी पहचान पत्र, जिससे दूसरी योजनाओं का लाभ लेना आसान होता है।"},
-      "where": {"en-IN": "eshram.gov.in or your nearest CSC centre, helpline 14434", "hi-IN": "eshram.gov.in या पास का CSC केंद्र, हेल्पलाइन 14434"}
+      "id": "e_shram",
+      "state": [
+        "ALL"
+      ],
+      "for": [
+        "*"
+      ],
+      "youth": false,
+      "name": {
+        "en-IN": "e-Shram card",
+        "hi-IN": "ई-श्रम कार्ड",
+        "bn-IN": "ই-শ্রম কার্ড",
+        "ta-IN": "இ-ஷ்ரம் அட்டை (e-Shram)",
+        "te-IN": "ఇ-శ్రమ్ కార్డు",
+        "kn-IN": "ಇ-ಶ್ರಮ್ ಕಾರ್ಡ್",
+        "ml-IN": "ഇ-ശ്രം കാർഡ്",
+        "mr-IN": "ई-श्रम कार्ड",
+        "gu-IN": "ઈ-શ્રમ કાર્ડ",
+        "pa-IN": "ਈ-ਸ਼੍ਰਮ ਕਾਰਡ",
+        "od-IN": "ଇ-ଶ୍ରମ କାର୍ଡ"
+      },
+      "summary": {
+        "en-IN": "Free national unorganised worker ID card linking you to welfare and social security benefits.",
+        "hi-IN": "असंगठित कामगारों के लिए मुफ़्त राष्ट्रीय पहचान पत्र, जिससे दूसरी योजनाओं का लाभ आसानी से मिलता है।",
+        "bn-IN": "অসংগঠিত শ্রমিকদের জন্য বিনামূল্যে সরকারি পরিচয়পত্র।",
+        "ta-IN": "அமைப்புசாரா தொழிலாளர்களுக்கான இலவச அரசு அடையாள அட்டை.",
+        "te-IN": "అసంఘటిత కార్మికులకు ఉచిత ప్రభుత్వ గుర్తింపు కార్డు.",
+        "kn-IN": "ಅಸಂಘಟಿತ ಕಾರ್ಮಿಕರಿಗೆ ಉಚಿತ ಸರ್ಕಾರಿ ಗುರುತಿನ ಚೀಟಿ.",
+        "ml-IN": "അസംഘടിത തൊഴിലാളികൾക്കുള്ള സൗജന്യ സർക്കാർ തിരിച്ചറിയൽ കാർഡ്.",
+        "mr-IN": "असंघटित कामगारांसाठी मोफत सरकारी ओळखपत्र.",
+        "gu-IN": "અસંગઠિત કામદારો માટે મફત સરકારી ઓળખપત્ર.",
+        "pa-IN": "ਅਸੰਗਠਿਤ ਮਜ਼ਦੂਰਾਂ ਲਈ ਮੁਫ਼ਤ ਸਰਕਾਰੀ ਪਛਾਣ ਪੱਤਰ।",
+        "od-IN": "ଅସଙ୍ଗଠିତ ଶ୍ରମିକଙ୍କ ପାଇଁ ମାଗଣା ସରକାରୀ ପରିଚୟ ପତ୍ର।"
+      },
+      "eligibility": {
+        "en-IN": "Age 16-59; must NOT be an income taxpayer or regular EPFO/ESIC member.",
+        "hi-IN": "उम्र 16–59 वर्ष हो, और आप आयकरदाता या EPFO/ESIC के नियमित सदस्य न हों।"
+      },
+      "where": {
+        "en-IN": "https://eshram.gov.in via nearest Cyber Cafe or CSC (helpline 14434)",
+        "hi-IN": "नज़दीकी साइबर कैफ़े/CSC से https://eshram.gov.in पर (हेल्पलाइन 14434)",
+        "bn-IN": "সাইবার ক্যাফে বা CSC থেকে https://eshram.gov.in (হেল্পলাইন 14434)",
+        "ta-IN": "சைபர் கஃபே/CSC மூலம் https://eshram.gov.in (உதவி 14434)",
+        "te-IN": "సైబర్ కేఫ్/CSC ద్వారా https://eshram.gov.in (హెల్ప్‌లైన్ 14434)",
+        "kn-IN": "ಸೈಬರ್ ಕೆಫೆ/CSC ಮೂಲಕ https://eshram.gov.in (ಸಹಾಯವಾಣಿ 14434)",
+        "ml-IN": "സൈബർ കഫേ/CSC വഴി https://eshram.gov.in (ഹെൽപ്‌ലൈൻ 14434)",
+        "mr-IN": "सायबर कॅफे/CSC मधून https://eshram.gov.in (हेल्पलाइन 14434)",
+        "gu-IN": "સાયબર કેફે/CSC થી https://eshram.gov.in (હેલ્પલાઇન 14434)",
+        "pa-IN": "ਸਾਈਬਰ ਕੈਫੇ/CSC ਰਾਹੀਂ https://eshram.gov.in (ਹੈਲਪਲਾਈਨ 14434)",
+        "od-IN": "ସାଇବର କାଫେ/CSC ରେ https://eshram.gov.in (ହେଲ୍ପଲਾਈନ 14434)"
+      }
     },
     {
-      "id": "pm_sym", "for": ["*"],
-      "name": {"en-IN": "PM Shram Yogi Maan-dhan (pension)", "hi-IN": "पीएम श्रम योगी मान-धन (पेंशन)"},
-      "summary": {"en-IN": "For workers aged 18 to 40: save a small amount each month and get Rs 3,000 a month pension after 60.",
-                  "hi-IN": "18 से 40 साल के कामगारों के लिए: हर महीने थोड़ा जमा करें और 60 साल के बाद हर महीने ₹3,000 पेंशन पाएँ।"},
-      "where": {"en-IN": "maandhan.in or your nearest CSC centre", "hi-IN": "maandhan.in या पास का CSC केंद्र"}
+      "id": "pm_sym",
+      "state": [
+        "ALL"
+      ],
+      "for": [
+        "*"
+      ],
+      "youth": false,
+      "name": {
+        "en-IN": "Pradhan Mantri Shram Yogi Maan-dhan (PM-SYM)",
+        "hi-IN": "प्रधानमंत्री श्रम योगी मानधन योजना (PM-SYM)",
+        "bn-IN": "পিএম শ্রম যোগী মান-ধন (পেনশন)",
+        "ta-IN": "பிஎம் ஸ்ரம் யோகி மான்-தன் (ஓய்வூதியம்)",
+        "te-IN": "పీఎం శ్రమ యోగి మాన్-ధన్ (పెన్షన్)",
+        "kn-IN": "ಪಿಎಂ ಶ್ರಮ ಯೋಗಿ ಮಾನ್-ಧನ್ (ಪಿಂಚಣಿ)",
+        "ml-IN": "പിഎം ശ്രം യോഗി മാൻ-ധൻ (പെൻഷൻ)",
+        "mr-IN": "पीएम श्रम योगी मान-धन (पेन्शन)",
+        "gu-IN": "પીએમ શ્રમ યોગી માન-ધન (પેન્શન)",
+        "pa-IN": "ਪੀਐਮ ਸ਼੍ਰਮ ਯੋਗੀ ਮਾਨ-ਧਨ (ਪੈਨਸ਼ਨ)",
+        "od-IN": "ପିଏମ ଶ୍ରମ ଯୋଗୀ ମାନ-ଧନ (ପେନସନ୍)"
+      },
+      "summary": {
+        "en-IN": "Contributory pension of Rs 3,000/month after age 60; Government matches the worker's monthly contribution.",
+        "hi-IN": "नियमित अंशदान करने पर 60 साल के बाद हर महीने ₹3,000 पक्की पेंशन; सरकार बराबर हिस्सा जमा करती है।",
+        "bn-IN": "মাসে নিয়মিত জমিয়ে ৬০ বছর পর প্রতি মাসে ₹3,000 নিশ্চিত পেনশন।",
+        "ta-IN": "மாத சேமிப்பு மூலம் 60 வயதிற்குப் பிறகு மாதம் ₹3,000 ஓய்வூதியம்.",
+        "te-IN": "నెలకు పొదుపు చేస్తే 60 ఏళ్ల తర్వాత నెలకు ₹3,000 పెన్షన్.",
+        "kn-IN": "ತಿಂಗಳಿಗೆ ಉಳಿಸಿದರೆ 60 ವರ್ಷದ ನಂತರ ತಿಂಗಳಿಗೆ ₹3,000 ಪಿಂಚಣಿ.",
+        "ml-IN": "മാസം നിക്ഷേപിച്ചാൽ 60 വയസ്സിനു ശേഷം മാസം ₹3,000 പെൻഷൻ.",
+        "mr-IN": "दरमहा अंशदानानंतर वयाच्या 60 नंतर दरमहा ₹3,000 पेन्शन.",
+        "gu-IN": "દર મહિને બચાવી 60 વર્ષ પછી દર મહિને ₹3,000 પેન્શન.",
+        "pa-IN": "ਮਹੀਨੇਵਾਰ ਯੋਗਦਾਨ ਨਾਲ 60 ਸਾਲ ਬਾਅਦ ₹3,000 ਮਹੀਨਾਵਾਰ ਪੈਨਸ਼ਨ।",
+        "od-IN": "ମାସିକ ସଞ୍ଚୟ କଲେ ୬୦ ବର୍ଷ ପରେ ମାସକୁ ₹3,000 ପେନସନ୍।"
+      },
+      "eligibility": {
+        "en-IN": "Unorganised worker aged 18-40, monthly income up to Rs 15,000; not an income taxpayer or covered by EPFO, ESIC, or govt-contributed NPS.",
+        "hi-IN": "असंगठित मज़दूर, उम्र 18–40 वर्ष और मासिक आय ₹15,000 तक; आयकरदाता या EPFO/ESIC/सरकारी NPS सदस्य न हो।"
+      },
+      "where": {
+        "en-IN": "https://maandhan.gov.in via nearest Cyber Cafe or CSC centre",
+        "hi-IN": "नज़दीकी साइबर कैफ़े या CSC केंद्र से https://maandhan.gov.in पर",
+        "bn-IN": "সাইবার ক্যাফে বা CSC থেকে https://maandhan.gov.in",
+        "ta-IN": "சைபர் கஃபே அல்லது CSC மூலம் https://maandhan.gov.in",
+        "te-IN": "సైబర్ కేఫ్ లేదా CSC ద్వారా https://maandhan.gov.in",
+        "kn-IN": "ಸೈಬರ್ ಕೆಫೆ ಅಥವಾ CSC ಮೂಲಕ https://maandhan.gov.in",
+        "ml-IN": "സൈബർ കഫേ അല്ലെങ്കിൽ CSC വഴി https://maandhan.gov.in",
+        "mr-IN": "सायबर कॅफे किंवा CSC मधून https://maandhan.gov.in",
+        "gu-IN": "સાયબર કેફે અથવા CSC થી https://maandhan.gov.in",
+        "pa-IN": "ਸਾਈਬਰ ਕੈਫੇ ਜਾਂ CSC ਰਾਹੀਂ https://maandhan.gov.in",
+        "od-IN": "ସାଇବର କାଫେ କିମ୍ବା CSC ରେ https://maandhan.gov.in"
+      }
     },
     {
-      "id": "pmsby", "for": ["*"],
-      "name": {"en-IN": "Accident insurance (PMSBY)", "hi-IN": "दुर्घटना बीमा (PMSBY)"},
-      "summary": {"en-IN": "Accident insurance of up to Rs 2 lakh for Rs 20 a year, for ages 18 to 70.",
-                  "hi-IN": "₹20 सालाना में ₹2 लाख तक का दुर्घटना बीमा, 18 से 70 साल तक के लोगों के लिए।"},
-      "where": {"en-IN": "your bank or bank mitra", "hi-IN": "अपना बैंक या बैंक मित्र"}
+      "id": "pmsby",
+      "state": [
+        "ALL"
+      ],
+      "for": [
+        "*"
+      ],
+      "youth": false,
+      "name": {
+        "en-IN": "Pradhan Mantri Suraksha Bima Yojana (PMSBY)",
+        "hi-IN": "प्रधानमंत्री सुरक्षा बीमा योजना (PMSBY)",
+        "bn-IN": "দুর্ঘটনা বীমা (PMSBY)",
+        "ta-IN": "விபத்து காப்பீடு (PMSBY)",
+        "te-IN": "ప్రమాద బీమా (PMSBY)",
+        "kn-IN": "ಅಪಘಾತ ವಿಮೆ (PMSBY)",
+        "ml-IN": "അപകട ഇൻഷുറൻസ് (PMSBY)",
+        "mr-IN": "अपघात विमा (PMSBY)",
+        "gu-IN": "અકસ્માત વીમો (PMSBY)",
+        "pa-IN": "ਦੁਰਘਟਨਾ ਬੀਮਾ (PMSBY)",
+        "od-IN": "ଦୁର୍ଘଟଣା ବୀମା (PMSBY)"
+      },
+      "summary": {
+        "en-IN": "Accidental death/total disability cover of Rs 2 lakh (Rs 1 lakh for partial disability) for Rs 20 per year.",
+        "hi-IN": "सालाना ₹20 में दुर्घटना से मृत्यु या पूर्ण दिव्यांगता पर ₹2 लाख (आंशिक पर ₹1 लाख) का बीमा।",
+        "bn-IN": "মাত্র ₹20 বার্ষিক প্রিমিয়ামে ₹2 লাখের দুর্ঘটনা বীমা।",
+        "ta-IN": "ஆண்டிற்கு ₹20 மட்டும் கட்டி ₹2 லட்சம் விபத்து காப்பீடு.",
+        "te-IN": "ఏడాదికి కేవలం ₹20 తో ₹2 లక్షల ప్రమాద బీమా.",
+        "kn-IN": "ವರ್ಷಕ್ಕೆ ಕೇವಲ ₹20ಕ್ಕೆ ₹2 ಲಕ್ಷದ ಅಪಘಾತ ವಿಮೆ.",
+        "ml-IN": "വർഷം വെറും ₹20-ന് ₹2 ലക്ഷത്തിന്റെ അപകട ഇൻഷുറൻസ്.",
+        "mr-IN": "वर्षातून फक्त ₹20 मध्ये ₹2 लाखांचा अपघात विमा.",
+        "gu-IN": "વર્ષે માત્ર ₹20 માં ₹2 લાખનો અકસ્માત વીમો.",
+        "pa-IN": "ਸਾਲਾਨਾ ਸਿਰਫ਼ ₹20 ਵਿੱਚ ₹2 ਲੱਖ ਦਾ ਦੁਰਘਟਨਾ ਬੀਮਾ।",
+        "od-IN": "ବର୍ଷକୁ ମାତ୍ର ₹20 ରେ ₹2 ଲକ୍ଷର ଦୁର୍ଘଟଣା ବୀମା।"
+      },
+      "eligibility": {
+        "en-IN": "Age 18-70; only 1 policy per person; covers accidental events only, not natural death.",
+        "hi-IN": "उम्र 18–70 वर्ष; एक व्यक्ति की एक ही पॉलिसी; केवल दुर्घटना बीमा (प्राकृतिक मृत्यु शामिल नहीं)।"
+      },
+      "where": {
+        "en-IN": "https://financialservices.gov.in/pmsby or nearest bank branch / Bank Mitra / CSC",
+        "hi-IN": "https://financialservices.gov.in/pmsby या नज़दीकी बैंक, बैंक मित्र या डाकघर",
+        "bn-IN": "আপনার ব্যাংক শাখা বা ব্যাংক মিত্রের কাছে",
+        "ta-IN": "உங்கள் வங்கி கிளை அல்லது வங்கி மித்ரா",
+        "te-IN": "మీ బ్యాంకు శాఖ లేదా బ్యాంక్ మిత్ర",
+        "kn-IN": "ನಿಮ್ಮ ಬ್ಯಾಂಕ್ ಶಾಖೆ ಅಥವಾ ಬ್ಯಾಂಕ್ ಮಿತ್ರ",
+        "ml-IN": "നിങ്ങളുടെ ബാങ്ക് ശാഖ അല്ലെങ്കിൽ ബാങ്ക് മിത്ര",
+        "mr-IN": "तुमची बँक शाखा किंवा बँक मित्र",
+        "gu-IN": "તમારી બેંક શાખા અથવા બેંક મિત્ર",
+        "pa-IN": "ਤੁਹਾਡੀ ਬੈਂਕ ਸ਼ਾਖਾ ਜਾਂ ਬੈਂਕ ਮਿੱਤਰ",
+        "od-IN": "ଆପଣଙ୍କ ବ୍ୟାଙ୍କ ଶାଖା କିମ୍ବା ବ୍ୟାଙ୍କ ମିତ୍ର"
+      }
+    },
+    {
+      "id": "bocw_welfare",
+      "state": [
+        "ALL"
+      ],
+      "for": [
+        "construction",
+        "electrical",
+        "plumbing"
+      ],
+      "youth": false,
+      "name": {
+        "en-IN": "Construction Workers Welfare Board (BOCW Labour Card)",
+        "hi-IN": "भवन एवं निर्माण श्रमिक कल्याण बोर्ड (लेबर कार्ड)"
+      },
+      "summary": {
+        "en-IN": "Labour card benefits: toolkit grant, children's scholarship, maternity aid, and medical/accident assistance.",
+        "hi-IN": "लेबर कार्ड से औज़ार, बच्चों की छात्रवृत्ति, मातृत्व सहायता और दुर्घटना/बीमारी मदद मिलती है।"
+      },
+      "eligibility": {
+        "en-IN": "Must have worked at least 90 days in building/construction work in the last 12 months.",
+        "hi-IN": "पिछले 12 महीनों में कम से कम 90 दिन निर्माण कार्य करने का प्रमाण या स्व-घोषणा ज़रूरी है।"
+      },
+      "where": {
+        "en-IN": "your state labour portal via nearest Cyber Cafe or CSC centre",
+        "hi-IN": "नज़दीकी साइबर कैफ़े, CSC या ज़िला श्रम कार्यालय से लेबर कार्ड बनवाएँ"
+      }
+    },
+    {
+      "id": "pm_svanidhi",
+      "state": [
+        "ALL"
+      ],
+      "for": [
+        "shop",
+        "delivery",
+        "tailoring",
+        "other"
+      ],
+      "youth": false,
+      "name": {
+        "en-IN": "PM Street Vendor's AtmaNirbhar Nidhi (PM SVANidhi)",
+        "hi-IN": "प्रधानमंत्री स्वनिधि योजना (PM SVANidhi)"
+      },
+      "summary": {
+        "en-IN": "Collateral-free street vendor loans of up to Rs 15,000, Rs 25,000, and Rs 50,000 in successive stages.",
+        "hi-IN": "रेहड़ी-पटरी वालों को तीन चरणों में ₹15,000, ₹25,000 और ₹50,000 तक बिना गिरवी का लोन।"
+      },
+      "eligibility": {
+        "en-IN": "Street vendor in a covered urban/peri-urban town with vending certificate, survey listing, or municipal recommendation; next stage requires repaying previous loan.",
+        "hi-IN": "योजना क्षेत्र का रेहड़ी-पटरी विक्रेता होना ज़रूरी है (विक्रेता प्रमाणपत्र/नगर निकाय सिफारिश सहित; अगला लोन पिछले भुगतान के बाद)।"
+      },
+      "where": {
+        "en-IN": "https://pmsvanidhi.mohua.gov.in via nearest Cyber Cafe, CSC, or municipal office",
+        "hi-IN": "नज़दीकी साइबर कैफ़े, CSC या नगर निकाय से https://pmsvanidhi.mohua.gov.in पर"
+      }
+    },
+    {
+      "id": "pm_mudra_yojana",
+      "state": [
+        "ALL"
+      ],
+      "for": [
+        "farm",
+        "construction",
+        "shop",
+        "delivery",
+        "driving",
+        "electrical",
+        "plumbing",
+        "tailoring",
+        "domestic",
+        "other"
+      ],
+      "youth": false,
+      "name": {
+        "en-IN": "Pradhan Mantri MUDRA Yojana",
+        "hi-IN": "प्रधानमंत्री मुद्रा योजना (MUDRA)"
+      },
+      "summary": {
+        "en-IN": "Collateral-free micro-business loans up to Rs 10 lakh (up to Rs 20 lakh under Tarun Plus for eligible past Tarun repayers).",
+        "hi-IN": "छोटे व्यवसाय के लिए ₹10 लाख तक बिना गिरवी लोन (पात्र पुराने तरुण ऋणधारकों को ₹20 लाख तक)।"
+      },
+      "eligibility": {
+        "en-IN": "For income-generating non-farm/allied micro-enterprises (crop cultivation and personal expenses excluded).",
+        "hi-IN": "व्यापार, सेवा, निर्माण या पशुपालन जैसे छोटे काम के लिए (केवल फसल उगाने या निजी खर्च के लिए नहीं)।"
+      },
+      "where": {
+        "en-IN": "https://financialservices.gov.in / https://jansamarth.in via nearest Cyber Cafe, CSC, or bank",
+        "hi-IN": "जानकारी https://financialservices.gov.in पर देखें और CSC या बैंक शाखा से सहायता लें"
+      }
+    },
+    {
+      "id": "pmegp",
+      "state": [
+        "ALL"
+      ],
+      "for": [
+        "construction",
+        "factory",
+        "shop",
+        "driving",
+        "electrical",
+        "plumbing",
+        "tailoring",
+        "other"
+      ],
+      "youth": false,
+      "name": {
+        "en-IN": "Prime Minister's Employment Generation Programme (PMEGP)",
+        "hi-IN": "प्रधानमंत्री रोज़गार सृजन कार्यक्रम (PMEGP)"
+      },
+      "summary": {
+        "en-IN": "15% to 35% subsidy on eligible new manufacturing (up to Rs 50 lakh) or service units (up to Rs 20 lakh).",
+        "hi-IN": "नए उद्योग या सेवा व्यवसाय पर 15% से 35% सरकारी सब्सिडी (उद्योग ₹50 लाख, सेवा ₹20 लाख तक)।"
+      },
+      "eligibility": {
+        "en-IN": "Age 18+; Class 8 pass required for manufacturing >Rs 10 lakh or service >Rs 5 lakh; only for new units without prior govt subsidy.",
+        "hi-IN": "उम्र 18+; बड़े प्रोजेक्ट (निर्माण ₹10L+ या सेवा ₹5L+) के लिए 8वीं पास ज़रूरी; केवल नए व्यवसाय के लिए।"
+      },
+      "where": {
+        "en-IN": "https://www.kviconline.gov.in via nearest Cyber Cafe, CSC, or District Industries Centre",
+        "hi-IN": "नज़दीकी साइबर कैफ़े, CSC या ज़िला उद्योग केंद्र से https://www.kviconline.gov.in पर"
+      }
+    },
+    {
+      "id": "pm_kisan_maandhan",
+      "state": [
+        "ALL"
+      ],
+      "for": [
+        "farm"
+      ],
+      "youth": false,
+      "name": {
+        "en-IN": "Pradhan Mantri Kisan Maan-Dhan Yojana",
+        "hi-IN": "प्रधानमंत्री किसान मानधन योजना"
+      },
+      "summary": {
+        "en-IN": "Small and marginal farmers receive Rs 3,000/month pension after age 60 through regular contributions.",
+        "hi-IN": "छोटे किसानों को नियमित अंशदान पर 60 साल के बाद हर महीने ₹3,000 पेंशन।"
+      },
+      "eligibility": {
+        "en-IN": "Age 18-40 with cultivable land up to 2 hectares recorded by 1 Aug 2019; taxpayers and statutory pension members excluded.",
+        "hi-IN": "उम्र 18–40 वर्ष और 1 अगस्त 2019 तक भूमि रिकॉर्ड में 2 हेक्टेयर तक कृषि ज़मीन होना ज़रूरी।"
+      },
+      "where": {
+        "en-IN": "https://maandhan.gov.in via nearest Cyber Cafe or CSC centre",
+        "hi-IN": "नज़दीकी साइबर कैफ़े या CSC केंद्र से https://maandhan.gov.in पर"
+      }
+    },
+    {
+      "id": "atal_pension_yojana",
+      "state": [
+        "ALL"
+      ],
+      "for": [
+        "*"
+      ],
+      "youth": false,
+      "name": {
+        "en-IN": "Atal Pension Yojana (APY)",
+        "hi-IN": "अटल पेंशन योजना (APY)"
+      },
+      "summary": {
+        "en-IN": "Guaranteed monthly pension of Rs 1,000 to Rs 5,000 after age 60 depending on chosen contribution plan.",
+        "hi-IN": "चुने गए अंशदान के अनुसार 60 साल के बाद हर महीने ₹1,000 से ₹5,000 तक पक्की पेंशन।"
+      },
+      "eligibility": {
+        "en-IN": "Age 18-40 at enrolment; current or past income taxpayers cannot newly enrol.",
+        "hi-IN": "पंजीकरण के समय उम्र 18–40 वर्ष; वर्तमान या पूर्व आयकरदाता नया पंजीकरण नहीं करा सकते।"
+      },
+      "where": {
+        "en-IN": "https://financialservices.gov.in or nearest bank branch / post office",
+        "hi-IN": "https://financialservices.gov.in या नज़दीकी बैंक अथवा डाकघर"
+      }
+    },
+    {
+      "id": "pm_jeevan_jyoti_bima",
+      "state": [
+        "ALL"
+      ],
+      "for": [
+        "*"
+      ],
+      "youth": false,
+      "name": {
+        "en-IN": "Pradhan Mantri Jeevan Jyoti Bima Yojana (PMJJBY)",
+        "hi-IN": "प्रधानमंत्री जीवन ज्योति बीमा योजना (PMJJBY)"
+      },
+      "summary": {
+        "en-IN": "Life insurance cover of Rs 2 lakh for death from any covered cause at Rs 436 per year.",
+        "hi-IN": "सालाना ₹436 प्रीमियम में मृत्यु होने पर परिवार को ₹2 लाख का जीवन बीमा।"
+      },
+      "eligibility": {
+        "en-IN": "Age 18-50 at enrolment (renewable to 55); 30-day waiting period for non-accidental death on fresh joining.",
+        "hi-IN": "पंजीकरण उम्र 18–50 वर्ष (55 तक नवीनीकरण); नए जुड़ने पर गैर-दुर्घटना मृत्यु में 30 दिन प्रतीक्षा अवधि।"
+      },
+      "where": {
+        "en-IN": "https://financialservices.gov.in/pmjjby or nearest bank / post office",
+        "hi-IN": "https://financialservices.gov.in/pmjjby या नज़दीकी बैंक अथवा डाकघर"
+      }
+    },
+    {
+      "id": "ayushman_bharat",
+      "state": [
+        "ALL"
+      ],
+      "for": [
+        "*"
+      ],
+      "youth": false,
+      "name": {
+        "en-IN": "Ayushman Bharat Pradhan Mantri Jan Arogya Yojana (PM-JAY)",
+        "hi-IN": "आयुष्मान भारत प्रधानमंत्री जन आरोग्य योजना (PM-JAY)",
+        "bn-IN": "আয়ুষ্মান ভারত (PM-JAY)",
+        "ta-IN": "ஆயுஷ்மான் பாரத் (PM-JAY)",
+        "te-IN": "ఆయుష్మాన్ భారత్ (PM-JAY)",
+        "kn-IN": "ಆಯುಷ್ಮಾನ್ ಭಾರತ್ (PM-JAY)",
+        "ml-IN": "ആയുഷ്മാൻ ഭാരത് (PM-JAY)",
+        "mr-IN": "आयुष्मान भारत (PM-JAY)",
+        "gu-IN": "આયુષ્માન ભારત (PM-JAY)",
+        "pa-IN": "ਆਯੁਸ਼ਮਾਨ ਭਾਰਤ (PM-JAY)",
+        "od-IN": "ଆୟୁଷ୍ମାନ ଭାରତ (PM-JAY)"
+      },
+      "summary": {
+        "en-IN": "Cashless hospital treatment up to Rs 5 lakh per eligible family per year at empanelled hospitals.",
+        "hi-IN": "पात्र परिवार को सूचीबद्ध अस्पतालों में सालाना ₹5 लाख तक कैशलेस मुफ़्त इलाज।",
+        "bn-IN": "তালিকাভুক্ত হাসপাতালে পরিবার পিছু বছরে ₹5 লাখ পর্যন্ত বিনামূল্যে চিকিৎসা।",
+        "ta-IN": "மருத்துவமனைகளில் குடும்பத்திற்கு ஆண்டுக்கு ₹5 லட்சம் இலவச சிகிச்சை.",
+        "te-IN": "ఆసుపత్రులలో కుటుంబానికి ఏడాదికి ₹5 లక్షల వరకు ఉచిత చికిత్స.",
+        "kn-IN": "ಆಸ್ಪತ್ರೆಗಳಲ್ಲಿ ಕುಟುಂಬಕ್ಕೆ ವರ್ಷಕ್ಕೆ ₹5 ಲಕ್ಷದವರೆಗೆ ಉಚಿತ ಚಿಕಿತ್ಸೆ.",
+        "ml-IN": "ആശുപത്രികളിൽ കുടുംബത്തിന് വർഷം ₹5 ലക്ഷം വരെ സൗജന്യ ചികിത്സ.",
+        "mr-IN": "नोंदणीकृत रुग्णालयांत कुटुंबास वर्षाला ₹5 लाखांपर्यंत मोफत उपचार.",
+        "gu-IN": "નોંધાયેલ હોસ્પિટલોમાં પરિવારને વર્ષે ₹5 લાખ સુધીની મફત સારવાર.",
+        "pa-IN": "ਹਸਪਤਾਲਾਂ ਵਿੱਚ ਪਰਿਵਾਰ ਨੂੰ ਸਾਲਾਨਾ ₹5 ਲੱਖ ਤੱਕ ਮੁਫ਼ਤ ਇਲਾਜ।",
+        "od-IN": "ତାଲିକାଭୁକ୍ତ ଡାକ୍ତରଖାନାରେ ପରିବାର ପିଛା ବର୍ଷକୁ ₹5 ଲକ୍ଷ ମାଗଣା ଚିକିତ୍ସା।"
+      },
+      "eligibility": {
+        "en-IN": "Household must appear in approved SECC/Ration/beneficiary category; all senior citizens 70+ qualify regardless of income.",
+        "hi-IN": "परिवार का नाम स्वीकृत लाभार्थी/राशन सूची में होना ज़रूरी है (70+ वरिष्ठ नागरिक आय सीमा से मुक्त हैं)।"
+      },
+      "where": {
+        "en-IN": "https://beneficiary.nha.gov.in via nearest Cyber Cafe, CSC, or empanelled hospital",
+        "hi-IN": "नज़दीकी साइबर कैफ़े, CSC या अस्पताल से https://beneficiary.nha.gov.in पर"
+      }
+    },
+    {
+      "id": "pm_ujjwala_yojana",
+      "state": [
+        "ALL"
+      ],
+      "for": [
+        "*"
+      ],
+      "youth": false,
+      "name": {
+        "en-IN": "Pradhan Mantri Ujjwala Yojana",
+        "hi-IN": "प्रधानमंत्री उज्ज्वला योजना"
+      },
+      "summary": {
+        "en-IN": "Deposit-free domestic LPG connection for eligible poor households, with free first refill and stove.",
+        "hi-IN": "पात्र गरीब परिवारों को बिना जमा राशि का गैस कनेक्शन, पहली रिफिल और चूल्हा मुफ़्त।"
+      },
+      "eligibility": {
+        "en-IN": "Woman aged 18+ from an eligible poor household with no existing LPG connection in the same household.",
+        "hi-IN": "गरीब परिवार की 18+ महिला, और परिवार में पहले से कोई LPG गैस कनेक्शन न हो।"
+      },
+      "where": {
+        "en-IN": "https://www.pmuy.gov.in via nearest Cyber Cafe, CSC, or LPG distributor",
+        "hi-IN": "नज़दीकी साइबर कैफ़े, CSC या गैस एजेंसी से https://www.pmuy.gov.in पर"
+      }
+    },
+    {
+      "id": "pmay_gramin",
+      "state": [
+        "ALL"
+      ],
+      "for": [
+        "*"
+      ],
+      "youth": false,
+      "name": {
+        "en-IN": "Pradhan Mantri Awaas Yojana Gramin (PMAY-G)",
+        "hi-IN": "प्रधानमंत्री आवास योजना ग्रामीण (PMAY-G)"
+      },
+      "summary": {
+        "en-IN": "Housing assistance of Rs 1.20 lakh in plains and Rs 1.30 lakh in designated hill/NE areas.",
+        "hi-IN": "पक्का घर बनाने के लिए मैदानी इलाकों में ₹1.20 लाख और पहाड़ी/पूर्वोत्तर क्षेत्रों में ₹1.30 लाख मदद।"
+      },
+      "eligibility": {
+        "en-IN": "Rural household without a pucca house (living in kutcha/homeless) and verified in Awaas+ beneficiary survey.",
+        "hi-IN": "ग्रामीण बेघर या कच्चे मकान वाला परिवार जो आवास+ / लाभार्थी सर्वे में सत्यापित हो और पक्का घर न हो।"
+      },
+      "where": {
+        "en-IN": "Gram Panchayat / Block Office or https://pmayg.nic.in via Cyber Cafe",
+        "hi-IN": "ग्राम पंचायत, ब्लॉक कार्यालय या साइबर कैफ़े से https://pmayg.nic.in पर"
+      }
+    },
+    {
+      "id": "pm_awas_urban_2",
+      "state": [
+        "ALL"
+      ],
+      "for": [
+        "*"
+      ],
+      "youth": false,
+      "name": {
+        "en-IN": "Pradhan Mantri Awas Yojana Urban 2.0 (PMAY-U 2.0)",
+        "hi-IN": "प्रधानमंत्री आवास योजना शहरी 2.0"
+      },
+      "summary": {
+        "en-IN": "Low-income urban families can get housing aid up to Rs 2.5 lakh or home loan interest subsidy.",
+        "hi-IN": "पात्र शहरी परिवारों को घर बनाने के लिए ₹2.5 लाख तक सहायता या होम लोन ब्याज सब्सिडी।"
+      },
+      "eligibility": {
+        "en-IN": "Urban household with annual income <=Rs 9 lakh (<=Rs 3 lakh with own land for Rs 2.5L BLC aid), no pucca house in India, and no govt housing benefit in last 20 years.",
+        "hi-IN": "शहरी परिवार (सालाना आय ₹9 लाख तक; BLC के लिए ₹3 लाख तक व अपनी ज़मीन), देश में पक्का घर न हो और 20 साल में आवास लाभ न मिला हो।"
+      },
+      "where": {
+        "en-IN": "https://pmaymis.gov.in via nearest Cyber Cafe, CSC, or municipal office",
+        "hi-IN": "नज़दीकी साइबर कैफ़े, CSC या नगर निकाय से https://pmaymis.gov.in पर"
+      }
+    },
+    {
+      "id": "pm_fasal_bima",
+      "state": [
+        "ALL"
+      ],
+      "for": [
+        "farm"
+      ],
+      "youth": false,
+      "name": {
+        "en-IN": "Pradhan Mantri Fasal Bima Yojana",
+        "hi-IN": "प्रधानमंत्री फसल बीमा योजना"
+      },
+      "summary": {
+        "en-IN": "Crop loss insurance with farmer premiums capped at 2% Kharif, 1.5% Rabi, and 5% commercial/horticultural.",
+        "hi-IN": "फसल नुकसान का बीमा (किसान प्रीमियम खरीफ 2%, रबी 1.5%, बागवानी 5% तक सीमित)।"
+      },
+      "eligibility": {
+        "en-IN": "Cultivating notified crops in participating areas; tenant/sharecroppers need recognised cultivation rights; must enrol before seasonal cutoff.",
+        "hi-IN": "अधिसूचित क्षेत्र में निर्धारित फसल उगाते हों; बटाईदार/किराएदार किसानों के पास मान्य खेती अधिकार और समय से पहले पंजीकरण ज़रूरी।"
+      },
+      "where": {
+        "en-IN": "https://pmfby.gov.in via nearest Cyber Cafe or CSC centre",
+        "hi-IN": "नज़दीकी साइबर कैफ़े या CSC केंद्र से https://pmfby.gov.in पर"
+      }
+    },
+    {
+      "id": "kisan_credit_card",
+      "state": [
+        "ALL"
+      ],
+      "for": [
+        "farm"
+      ],
+      "youth": false,
+      "name": {
+        "en-IN": "Kisan Credit Card (KCC) Scheme",
+        "hi-IN": "किसान क्रेडिट कार्ड योजना (KCC)"
+      },
+      "summary": {
+        "en-IN": "Revolving low-interest farm, dairy, and fisheries credit with applicable interest subsidy.",
+        "hi-IN": "खेती, डेयरी पशुपालन और मछली पालन खर्च के लिए कम ब्याज वाली ऋण सुविधा।"
+      },
+      "eligibility": {
+        "en-IN": "Landowning farmers, recognised tenant/sharecroppers, or eligible dairy/fisheries operators.",
+        "hi-IN": "भूमिधारक, मान्य किराएदार/बटाईदार किसान या पात्र पशुपालक व मछली पालक।"
+      },
+      "where": {
+        "en-IN": "Nearest bank branch or CSC; info at https://fasalrin.gov.in",
+        "hi-IN": "नज़दीकी बैंक शाखा या CSC केंद्र; जानकारी https://fasalrin.gov.in पर"
+      }
+    },
+    {
+      "id": "jan_shikshan_sansthan",
+      "state": [
+        "ALL"
+      ],
+      "for": [
+        "construction",
+        "factory",
+        "shop",
+        "electrical",
+        "plumbing",
+        "tailoring",
+        "domestic",
+        "other"
+      ],
+      "youth": true,
+      "name": {
+        "en-IN": "Jan Shikshan Sansthan (JSS) Scheme",
+        "hi-IN": "जन शिक्षण संस्थान योजना (JSS)"
+      },
+      "summary": {
+        "en-IN": "Local vocational training in tailoring, beauty parlour, handicrafts, and livelihood trades.",
+        "hi-IN": "सिलाई, ब्यूटी पार्लर, हस्तशिल्प और अन्य कामों का स्थानीय स्तर पर प्रशिक्षण।"
+      },
+      "eligibility": {
+        "en-IN": "Generally aged 15-45; focused on non-literates, neo-literates, and school dropouts up to Class 12.",
+        "hi-IN": "उम्र 15–45 वर्ष; कम पढ़े-लिखे, निरक्षर या 12वीं तक पढ़ाई छोड़ चुके कामगारों के लिए उपयुक्त।"
+      },
+      "where": {
+        "en-IN": "https://www.msde.gov.in or nearest JSS centre via Cyber Cafe / CSC",
+        "hi-IN": "https://www.msde.gov.in या CSC/साइबर कैफ़े से नज़दीकी जन शिक्षण संस्थान में"
+      }
+    },
+    {
+      "id": "national_apprenticeship_training_scheme",
+      "state": [
+        "ALL"
+      ],
+      "for": [
+        "factory",
+        "shop",
+        "electrical",
+        "construction",
+        "other"
+      ],
+      "youth": true,
+      "name": {
+        "en-IN": "National Apprenticeship Training Scheme (NATS)",
+        "hi-IN": "राष्ट्रीय शिक्षुता प्रशिक्षण योजना (NATS)"
+      },
+      "summary": {
+        "en-IN": "Paid practical apprenticeship training for eligible graduates, diploma holders, and vocational certificate holders.",
+        "hi-IN": "पात्र ग्रेजुएट, डिप्लोमा और व्यावसायिक सर्टिफ़िकेट धारकों को स्टाइपेंड के साथ काम का प्रशिक्षण।"
+      },
+      "eligibility": {
+        "en-IN": "Recognised degree, diploma, or eligible vocational certificate; prior apprenticeship/experience limits apply.",
+        "hi-IN": "मान्यता प्राप्त डिग्री, डिप्लोमा या व्यावसायिक योग्यता ज़रूरी (पहले की अप्रेंटिसशिप/अनुभव पर नियम लागू)।"
+      },
+      "where": {
+        "en-IN": "https://nats.education.gov.in via nearest Cyber Cafe or CSC",
+        "hi-IN": "नज़दीकी साइबर कैफ़े या CSC केंद्र से https://nats.education.gov.in पर"
+      }
+    },
+    {
+      "id": "rural_self_employment_training",
+      "state": [
+        "ALL"
+      ],
+      "for": [
+        "farm",
+        "construction",
+        "shop",
+        "driving",
+        "electrical",
+        "plumbing",
+        "tailoring",
+        "domestic",
+        "other"
+      ],
+      "youth": true,
+      "name": {
+        "en-IN": "Rural Self Employment Training Institutes (RSETI)",
+        "hi-IN": "ग्रामीण स्वरोज़गार प्रशिक्षण संस्थान योजना (RSETI)"
+      },
+      "summary": {
+        "en-IN": "Free practical training in self-employment skills, small business management, and enterprise setup support.",
+        "hi-IN": "खुद का काम/बिज़नेस शुरू करने की मुफ़्त ट्रेनिंग, हिसाब-किताब और लोन दिलाने में सहायता।"
+      },
+      "eligibility": {
+        "en-IN": "Unemployed rural residents interested in starting self-employment (subject to district RSETI age/batch notice).",
+        "hi-IN": "स्वरोज़गार शुरू करने के इच्छुक बेरोज़गार ग्रामीण निवासी (ज़िला RSETI बैच शर्तों के अनुसार)।"
+      },
+      "where": {
+        "en-IN": "Block Development Office or district RSETI; info at https://dord.gov.in",
+        "hi-IN": "खंड विकास कार्यालय या ज़िला RSETI केंद्र। जानकारी https://dord.gov.in पर"
+      }
+    },
+    {
+      "id": "pm_internship_scheme",
+      "state": [
+        "ALL"
+      ],
+      "for": [
+        "factory",
+        "shop",
+        "electrical",
+        "other"
+      ],
+      "youth": true,
+      "name": {
+        "en-IN": "Prime Minister Internship Scheme",
+        "hi-IN": "प्रधानमंत्री इंटर्नशिप योजना"
+      },
+      "summary": {
+        "en-IN": "Selected youth get paid company internships with monthly financial support under pilot rules.",
+        "hi-IN": "चयनित युवाओं को कंपनियों में इंटर्नशिप और पायलट नियमों के अनुसार मासिक आर्थिक सहायता।"
+      },
+      "eligibility": {
+        "en-IN": "Age 18-25; not in full-time employment; income/qualification exclusions apply (final-year students need NOC).",
+        "hi-IN": "उम्र 18–25 वर्ष; पूर्णकालिक नौकरी में न हों; आय व शैक्षिक योग्यता के नियम लागू हैं।"
+      },
+      "where": {
+        "en-IN": "https://pminternship.mca.gov.in via nearest Cyber Cafe or CSC",
+        "hi-IN": "नज़दीकी साइबर कैफ़े या CSC केंद्र से https://pminternship.mca.gov.in पर"
+      }
+    },
+    {
+      "id": "pm_matru_vandana",
+      "state": [
+        "ALL"
+      ],
+      "for": [
+        "*"
+      ],
+      "youth": false,
+      "name": {
+        "en-IN": "Pradhan Mantri Matru Vandana Yojana",
+        "hi-IN": "प्रधानमंत्री मातृ वंदना योजना"
+      },
+      "summary": {
+        "en-IN": "Maternity aid of Rs 5,000 for first child and Rs 6,000 for second child if it is a girl.",
+        "hi-IN": "पहले बच्चे पर ₹5,000 और दूसरी संतान बेटी होने पर ₹6,000 की मातृत्व सहायता।"
+      },
+      "eligibility": {
+        "en-IN": "Pregnant/lactating women in approved categories (income <Rs 8L, e-Shram, SC/ST, NFSA/BPL); regular govt employees excluded.",
+        "hi-IN": "गर्भवती/स्तनपान कराने वाली महिला (आय ₹8 लाख से कम या ई-श्रम/BPL/NFSA/SC-ST श्रेणी; सरकारी कर्मचारी अपात्र)।"
+      },
+      "where": {
+        "en-IN": "https://pmmvy.wcd.gov.in or nearest Anganwadi / Cyber Cafe",
+        "hi-IN": "नज़दीकी आंगनवाड़ी केंद्र या साइबर कैफ़े से https://pmmvy.wcd.gov.in पर"
+      }
+    },
+    {
+      "id": "indira_gandhi_old_age_pension",
+      "state": [
+        "ALL"
+      ],
+      "for": [
+        "*"
+      ],
+      "youth": false,
+      "name": {
+        "en-IN": "Indira Gandhi National Old Age Pension",
+        "hi-IN": "इंदिरा गांधी राष्ट्रीय वृद्धावस्था पेंशन योजना"
+      },
+      "summary": {
+        "en-IN": "Central monthly pension of Rs 200 (ages 60-79) and Rs 500 (age 80+), plus state top-up where applicable.",
+        "hi-IN": "60–79 उम्र में ₹200 व 80+ उम्र में ₹500 मासिक केंद्रीय पेंशन (राज्य अतिरिक्त राशि जोड़ सकते हैं)।"
+      },
+      "eligibility": {
+        "en-IN": "Age 60 or above and belonging to an officially identified BPL household.",
+        "hi-IN": "उम्र 60 वर्ष या अधिक और परिवार का नाम सरकारी गरीबी रेखा से नीचे (BPL) सूची में होना ज़रूरी है।"
+      },
+      "where": {
+        "en-IN": "Gram Panchayat / Block Office or https://nsap.nic.in via Cyber Cafe",
+        "hi-IN": "ग्राम पंचायत, ब्लॉक कार्यालय या साइबर कैफ़े से https://nsap.nic.in पर"
+      }
+    },
+    {
+      "id": "indira_gandhi_widow_pension",
+      "state": [
+        "ALL"
+      ],
+      "for": [
+        "*"
+      ],
+      "youth": false,
+      "name": {
+        "en-IN": "Indira Gandhi National Widow Pension",
+        "hi-IN": "इंदिरा गांधी राष्ट्रीय विधवा पेंशन योजना"
+      },
+      "summary": {
+        "en-IN": "Central monthly pension of Rs 300 (ages 40-79) and Rs 500 (age 80+), plus state additions.",
+        "hi-IN": "40–79 उम्र की पात्र विधवा को ₹300 व 80+ पर ₹500 मासिक केंद्रीय पेंशन (राज्य सहायता अलग से)।"
+      },
+      "eligibility": {
+        "en-IN": "Widow aged 40 or above from an officially identified BPL household.",
+        "hi-IN": "40 वर्ष या अधिक उम्र की विधवा और परिवार सरकारी BPL सूची में शामिल हो।"
+      },
+      "where": {
+        "en-IN": "Gram Panchayat / Block Office or https://nsap.nic.in via Cyber Cafe",
+        "hi-IN": "ग्राम पंचायत, ब्लॉक कार्यालय या साइबर कैफ़े से https://nsap.nic.in पर"
+      }
+    },
+    {
+      "id": "indira_gandhi_disability_pension",
+      "state": [
+        "ALL"
+      ],
+      "for": [
+        "*"
+      ],
+      "youth": false,
+      "name": {
+        "en-IN": "Indira Gandhi National Disability Pension",
+        "hi-IN": "इंदिरा गांधी राष्ट्रीय दिव्यांग पेंशन योजना"
+      },
+      "summary": {
+        "en-IN": "Central monthly pension of Rs 300 (ages 18-79) and Rs 500 (age 80+), plus state additions.",
+        "hi-IN": "18–79 वर्ष के पात्र दिव्यांग को ₹300 और 80+ पर ₹500 मासिक केंद्रीय पेंशन।"
+      },
+      "eligibility": {
+        "en-IN": "Age 18+, officially identified BPL household, and certified severe/multiple disability meeting 80% requirement.",
+        "hi-IN": "उम्र 18+, सरकारी BPL परिवार और प्रमाणित 80% गंभीर या बहु-दिव्यांगता ज़रूरी है।"
+      },
+      "where": {
+        "en-IN": "Gram Panchayat / Block Office or https://nsap.nic.in via Cyber Cafe",
+        "hi-IN": "ग्राम पंचायत, ब्लॉक कार्यालय या साइबर कैफ़े से https://nsap.nic.in पर"
+      }
+    },
+    {
+      "id": "national_family_benefit_scheme",
+      "state": [
+        "ALL"
+      ],
+      "for": [
+        "*"
+      ],
+      "youth": false,
+      "name": {
+        "en-IN": "National Family Benefit Scheme",
+        "hi-IN": "राष्ट्रीय पारिवारिक लाभ योजना"
+      },
+      "summary": {
+        "en-IN": "One-time Rs 20,000 central assistance on death of primary earning member of an eligible BPL family.",
+        "hi-IN": "पात्र गरीब परिवार के मुख्य कमाऊ सदस्य की मृत्यु होने पर एकमुश्त ₹20,000 की केंद्रीय मदद।"
+      },
+      "eligibility": {
+        "en-IN": "Officially identified BPL household where deceased primary breadwinner was aged 18-59.",
+        "hi-IN": "सरकारी BPL परिवार और मृत मुख्य कमाने वाले की मृत्यु के समय उम्र 18–59 वर्ष रही हो।"
+      },
+      "where": {
+        "en-IN": "Gram Panchayat / Block Office or https://nsap.nic.in via Cyber Cafe",
+        "hi-IN": "ग्राम पंचायत, ब्लॉक कार्यालय या साइबर कैफ़े से https://nsap.nic.in पर"
+      }
+    },
+    {
+      "id": "pm_surya_ghar",
+      "state": [
+        "ALL"
+      ],
+      "for": [
+        "*"
+      ],
+      "youth": false,
+      "name": {
+        "en-IN": "PM Surya Ghar Muft Bijli Yojana",
+        "hi-IN": "प्रधानमंत्री सूर्य घर मुफ़्त बिजली योजना"
+      },
+      "summary": {
+        "en-IN": "Rooftop solar subsidy of Rs 30,000 (1 kW), Rs 60,000 (2 kW), and up to Rs 78,000 (3 kW+).",
+        "hi-IN": "घर की छत पर सोलर लगवाने पर 1kW पर ₹30,000, 2kW पर ₹60,000 और 3kW+ पर ₹78,000 तक सब्सिडी।"
+      },
+      "eligibility": {
+        "en-IN": "Residential electricity consumer with own rooftop access and no prior subsidy on same connection.",
+        "hi-IN": "घरेलू बिजली कनेक्शन व सोलर लगाने योग्य छत हो और पहले इस पर सोलर सब्सिडी न ली हो।"
+      },
+      "where": {
+        "en-IN": "https://pmsuryaghar.gov.in via nearest Cyber Cafe or CSC",
+        "hi-IN": "नज़दीकी साइबर कैफ़े या CSC केंद्र से https://pmsuryaghar.gov.in पर"
+      }
+    },
+    {
+      "id": "pm_usp_college_scholarship",
+      "state": [
+        "ALL"
+      ],
+      "for": [
+        "other"
+      ],
+      "youth": true,
+      "name": {
+        "en-IN": "PM-USP College & University Scholarship",
+        "hi-IN": "प्रधानमंत्री उच्चतर शिक्षा छात्रवृत्ति योजना (PM-USP)"
+      },
+      "summary": {
+        "en-IN": "Rs 12,000/year scholarship for 3 years (and Rs 20,000/year at higher levels) for meritorious college students.",
+        "hi-IN": "पात्र कॉलेज छात्रों को पहले 3 साल ₹12,000/साल और आगे की पढ़ाई में ₹20,000/साल छात्रवृत्ति।"
+      },
+      "eligibility": {
+        "en-IN": "Above 80th percentile in Class 12 board stream, family income <=Rs 4.5 lakh/year, regular degree course (not diploma/distance).",
+        "hi-IN": "12वीं बोर्ड में 80वें परसेंटाइल से ऊपर, पारिवारिक आय ₹4.5 लाख तक और नियमित डिग्री कोर्स में प्रवेश ज़रूरी।"
+      },
+      "where": {
+        "en-IN": "https://scholarships.gov.in via nearest Cyber Cafe or CSC",
+        "hi-IN": "नज़दीकी साइबर कैफ़े या CSC केंद्र से https://scholarships.gov.in पर"
+      }
+    },
+    {
+      "id": "pm_viksit_bharat_rozgar",
+      "state": [
+        "ALL"
+      ],
+      "for": [
+        "construction",
+        "factory",
+        "shop",
+        "delivery",
+        "driving",
+        "electrical",
+        "plumbing",
+        "tailoring",
+        "domestic",
+        "other"
+      ],
+      "youth": true,
+      "name": {
+        "en-IN": "Pradhan Mantri Viksit Bharat Rozgar Yojana",
+        "hi-IN": "प्रधानमंत्री विकसित भारत रोज़गार योजना"
+      },
+      "summary": {
+        "en-IN": "First-time formal employees receive an incentive of 1 month's EPF wage up to Rs 15,000.",
+        "hi-IN": "पहली बार EPF वाली औपचारिक नौकरी शुरू करने पर 1 महीने के वेतन बराबर, अधिकतम ₹15,000 प्रोत्साहन।"
+      },
+      "eligibility": {
+        "en-IN": "First-time EPFO contributor earning <=Rs 1 lakh/month, joining between 1 Aug 2025 and 31 Jul 2027.",
+        "hi-IN": "पहली बार EPFO में योगदान (वेतन ₹1 लाख/माह तक) और नौकरी 1 अगस्त 2025 से 31 जुलाई 2027 के बीच शुरू हुई हो।"
+      },
+      "where": {
+        "en-IN": "https://pmvbry.epfindia.gov.in via employer or CSC / Cyber Cafe",
+        "hi-IN": "नियोक्ता या साइबर कैफ़े/CSC से https://pmvbry.epfindia.gov.in पर जानकारी लें"
+      }
+    },
+    {
+      "id": "pm_jan_dhan_yojana",
+      "state": [
+        "ALL"
+      ],
+      "for": [
+        "*"
+      ],
+      "youth": false,
+      "name": {
+        "en-IN": "Pradhan Mantri Jan-Dhan Yojana (PMJDY)",
+        "hi-IN": "प्रधानमंत्री जन धन योजना"
+      },
+      "summary": {
+        "en-IN": "Zero-balance bank account with up to Rs 10,000 overdraft facility for eligible account holders.",
+        "hi-IN": "बिना न्यूनतम बैलेंस वाला बैंक खाता और पात्र खाताधारकों को ₹10,000 तक ओवरड्राफ्ट सुविधा।"
+      },
+      "eligibility": {
+        "en-IN": "Primarily for unbanked persons; overdraft requires 6 months of satisfactory account operation and age rules.",
+        "hi-IN": "मुख्यतः बिना खाते वाले लोगों के लिए; ओवरड्राफ्ट के लिए 6 माह खाते का सही संचालन ज़रूरी।"
+      },
+      "where": {
+        "en-IN": "https://pmjdy.gov.in or nearest bank branch / Bank Mitra",
+        "hi-IN": "https://pmjdy.gov.in या नज़दीकी बैंक शाखा व बैंक मित्र"
+      }
+    },
+    {
+      "id": "day_nrlm",
+      "state": [
+        "ALL"
+      ],
+      "for": [
+        "farm",
+        "shop",
+        "tailoring",
+        "domestic",
+        "other"
+      ],
+      "youth": false,
+      "name": {
+        "en-IN": "DAY-NRLM (Self-Help Group Livelihood Mission)",
+        "hi-IN": "राष्ट्रीय ग्रामीण आजीविका मिशन (DAY-NRLM)"
+      },
+      "summary": {
+        "en-IN": "Rural women self-help groups get Rs 20,000-30,000 revolving funds, livelihood training, and bank credit.",
+        "hi-IN": "ग्रामीण महिला स्वयं सहायता समूहों को ₹20,000-30,000 निधि, आजीविका ट्रेनिंग और आसान लोन।"
+      },
+      "eligibility": {
+        "en-IN": "Primarily rural women from poor/vulnerable households joining an active self-help group (SHG).",
+        "hi-IN": "मुख्यतः ग्रामीण गरीब परिवारों की महिलाएं जो सक्रिय स्वयं सहायता समूह (SHG) से जुड़ी हों।"
+      },
+      "where": {
+        "en-IN": "Gram Panchayat / Block Office via State SRLM; info at https://nrlm.gov.in",
+        "hi-IN": "ग्राम पंचायत या ब्लॉक कार्यालय में आजीविका मिशन से मिलें। https://nrlm.gov.in"
+      }
+    },
+    {
+      "id": "janani_suraksha_yojana",
+      "state": [
+        "ALL"
+      ],
+      "for": [
+        "*"
+      ],
+      "youth": false,
+      "name": {
+        "en-IN": "Janani Suraksha Yojana",
+        "hi-IN": "जननी सुरक्षा योजना"
+      },
+      "summary": {
+        "en-IN": "Rs 600 to Rs 1,400 financial assistance for institutional childbirth at eligible health centres.",
+        "hi-IN": "सरकारी या मान्यता प्राप्त अस्पताल में प्रसव पर राज्य व ग्रामीण/शहरी के अनुसार ₹600 से ₹1,400 सहायता।"
+      },
+      "eligibility": {
+        "en-IN": "Pregnant women delivering in eligible government/accredited facilities (BPL or SC/ST status required in high-performing states).",
+        "hi-IN": "सरकारी अस्पताल में प्रसव करने वाली गर्भवती महिलाएं (कुछ राज्यों में BPL या SC/ST शर्त लागू)।"
+      },
+      "where": {
+        "en-IN": "Nearest ASHA worker, government health centre, or https://nhm.gov.in",
+        "hi-IN": "नज़दीकी आशा कार्यकर्ता, सरकारी स्वास्थ्य केंद्र या https://nhm.gov.in पर"
+      }
+    },
+    {
+      "id": "up_vishwakarma_shram",
+      "state": [
+        "Uttar Pradesh"
+      ],
+      "for": [
+        "construction",
+        "tailoring",
+        "electrical",
+        "plumbing",
+        "other"
+      ],
+      "youth": false,
+      "name": {
+        "en-IN": "UP Vishwakarma Shram Samman Yojana",
+        "hi-IN": "यूपी विश्वकर्मा श्रम सम्मान योजना"
+      },
+      "summary": {
+        "en-IN": "Free 6-day skill training and free toolkit for UP artisans (tailor, mason, carpenter, barber, halwai).",
+        "hi-IN": "यूपी के कारीगरों (दर्ज़ी, राजमिस्त्री, बढ़ई, नाई, हलवाई) को 6 दिन मुफ़्त ट्रेनिंग और मुफ़्त टूलकिट।"
+      },
+      "eligibility": {
+        "en-IN": "Must be a resident of Uttar Pradesh (age 18+) working in traditional artisan trades.",
+        "hi-IN": "उत्तर प्रदेश का निवासी होना और कारीगर पेशे से जुड़ा होना ज़रूरी है।"
+      },
+      "where": {
+        "en-IN": "https://diupmsme.upsdc.gov.in via nearest Cyber Cafe or CSC",
+        "hi-IN": "नज़दीकी साइबर कैफ़े या CSC से https://diupmsme.upsdc.gov.in पर"
+      }
+    },
+    {
+      "id": "up_bocw_sant_ravidas",
+      "state": [
+        "Uttar Pradesh"
+      ],
+      "for": [
+        "construction",
+        "electrical",
+        "plumbing"
+      ],
+      "youth": true,
+      "name": {
+        "en-IN": "UP BOCW Sant Ravidas Education & Skill Aid",
+        "hi-IN": "यूपी श्रमिक संत रविदास शिक्षा सहायता योजना"
+      },
+      "summary": {
+        "en-IN": "Monthly scholarship (Rs 100-5,000) and bicycle/skill support for children of registered UP construction workers.",
+        "hi-IN": "यूपी के पंजीकृत निर्माण श्रमिकों के बच्चों को छात्रवृत्ति व पढ़ाई/साइकिल सहायता।"
+      },
+      "eligibility": {
+        "en-IN": "Parent/worker must have an active UP BOCW Labour Card (upbocw.in).",
+        "hi-IN": "माता-पिता या कामगार का यूपी लेबर कार्ड (upbocw.in) सक्रिय होना ज़रूरी है।"
+      },
+      "where": {
+        "en-IN": "https://upbocw.in via nearest Cyber Cafe or CSC",
+        "hi-IN": "नज़दीकी साइबर कैफ़े या CSC से https://upbocw.in पर"
+      }
+    },
+    {
+      "id": "bihar_kushal_yuva",
+      "state": [
+        "Bihar"
+      ],
+      "for": [
+        "shop",
+        "factory",
+        "other"
+      ],
+      "youth": true,
+      "name": {
+        "en-IN": "Bihar Kushal Yuva Program (KYP)",
+        "hi-IN": "बिहार कुशल युवा प्रोग्राम (KYP)"
+      },
+      "summary": {
+        "en-IN": "Free computer literacy, English/Hindi communication, and soft-skills training for Bihar youth.",
+        "hi-IN": "बिहार के युवाओं के लिए मुफ़्त कंप्यूटर, भाषा और रोज़गार कौशल ट्रेनिंग।"
+      },
+      "eligibility": {
+        "en-IN": "Bihar resident aged 15-28 (10th pass minimum; 12th pass for SHA).",
+        "hi-IN": "बिहार का निवासी, उम्र 15–28 वर्ष और कम से कम 10वीं पास होना ज़रूरी है।"
+      },
+      "where": {
+        "en-IN": "https://www.7nishchay-yuvaupmission.bihar.gov.in via Cyber Cafe or DRCC",
+        "hi-IN": "नज़दीकी साइबर कैफ़े या DRCC केंद्र से 7nishchay-yuvaupmission.bihar.gov.in पर"
+      }
+    },
+    {
+      "id": "delhi_bocw_card",
+      "state": [
+        "Delhi"
+      ],
+      "for": [
+        "construction",
+        "electrical",
+        "plumbing"
+      ],
+      "youth": false,
+      "name": {
+        "en-IN": "Delhi Construction Workers Welfare Scheme",
+        "hi-IN": "दिल्ली निर्माण श्रमिक कल्याण योजना"
+      },
+      "summary": {
+        "en-IN": "Free DTC bus pass support, toolkit aid, maternity/marriage aid, and pension for registered Delhi construction workers.",
+        "hi-IN": "दिल्ली में पंजीकृत निर्माण श्रमिकों को औज़ार सहायता, मातृत्व/शादी मदद और पेंशन लाभ।"
+      },
+      "eligibility": {
+        "en-IN": "Must work in construction in Delhi (90+ days in a year) and hold Delhi BOCW registration.",
+        "hi-IN": "दिल्ली में पिछले 1 साल में 90 दिन निर्माण कार्य किया हो और दिल्ली BOCW पंजीकरण हो।"
+      },
+      "where": {
+        "en-IN": "https://edistrict.delhigovt.nic.in via nearest Cyber Cafe or labour camp",
+        "hi-IN": "नज़दीकी साइबर कैफ़े से https://edistrict.delhigovt.nic.in पर"
+      }
+    },
+    {
+      "id": "mh_ladki_bahin",
+      "state": [
+        "Maharashtra"
+      ],
+      "for": [
+        "tailoring",
+        "domestic",
+        "shop",
+        "farm",
+        "other"
+      ],
+      "youth": false,
+      "name": {
+        "en-IN": "Maharashtra Mukhyamantri Majhi Ladki Bahin",
+        "hi-IN": "महाराष्ट्र मुख्यमंत्री माझी लाडकी बहीण योजना",
+        "mr-IN": "मुख्यमंत्री माझी लाडकी बहीण योजना"
+      },
+      "summary": {
+        "en-IN": "Rs 1,500/month direct financial support for eligible women in Maharashtra.",
+        "hi-IN": "महाराष्ट्र की पात्र महिलाओं को हर महीने ₹1,500 की आर्थिक सहायता।",
+        "mr-IN": "महाराष्ट्रातील पात्र महिलांना दरमहा ₹1,500 थेट आर्थिक मदत."
+      },
+      "eligibility": {
+        "en-IN": "Women residents of Maharashtra aged 21-65 with annual family income below Rs 2.5 lakh.",
+        "hi-IN": "केवल महाराष्ट्र की 21–65 वर्ष की महिलाओं के लिए (परिवार की सालाना आय ₹2.5 लाख से कम)।"
+      },
+      "where": {
+        "en-IN": "https://ladakibahin.maharashtra.gov.in via Cyber Cafe, Anganwadi, or CSC",
+        "hi-IN": "नज़दीकी साइबर कैफ़े, आंगनवाड़ी या CSC से https://ladakibahin.maharashtra.gov.in पर",
+        "mr-IN": "जवळच्या सायबर कॅफे, अंगणवाडी किंवा CSC मधून https://ladakibahin.maharashtra.gov.in वर"
+      }
+    },
+    {
+      "id": "mp_sambal",
+      "state": [
+        "Madhya Pradesh"
+      ],
+      "for": [
+        "*"
+      ],
+      "youth": false,
+      "name": {
+        "en-IN": "MP Mukhyamantri Jan Kalyan (Sambal)",
+        "hi-IN": "मध्य प्रदेश संबल योजना (श्रमिक सहायता)"
+      },
+      "summary": {
+        "en-IN": "Accident/disability support (up to Rs 4 lakh), education fee waiver, and maternity aid for unorganised workers in MP.",
+        "hi-IN": "एमपी के असंगठित श्रमिकों को दुर्घटना सहायता (₹4 लाख तक), बच्चों की फीस माफी और प्रसूति सहायता।"
+      },
+      "eligibility": {
+        "en-IN": "MP resident (Samagra ID required), age 18-60, non-taxpayer unorganised worker.",
+        "hi-IN": "मध्य प्रदेश निवासी (समग्र ID आवश्यक), उम्र 18–60 वर्ष और असंगठित श्रमिक होना ज़रूरी है।"
+      },
+      "where": {
+        "en-IN": "https://sambal.mp.gov.in via nearest Cyber Cafe, MPOnline, or Panchayat",
+        "hi-IN": "नज़दीकी साइबर कैफ़े, MPOnline या पंचायत से https://sambal.mp.gov.in पर"
+      }
+    },
+    {
+      "id": "rj_vishwakarma_kamgar",
+      "state": [
+        "Rajasthan"
+      ],
+      "for": [
+        "construction",
+        "tailoring",
+        "electrical",
+        "plumbing",
+        "other"
+      ],
+      "youth": false,
+      "name": {
+        "en-IN": "Rajasthan Vishwakarma Kamgar Kalyan",
+        "hi-IN": "राजस्थान विश्वकर्मा कामगार कल्याण योजना"
+      },
+      "summary": {
+        "en-IN": "Rs 5,000 toolkit/equipment assistance for artisans, tailors, and low-income workers in Rajasthan.",
+        "hi-IN": "राजस्थान के कारीगरों, दर्जियों व कामगारों को औज़ार/किट के लिए ₹5,000 की सहायता।"
+      },
+      "eligibility": {
+        "en-IN": "Rajasthan resident with Jan Aadhaar card, age 18-40, annual family income under Rs 3 lakh.",
+        "hi-IN": "राजस्थान का जन-आधार कार्ड धारक, उम्र 18–40 वर्ष और पारिवारिक आय ₹3 लाख से कम हो।"
+      },
+      "where": {
+        "en-IN": "https://sso.rajasthan.gov.in via nearest Cyber Cafe or e-Mitra",
+        "hi-IN": "नज़दीकी साइबर कैफ़े या ई-मित्र केंद्र से https://sso.rajasthan.gov.in पर"
+      }
+    },
+    {
+      "id": "ka_yuva_nidhi",
+      "state": [
+        "Karnataka"
+      ],
+      "for": [
+        "shop",
+        "factory",
+        "electrical",
+        "other"
+      ],
+      "youth": true,
+      "name": {
+        "en-IN": "Karnataka Yuva Nidhi",
+        "hi-IN": "कर्नाटक युवा निधि योजना",
+        "kn-IN": "ಕರ್ನಾಟಕ ಯುವ ನಿಧಿ ಯೋಜನೆ"
+      },
+      "summary": {
+        "en-IN": "Monthly allowance (Rs 3,000 graduates, Rs 1,500 diploma) for unemployed youth in Karnataka.",
+        "hi-IN": "कर्नाटक के बेरोज़गार ग्रेजुएट/डिप्लोमा युवाओं को हर महीने ₹1,500–₹3,000 भत्ता।",
+        "kn-IN": "ಕರ್ನಾಟಕದ ನಿರುದ್ಯೋಗಿ ಪದವೀಧರರಿಗೆ ₹3,000 ಮತ್ತು ಡಿಪ್ಲೊಮಾ ಪಡೆದವರಿಗೆ ₹1,500 ಮಾಸಿಕ ಭತ್ಯೆ."
+      },
+      "eligibility": {
+        "en-IN": "Karnataka domicile, graduated or completed diploma and still unemployed 6+ months after passing.",
+        "hi-IN": "कर्नाटक निवासी, डिग्री या डिप्लोमा पास और 6 महीने से बेरोज़गार होना ज़रूरी है।"
+      },
+      "where": {
+        "en-IN": "https://sevasindhugs.karnataka.gov.in via nearest Cyber Cafe or Grama One",
+        "hi-IN": "नज़दीकी साइबर कैफ़े या ग्राम वन से https://sevasindhugs.karnataka.gov.in पर",
+        "kn-IN": "ಹತ್ತಿರದ ಸೈಬರ್ ಕೆಫೆ ಅಥವಾ ಗ್ರಾಮ ಒನ್ ಮೂಲಕ https://sevasindhugs.karnataka.gov.in"
+      }
+    },
+    {
+      "id": "tn_pudhumai_penn",
+      "state": [
+        "Tamil Nadu"
+      ],
+      "for": [
+        "*"
+      ],
+      "youth": true,
+      "name": {
+        "en-IN": "Tamil Nadu Pudhumai Penn / Tamizh Pudhalvan",
+        "hi-IN": "तमिलनाडु पुधुमै पेन / तमिल पुधलवन योजना",
+        "ta-IN": "புதுமைப் பெண் / தமிழ்ப் புதல்வன் திட்டம்"
+      },
+      "summary": {
+        "en-IN": "Rs 1,000/month scholarship for students entering college, ITI, or diploma after government school.",
+        "hi-IN": "सरकारी स्कूल के बाद कॉलेज, ITI या डिप्लोमा पढ़ने वाले छात्रों को ₹1,000 महीना सहायता।",
+        "ta-IN": "அரசுப் பள்ளியில் படித்து கல்லூரி, ITI அல்லது டிப்ளமோ சேரும் மாணவர்களுக்கு மாதம் ₹1,000."
+      },
+      "eligibility": {
+        "en-IN": "Studied Classes 6-12 in a Tamil Nadu government/aided school and enrolled in college/ITI/diploma.",
+        "hi-IN": "तमिलनाडु के सरकारी स्कूल में कक्षा 6–12 पढ़कर कॉलेज/ITI में दाखिला होना ज़रूरी है।"
+      },
+      "where": {
+        "en-IN": "college/ITI nodal officer or nearest Cyber Cafe / e-Sevai centre",
+        "hi-IN": "अपने कॉलेज/ITI या नज़दीकी साइबर कैफ़े / e-Sevai केंद्र से",
+        "ta-IN": "உங்கள் கல்லூரி/ITI அல்லது அருகிலுள்ள சைபர் கஃபே / இ-சேவை மையம்"
+      }
+    },
+    {
+      "id": "dbocwwb_maternity_benefit",
+      "state": [
+        "Delhi"
+      ],
+      "for": [
+        "construction"
+      ],
+      "youth": false,
+      "name": {
+        "en-IN": "Maternity Benefit Scheme (DBOCWWB)",
+        "hi-IN": "दिल्ली निर्माण श्रमिक मातृत्व लाभ योजना (DBOCWWB)"
+      },
+      "summary": {
+        "en-IN": "Rs 30,000 financial aid for registered women construction workers on childbirth.",
+        "hi-IN": "पंजीकृत महिला निर्माण श्रमिकों को प्रसव पर ₹30,000 की सहायता।"
+      },
+      "eligibility": {
+        "en-IN": "Woman must be registered with Delhi BOCW Board for at least 90 days (max 2 deliveries).",
+        "hi-IN": "दिल्ली निर्माण श्रमिक बोर्ड (DBOCWWB) में कम से कम 90 दिन पंजीकृत होना ज़रूरी है (अधिकतम 2 प्रसव)।"
+      },
+      "where": {
+        "en-IN": "https://bocw.delhi.gov.in via nearest Cyber Cafe or CSC centre",
+        "hi-IN": "नज़दीकी साइबर कैफ़े या CSC केंद्र से https://bocw.delhi.gov.in पर"
+      }
+    },
+    {
+      "id": "dbocwwb_pension_scheme",
+      "state": [
+        "Delhi"
+      ],
+      "for": [
+        "construction"
+      ],
+      "youth": false,
+      "name": {
+        "en-IN": "Construction Workers Pension (DBOCWWB)",
+        "hi-IN": "दिल्ली निर्माण श्रमिक पेंशन योजना (DBOCWWB)"
+      },
+      "summary": {
+        "en-IN": "Monthly Rs 3,000 pension for registered Delhi construction workers aged 60+.",
+        "hi-IN": "दिल्ली के पंजीकृत 60+ निर्माण श्रमिकों को हर महीने ₹3,000 पेंशन।"
+      },
+      "eligibility": {
+        "en-IN": "Registered with DBOCWWB for 10+ years, age 60+, and not receiving another govt pension.",
+        "hi-IN": "DBOCWWB में 10+ साल पंजीकरण, उम्र 60+ और कोई अन्य सरकारी पेंशन न मिल रही हो।"
+      },
+      "where": {
+        "en-IN": "https://bocw.delhi.gov.in via nearest Cyber Cafe or CSC centre",
+        "hi-IN": "नज़दीकी साइबर कैफ़े या CSC केंद्र से https://bocw.delhi.gov.in पर"
+      }
+    },
+    {
+      "id": "dbocwwb_disability_pension",
+      "state": [
+        "Delhi"
+      ],
+      "for": [
+        "construction"
+      ],
+      "youth": false,
+      "name": {
+        "en-IN": "Disability Pension (DBOCWWB)",
+        "hi-IN": "दिल्ली निर्माण श्रमिक विकलांगता पेंशन (DBOCWWB)"
+      },
+      "summary": {
+        "en-IN": "Monthly Rs 3,000 pension for registered construction workers with 40%+ disability.",
+        "hi-IN": "40%+ विकलांगता वाले पंजीकृत निर्माण श्रमिकों को हर महीने ₹3,000 पेंशन।"
+      },
+      "eligibility": {
+        "en-IN": "Active DBOCWWB registration and certified 40%+ permanent disability.",
+        "hi-IN": "DBOCWWB में सक्रिय पंजीकरण और 40%+ स्थायी विकलांगता प्रमाणपत्र ज़रूरी है।"
+      },
+      "where": {
+        "en-IN": "https://bocw.delhi.gov.in via nearest Cyber Cafe or CSC centre",
+        "hi-IN": "नज़दीकी साइबर कैफ़े या CSC केंद्र से https://bocw.delhi.gov.in पर"
+      }
+    },
+    {
+      "id": "dbocwwb_funeral_assistance",
+      "state": [
+        "Delhi"
+      ],
+      "for": [
+        "construction"
+      ],
+      "youth": false,
+      "name": {
+        "en-IN": "Funeral Assistance (DBOCWWB)",
+        "hi-IN": "दिल्ली निर्माण श्रमिक अंतिम संस्कार सहायता (DBOCWWB)"
+      },
+      "summary": {
+        "en-IN": "Rs 10,000 financial aid for funeral expenses of a registered construction worker.",
+        "hi-IN": "पंजीकृत निर्माण श्रमिक के अंतिम संस्कार के लिए परिवार को ₹10,000 की सहायता।"
+      },
+      "eligibility": {
+        "en-IN": "Deceased worker must hold live DBOCWWB registration; claimed by nominee or legal heir.",
+        "hi-IN": "श्रमिक का DBOCWWB पंजीकरण सक्रिय होना ज़रूरी है; दावा नामांकित या कानूनी उत्तराधिकारी करे।"
+      },
+      "where": {
+        "en-IN": "https://bocw.delhi.gov.in via nearest Cyber Cafe or CSC centre",
+        "hi-IN": "नज़दीकी साइबर कैफ़े या CSC केंद्र से https://bocw.delhi.gov.in पर"
+      }
+    },
+    {
+      "id": "dbocwwb_education_assistance",
+      "state": [
+        "Delhi"
+      ],
+      "for": [
+        "construction"
+      ],
+      "youth": true,
+      "name": {
+        "en-IN": "Education Assistance for Children (DBOCWWB)",
+        "hi-IN": "निर्माण श्रमिकों के बच्चों की शिक्षा सहायता (DBOCWWB)"
+      },
+      "summary": {
+        "en-IN": "Rs 5,000 to Rs 20,000 per year scholarship for children of registered workers (Class 1 to PG).",
+        "hi-IN": "पंजीकृत निर्माण श्रमिकों के बच्चों को कक्षा 1 से PG तक ₹5,000 से ₹20,000 सालाना छात्रवृत्ति।"
+      },
+      "eligibility": {
+        "en-IN": "Parent must be a registered DBOCWWB worker with children studying in a recognised school/college.",
+        "hi-IN": "माता-पिता का DBOCWWB में पंजीकरण हो और बच्चे मान्यता प्राप्त स्कूल/कॉलेज में पढ़ते हों।"
+      },
+      "where": {
+        "en-IN": "https://bocw.delhi.gov.in via nearest Cyber Cafe or CSC centre",
+        "hi-IN": "नज़दीकी साइबर कैफ़े या CSC केंद्र से https://bocw.delhi.gov.in पर"
+      }
+    },
+    {
+      "id": "dbocwwb_medical_assistance",
+      "state": [
+        "Delhi"
+      ],
+      "for": [
+        "construction"
+      ],
+      "youth": false,
+      "name": {
+        "en-IN": "Medical Assistance (DBOCWWB)",
+        "hi-IN": "निर्माण श्रमिक चिकित्सा सहायता (DBOCWWB)"
+      },
+      "summary": {
+        "en-IN": "Up to Rs 50,000 reimbursement for major illness treatment of registered worker or family.",
+        "hi-IN": "पंजीकृत निर्माण श्रमिक या परिवार की गंभीर बीमारी के इलाज के लिए ₹50,000 तक सहायता।"
+      },
+      "eligibility": {
+        "en-IN": "Registered with DBOCWWB for 1+ year and treatment taken in government or empanelled hospital.",
+        "hi-IN": "DBOCWWB में 1+ साल पंजीकरण और इलाज सरकारी या सूचीबद्ध अस्पताल में हुआ हो।"
+      },
+      "where": {
+        "en-IN": "https://bocw.delhi.gov.in via nearest Cyber Cafe or CSC centre",
+        "hi-IN": "नज़दीकी साइबर कैफ़े या CSC केंद्र से https://bocw.delhi.gov.in पर"
+      }
+    },
+    {
+      "id": "dbocwwb_tool_assistance",
+      "state": [
+        "Delhi"
+      ],
+      "for": [
+        "construction"
+      ],
+      "youth": false,
+      "name": {
+        "en-IN": "Tool Kit Assistance (DBOCWWB)",
+        "hi-IN": "निर्माण श्रमिक टूल किट सहायता (DBOCWWB)"
+      },
+      "summary": {
+        "en-IN": "Rs 5,000 grant for buying work tools by registered Delhi construction workers.",
+        "hi-IN": "दिल्ली के पंजीकृत निर्माण श्रमिकों को काम के औज़ार खरीदने के लिए ₹5,000 सहायता।"
+      },
+      "eligibility": {
+        "en-IN": "Registered with DBOCWWB for 3+ years and not availed toolkit aid in last 3 years.",
+        "hi-IN": "DBOCWWB में 3+ साल से पंजीकृत हों और पिछले 3 साल में यह लाभ न लिया हो।"
+      },
+      "where": {
+        "en-IN": "https://bocw.delhi.gov.in via nearest Cyber Cafe or CSC centre",
+        "hi-IN": "नज़दीकी साइबर कैफ़े या CSC केंद्र से https://bocw.delhi.gov.in पर"
+      }
+    },
+    {
+      "id": "dbocwwb_marriage_assistance",
+      "state": [
+        "Delhi"
+      ],
+      "for": [
+        "construction"
+      ],
+      "youth": false,
+      "name": {
+        "en-IN": "Marriage Assistance (DBOCWWB)",
+        "hi-IN": "निर्माण श्रमिक बेटी विवाह सहायता (DBOCWWB)"
+      },
+      "summary": {
+        "en-IN": "Rs 35,000 assistance for the marriage of a registered construction worker's daughter.",
+        "hi-IN": "पंजीकृत निर्माण श्रमिक की बेटी की शादी के लिए ₹35,000 की आर्थिक मदद।"
+      },
+      "eligibility": {
+        "en-IN": "Registered 3+ years with DBOCWWB; daughter aged 18+; max 2 daughters.",
+        "hi-IN": "DBOCWWB में 3+ साल पंजीकरण, बेटी की उम्र 18+ और अधिकतम 2 बेटियों तक लागू।"
+      },
+      "where": {
+        "en-IN": "https://bocw.delhi.gov.in via nearest Cyber Cafe or CSC centre",
+        "hi-IN": "नज़दीकी साइबर कैफ़े या CSC केंद्र से https://bocw.delhi.gov.in पर"
+      }
+    },
+    {
+      "id": "dlwb_scholarship_children",
+      "state": [
+        "Delhi"
+      ],
+      "for": [
+        "factory",
+        "shop",
+        "other"
+      ],
+      "youth": true,
+      "name": {
+        "en-IN": "Scholarship for Factory/Shop Workers' Children (DLWB)",
+        "hi-IN": "फैक्ट्री व दुकान श्रमिकों के बच्चों की छात्रवृत्ति (DLWB)"
+      },
+      "summary": {
+        "en-IN": "Rs 3,000 to Rs 10,000 per year scholarship for children of registered Delhi factory/shop workers.",
+        "hi-IN": "दिल्ली के पंजीकृत फैक्ट्री/दुकान श्रमिकों के बच्चों को ₹3,000 से ₹10,000 सालाना छात्रवृत्ति।"
+      },
+      "eligibility": {
+        "en-IN": "Parent registered with Delhi Labour Welfare Board (DLWB) for 1+ year; child studying Class 9 to PG.",
+        "hi-IN": "अभिभावक का DLWB में 1+ साल पंजीकरण और बच्चा कक्षा 9 से PG तक पढ़ता हो।"
+      },
+      "where": {
+        "en-IN": "https://dlwb.delhi.gov.in via nearest Cyber Cafe or CSC centre",
+        "hi-IN": "नज़दीकी साइबर कैफ़े या CSC केंद्र से https://dlwb.delhi.gov.in पर"
+      }
+    },
+    {
+      "id": "dlwb_maternity_benefit",
+      "state": [
+        "Delhi"
+      ],
+      "for": [
+        "factory",
+        "shop",
+        "other"
+      ],
+      "youth": false,
+      "name": {
+        "en-IN": "Maternity Benefit for Factory/Shop Workers (DLWB)",
+        "hi-IN": "फैक्ट्री व दुकान महिला श्रमिक मातृत्व लाभ (DLWB)"
+      },
+      "summary": {
+        "en-IN": "Rs 15,000 financial benefit on childbirth for registered Delhi women factory/shop workers.",
+        "hi-IN": "दिल्ली की पंजीकृत महिला फैक्ट्री/दुकान श्रमिकों को प्रसव पर ₹15,000 सहायता।"
+      },
+      "eligibility": {
+        "en-IN": "Registered with DLWB 1+ year, NOT covered by ESIC maternity benefit (max 2 deliveries).",
+        "hi-IN": "DLWB में 1+ साल पंजीकृत और ESIC की सदस्य न हों (अधिकतम 2 प्रसव)।"
+      },
+      "where": {
+        "en-IN": "https://dlwb.delhi.gov.in via nearest Cyber Cafe or CSC centre",
+        "hi-IN": "नज़दीकी साइबर कैफ़े या CSC केंद्र से https://dlwb.delhi.gov.in पर"
+      }
+    },
+    {
+      "id": "dlwb_medical_aid",
+      "state": [
+        "Delhi"
+      ],
+      "for": [
+        "factory",
+        "shop",
+        "other"
+      ],
+      "youth": false,
+      "name": {
+        "en-IN": "Medical Aid for Factory/Shop Workers (DLWB)",
+        "hi-IN": "फैक्ट्री व दुकान श्रमिक चिकित्सा सहायता (DLWB)"
+      },
+      "summary": {
+        "en-IN": "Up to Rs 25,000 medical support for registered Delhi factory/shop worker or family in govt hospital.",
+        "hi-IN": "दिल्ली के पंजीकृत फैक्ट्री/दुकान श्रमिक या परिवार के सरकारी अस्पताल इलाज पर ₹25,000 तक मदद।"
+      },
+      "eligibility": {
+        "en-IN": "Registered with DLWB 1+ year and wage/income within prescribed Board ceiling.",
+        "hi-IN": "DLWB में 1+ साल पंजीकरण और वेतन बोर्ड की निर्धारित सीमा के भीतर हो।"
+      },
+      "where": {
+        "en-IN": "https://dlwb.delhi.gov.in via nearest Cyber Cafe or CSC centre",
+        "hi-IN": "नज़दीकी साइबर कैफ़े या CSC केंद्र से https://dlwb.delhi.gov.in पर"
+      }
+    },
+    {
+      "id": "dlwb_pension",
+      "state": [
+        "Delhi"
+      ],
+      "for": [
+        "factory",
+        "shop",
+        "other"
+      ],
+      "youth": false,
+      "name": {
+        "en-IN": "Old Age Pension for Factory/Shop Workers (DLWB)",
+        "hi-IN": "फैक्ट्री व दुकान श्रमिक वृद्धावस्था पेंशन (DLWB)"
+      },
+      "summary": {
+        "en-IN": "Monthly Rs 3,000 pension for registered Delhi factory/shop workers aged 60+.",
+        "hi-IN": "दिल्ली के पंजीकृत 60+ फैक्ट्री/दुकान श्रमिकों को हर महीने ₹3,000 पेंशन।"
+      },
+      "eligibility": {
+        "en-IN": "Registered with DLWB for 10+ years, age 60+, and not receiving another pension.",
+        "hi-IN": "DLWB में 10+ साल पंजीकृत, उम्र 60+ और कोई अन्य पेंशन न ले रहे हों।"
+      },
+      "where": {
+        "en-IN": "https://dlwb.delhi.gov.in via nearest Cyber Cafe or CSC centre",
+        "hi-IN": "नज़दीकी साइबर कैफ़े या CSC केंद्र से https://dlwb.delhi.gov.in पर"
+      }
+    },
+    {
+      "id": "dlwb_marriage_assistance",
+      "state": [
+        "Delhi"
+      ],
+      "for": [
+        "factory",
+        "shop",
+        "other"
+      ],
+      "youth": false,
+      "name": {
+        "en-IN": "Daughter Marriage Assistance (DLWB)",
+        "hi-IN": "फैक्ट्री व दुकान श्रमिक बेटी विवाह सहायता (DLWB)"
+      },
+      "summary": {
+        "en-IN": "Rs 25,000 assistance for the marriage of a registered Delhi factory/shop worker's daughter.",
+        "hi-IN": "दिल्ली के पंजीकृत फैक्ट्री/दुकान श्रमिक की बेटी के विवाह पर ₹25,000 सहायता।"
+      },
+      "eligibility": {
+        "en-IN": "Registered 3+ years with DLWB, daughter 18+, max 2 daughters.",
+        "hi-IN": "DLWB में 3+ साल पंजीकरण, बेटी 18+ और अधिकतम 2 बेटियों के लिए।"
+      },
+      "where": {
+        "en-IN": "https://dlwb.delhi.gov.in via nearest Cyber Cafe or CSC centre",
+        "hi-IN": "नज़दीकी साइबर कैफ़े या CSC केंद्र से https://dlwb.delhi.gov.in पर"
+      }
+    },
+    {
+      "id": "delhi_old_age_pension",
+      "state": [
+        "Delhi"
+      ],
+      "for": [
+        "*"
+      ],
+      "youth": false,
+      "name": {
+        "en-IN": "Delhi Old Age Pension Scheme",
+        "hi-IN": "दिल्ली वृद्धावस्था पेंशन योजना"
+      },
+      "summary": {
+        "en-IN": "Monthly Rs 2,000 (ages 60-69) or Rs 2,500 (age 70+) for Delhi senior citizens.",
+        "hi-IN": "दिल्ली के वरिष्ठ नागरिकों को ₹2,000 (60–69 उम्र) या ₹2,500 (70+ उम्र) मासिक पेंशन।"
+      },
+      "eligibility": {
+        "en-IN": "Delhi resident for 5+ years, age 60+, annual family income below Rs 1 lakh, no other pension.",
+        "hi-IN": "5+ साल से दिल्ली निवासी, उम्र 60+, सालाना पारिवारिक आय ₹1 लाख से कम और कोई दूसरी पेंशन न हो।"
+      },
+      "where": {
+        "en-IN": "https://edistrict.delhigovt.nic.in / https://socialwelfare.delhi.gov.in via Cyber Cafe or CSC",
+        "hi-IN": "नज़दीकी साइबर कैफ़े या CSC केंद्र से https://edistrict.delhigovt.nic.in पर"
+      }
+    },
+    {
+      "id": "delhi_widow_pension",
+      "state": [
+        "Delhi"
+      ],
+      "for": [
+        "*"
+      ],
+      "youth": false,
+      "name": {
+        "en-IN": "Delhi Pension for Women in Distress (Widow/Divorced)",
+        "hi-IN": "दिल्ली संकटग्रस्त महिला (विधवा/तलाकशुदा) पेंशन योजना"
+      },
+      "summary": {
+        "en-IN": "Monthly Rs 2,500 financial assistance for eligible widowed, divorced, or separated women in Delhi.",
+        "hi-IN": "दिल्ली की पात्र विधवा, तलाकशुदा या परित्यक्त महिलाओं को हर महीने ₹2,500 सहायता।"
+      },
+      "eligibility": {
+        "en-IN": "Delhi resident 5+ years, aged 18+, annual family income below Rs 1 lakh.",
+        "hi-IN": "5+ साल दिल्ली निवासी, उम्र 18+ और सालाना पारिवारिक आय ₹1 लाख से कम होनी चाहिए।"
+      },
+      "where": {
+        "en-IN": "https://edistrict.delhigovt.nic.in via nearest Cyber Cafe or CSC centre",
+        "hi-IN": "नज़दीकी साइबर कैफ़े या CSC केंद्र से https://edistrict.delhigovt.nic.in पर"
+      }
+    },
+    {
+      "id": "delhi_disability_pension",
+      "state": [
+        "Delhi"
+      ],
+      "for": [
+        "*"
+      ],
+      "youth": false,
+      "name": {
+        "en-IN": "Delhi Disability Pension Scheme",
+        "hi-IN": "दिल्ली दिव्यांगजन पेंशन योजना"
+      },
+      "summary": {
+        "en-IN": "Monthly Rs 2,500 pension for Delhi residents with 40%+ certified disability.",
+        "hi-IN": "40%+ प्रमाणित विकलांगता वाले दिल्ली निवासियों को हर महीने ₹2,500 पेंशन।"
+      },
+      "eligibility": {
+        "en-IN": "Delhi resident 5+ years, 40%+ disability certificate, annual family income below Rs 1 lakh.",
+        "hi-IN": "5+ साल दिल्ली निवासी, 40%+ विकलांगता प्रमाणपत्र और सालाना पारिवारिक आय ₹1 लाख से कम।"
+      },
+      "where": {
+        "en-IN": "https://edistrict.delhigovt.nic.in via nearest Cyber Cafe or CSC centre",
+        "hi-IN": "नज़दीकी साइबर कैफ़े या CSC केंद्र से https://edistrict.delhigovt.nic.in पर"
+      }
+    },
+    {
+      "id": "ladli_yojana_delhi",
+      "state": [
+        "Delhi"
+      ],
+      "for": [
+        "*"
+      ],
+      "youth": true,
+      "name": {
+        "en-IN": "Delhi Ladli Yojana (Girl Child Education)",
+        "hi-IN": "दिल्ली लाडली योजना (बालिका शिक्षा)"
+      },
+      "summary": {
+        "en-IN": "Rs 10,000-11,000 on girl's birth plus Rs 5,000 milestones at Class 1, 6, 9, 10, and 12 (matured at 18).",
+        "hi-IN": "बेटी के जन्म पर ₹10,000-11,000 और कक्षा 1, 6, 9, 10 व 12 पर ₹5,000-5,000 जमा (18 पर भुगतान)।"
+      },
+      "eligibility": {
+        "en-IN": "Girl born in Delhi, parents Delhi residents 3+ years, family income < Rs 1 lakh/year (max 2 girls).",
+        "hi-IN": "बेटी का जन्म दिल्ली में, माता-पिता 3+ साल से दिल्ली निवासी और पारिवारिक आय ₹1 लाख से कम (अधिकतम 2 बेटियां)।"
+      },
+      "where": {
+        "en-IN": "https://wcd.delhi.gov.in via nearest Cyber Cafe, CSC, or Anganwadi centre",
+        "hi-IN": "नज़दीकी साइबर कैफ़े, CSC या आंगनवाड़ी से https://wcd.delhi.gov.in पर"
+      }
+    },
+    {
+      "id": "delhi_arogya_kosh",
+      "state": [
+        "Delhi"
+      ],
+      "for": [
+        "*"
+      ],
+      "youth": false,
+      "name": {
+        "en-IN": "Delhi Arogya Kosh (Free Surgery & Diagnostics)",
+        "hi-IN": "दिल्ली आरोग्य कोष (मुफ़्त सर्जरी व जांच)"
+      },
+      "summary": {
+        "en-IN": "Financial assistance up to Rs 5 lakh for high-cost surgery/diagnostics referred from Delhi govt hospitals.",
+        "hi-IN": "दिल्ली सरकारी अस्पताल से रेफर की गई महंगी सर्जरी या जांच के लिए ₹5 लाख तक मुफ़्त सहायता।"
+      },
+      "eligibility": {
+        "en-IN": "Delhi resident 3+ years with annual family income up to Rs 3 lakh, referred by Delhi govt hospital.",
+        "hi-IN": "3+ साल दिल्ली निवासी, सालाना आय ₹3 लाख तक और दिल्ली सरकारी अस्पताल का रेफरल ज़रूरी।"
+      },
+      "where": {
+        "en-IN": "At any Delhi Government hospital medical social welfare cell; https://health.delhi.gov.in",
+        "hi-IN": "किसी भी दिल्ली सरकारी अस्पताल के मेडिकल वेलफेयर सेल में; https://health.delhi.gov.in"
+      }
+    },
+    {
+      "id": "delhi_scst_obc_loan",
+      "state": [
+        "Delhi"
+      ],
+      "for": [
+        "shop",
+        "tailoring",
+        "plumbing",
+        "electrical",
+        "driving",
+        "other"
+      ],
+      "youth": false,
+      "name": {
+        "en-IN": "Delhi SC/ST/OBC Finance Corp Loan Schemes (DSFDC)",
+        "hi-IN": "दिल्ली SC/ST/OBC वित्त निगम सस्ता लोन (DSFDC)"
+      },
+      "summary": {
+        "en-IN": "Low-interest self-employment loans at 4-6% interest for SC/ST/OBC/Minority/PwD residents in Delhi.",
+        "hi-IN": "दिल्ली के SC/ST/OBC/अल्पसंख्यक/दिव्यांग युवाओं व कामगारों को खुद के काम के लिए 4–6% ब्याज पर लोन।"
+      },
+      "eligibility": {
+        "en-IN": "Delhi resident, valid SC/ST/OBC/Minority/PwD certificate, age 18-55, family income within category cap.",
+        "hi-IN": "दिल्ली निवासी, वैध SC/ST/OBC/अल्पसंख्यक/दिव्यांग प्रमाणपत्र, उम्र 18–55 और निर्धारित आय सीमा के भीतर।"
+      },
+      "where": {
+        "en-IN": "https://dsfdc.delhi.gov.in via district office or Cyber Cafe",
+        "hi-IN": "नज़दीकी ज़िला कार्यालय या साइबर कैफ़े से https://dsfdc.delhi.gov.in पर"
+      }
+    },
+    {
+      "id": "delhi_student_scholarship",
+      "state": [
+        "Delhi"
+      ],
+      "for": [
+        "*"
+      ],
+      "youth": true,
+      "name": {
+        "en-IN": "Delhi Scholarship for SC/ST/OBC/Minority Students",
+        "hi-IN": "दिल्ली SC/ST/OBC/अल्पसंख्यक छात्र छात्रवृत्ति"
+      },
+      "summary": {
+        "en-IN": "Pre-matric and post-matric tuition & maintenance scholarship for students in recognised schools/colleges.",
+        "hi-IN": "मान्यता प्राप्त स्कूल/कॉलेज में पढ़ने वाले SC/ST/OBC/अल्पसंख्यक छात्रों को सालाना ट्यूशन व पढ़ाई छात्रवृत्ति।"
+      },
+      "eligibility": {
+        "en-IN": "Delhi resident with SC/ST/OBC/Minority certificate and family income within prescribed state limit.",
+        "hi-IN": "दिल्ली निवासी, वैध श्रेणी प्रमाणपत्र और परिवार की आय निर्धारित सरकारी सीमा से कम हो।"
+      },
+      "where": {
+        "en-IN": "https://edistrict.delhigovt.nic.in / https://scstwelfare.delhi.gov.in via school or Cyber Cafe",
+        "hi-IN": "स्कूल या साइबर कैफ़े से https://edistrict.delhigovt.nic.in पर"
+      }
+    },
+    {
+      "id": "delhi_coaching_scheme",
+      "state": [
+        "Delhi"
+      ],
+      "for": [
+        "*"
+      ],
+      "youth": true,
+      "name": {
+        "en-IN": "Jai Bhim Mukhyamantri Pratibha Vikas Yojana (Free Coaching)",
+        "hi-IN": "दिल्ली जय भीम मुख्यमंत्री प्रतिभा विकास (मुफ़्त कोचिंग) योजना"
+      },
+      "summary": {
+        "en-IN": "Free exam coaching for SSC, Banking, Railways, JEE/NEET/UPSC for eligible Delhi students.",
+        "hi-IN": "दिल्ली के पात्र छात्रों को SSC, बैंकिंग, रेलवे, JEE/NEET और UPSC की मुफ़्त कोचिंग।"
+      },
+      "eligibility": {
+        "en-IN": "Delhi resident (10th/12th passed in Delhi), SC/ST/OBC/EWS with annual family income under Rs 8 lakh.",
+        "hi-IN": "दिल्ली से 10वीं/12वीं पास, SC/ST/OBC/EWS श्रेणी और पारिवारिक आय ₹8 लाख से कम हो।"
+      },
+      "where": {
+        "en-IN": "https://scstwelfare.delhi.gov.in via district office or Cyber Cafe",
+        "hi-IN": "ज़िला कार्यालय या साइबर कैफ़े से https://scstwelfare.delhi.gov.in पर"
+      }
+    },
+    {
+      "id": "nulm_skill_training",
+      "state": [
+        "Delhi"
+      ],
+      "for": [
+        "construction",
+        "factory",
+        "tailoring",
+        "plumbing",
+        "electrical",
+        "driving",
+        "delivery",
+        "domestic",
+        "other"
+      ],
+      "youth": true,
+      "name": {
+        "en-IN": "DAY-NULM Skill Training & Placement (Delhi Urban Poor)",
+        "hi-IN": "DAY-NULM शहरी गरीब कौशल प्रशिक्षण योजना (दिल्ली)"
+      },
+      "summary": {
+        "en-IN": "Free skill training (200-600 hrs) with certificate and placement help for urban poor youth.",
+        "hi-IN": "शहरी गरीब युवाओं को मुफ़्त कौशल प्रशिक्षण (200-600 घंटे), सर्टिफ़िकेट और नौकरी दिलाने में मदद।"
+      },
+      "eligibility": {
+        "en-IN": "Urban poor/BPL/slum household in Delhi, age 18-35, not in full-time formal education/employment.",
+        "hi-IN": "दिल्ली का शहरी गरीब/BPL परिवार, उम्र 18–35 वर्ष और नियमित नौकरी/पढ़ाई में न हो।"
+      },
+      "where": {
+        "en-IN": "https://nulm.gov.in via nearest ULB / DUSIB / CSC / Cyber Cafe",
+        "hi-IN": "नज़दीकी नगर निकाय / CSC / साइबर कैफ़े से https://nulm.gov.in पर"
+      }
+    },
+    {
+      "id": "delhi_driver_welfare",
+      "state": [
+        "Delhi"
+      ],
+      "for": [
+        "driving",
+        "delivery"
+      ],
+      "youth": false,
+      "name": {
+        "en-IN": "Delhi Driver Welfare Support (Auto/Taxi/PSV Badge Holders)",
+        "hi-IN": "दिल्ली ऑटो/टैक्सी चालक कल्याण सहायता"
+      },
+      "summary": {
+        "en-IN": "Transport welfare, insurance facilitation, and permit/badge services for Delhi commercial drivers.",
+        "hi-IN": "दिल्ली के ऑटो/टैक्सी/व्यावसायिक चालकों के लिए परिवहन कल्याण व बीमा सहायता।"
+      },
+      "eligibility": {
+        "en-IN": "Valid Delhi commercial driving license and Public Service Vehicle (PSV) badge.",
+        "hi-IN": "वैध दिल्ली कमर्शियल ड्राइविंग लाइसेंस और PSV बैज होना ज़रूरी है।"
+      },
+      "where": {
+        "en-IN": "https://transport.delhi.gov.in via nearest Zonal Transport Office or Cyber Cafe",
+        "hi-IN": "नज़दीकी ज़ोनल ट्रांसपोर्ट कार्यालय या साइबर कैफ़े से https://transport.delhi.gov.in पर"
+      }
+    },
+    {
+      "id": "delhi_legal_aid_workers",
+      "state": [
+        "Delhi"
+      ],
+      "for": [
+        "*"
+      ],
+      "youth": false,
+      "name": {
+        "en-IN": "Free Legal Aid for Workers (DSLSA Delhi)",
+        "hi-IN": "श्रमिकों के लिए मुफ़्त कानूनी सहायता (DSLSA दिल्ली)"
+      },
+      "summary": {
+        "en-IN": "Free lawyer and representation for unpaid wage claims, labour disputes, and injury compensation.",
+        "hi-IN": "मज़दूरी बकाया, श्रम विवाद और दुर्घटना मुआवजे के लिए बिल्कुल मुफ़्त वकील व कानूनी मदद।"
+      },
+      "eligibility": {
+        "en-IN": "Annual income under Rs 3 lakh in Delhi (or women/SC/ST/industrial workman regardless of income).",
+        "hi-IN": "दिल्ली में वार्षिक आय ₹3 लाख से कम हो (महिला, SC/ST या औद्योगिक कामगार आय सीमा से मुक्त)।"
+      },
+      "where": {
+        "en-IN": "https://dslsa.org or helpline 1516 / nearest District Legal Services Authority office",
+        "hi-IN": "हेल्पलाइन 1516, https://dslsa.org या नज़दीकी ज़िला विधिक सेवा कार्यालय में संपर्क करें"
+      }
+    },
+    {
+      "id": "delhi_ration_card",
+      "state": [
+        "Delhi"
+      ],
+      "for": [
+        "*"
+      ],
+      "youth": false,
+      "name": {
+        "en-IN": "Delhi Ration Card & One Nation One Ration Card (ONORC)",
+        "hi-IN": "दिल्ली राशन कार्ड व प्रवासी राशन सुविधा (ONORC)"
+      },
+      "summary": {
+        "en-IN": "Free/subsidised monthly foodgrains (5 kg/person under Priority or 35 kg/family under AAY, portable across states).",
+        "hi-IN": "सस्ता/मुफ़्त मासिक राशन (5 किलो प्रति व्यक्ति या AAY पर 35 किलो प्रति परिवार; दूसरे राज्य का कार्ड भी चलता है)।"
+      },
+      "eligibility": {
+        "en-IN": "Delhi household income < Rs 1 lakh/year (for new Delhi card); home-state ONORC card works directly without new card.",
+        "hi-IN": "नए दिल्ली कार्ड के लिए आय ₹1 लाख/साल से कम (गांव का ONORC राशन कार्ड दिल्ली में भी सीधे चलता है)।"
+      },
+      "where": {
+        "en-IN": "https://nfs.delhi.gov.in / https://edistrict.delhigovt.nic.in via Cyber Cafe or Circle FSO office",
+        "hi-IN": "नज़दीकी राशन सर्कल कार्यालय या साइबर कैफ़े से https://nfs.delhi.gov.in पर"
+      }
+    },
+    {
+      "id": "delhi_free_bus_travel_women",
+      "state": [
+        "Delhi"
+      ],
+      "for": [
+        "*"
+      ],
+      "youth": false,
+      "name": {
+        "en-IN": "Delhi Free Bus Travel for Women",
+        "hi-IN": "दिल्ली महिलाओं के लिए मुफ़्त बस यात्रा"
+      },
+      "summary": {
+        "en-IN": "Free travel on all Delhi DTC and Cluster buses for women of any age using pink ticket.",
+        "hi-IN": "दिल्ली की सभी DTC और क्लस्टर बसों में किसी भी उम्र की महिलाओं के लिए पिंक टिकट से मुफ़्त यात्रा।"
+      },
+      "eligibility": {
+        "en-IN": "Only for women passengers travelling on DTC/Cluster buses in Delhi (no residence proof required).",
+        "hi-IN": "केवल दिल्ली की DTC/क्लस्टर बसों में सफर करने वाली महिला यात्रियों के लिए (कोई कागज़ात ज़रूरी नहीं)।"
+      },
+      "where": {
+        "en-IN": "Collect pink ticket directly from conductor on any DTC/Cluster bus; https://dtc.delhi.gov.in",
+        "hi-IN": "सीधे बस कंडक्टर से मुफ़्त पिंक टिकट लें; https://dtc.delhi.gov.in"
+      }
     }
   ]
 }

@@ -10,7 +10,7 @@ from app.core.auth import ApiError, require_sim_key
 from app.core.config import settings
 from app.core.db import get_db
 from app.models import Call, Message, Worker
-from app.services import followup, ivr, nlu, sarvam, schemes, shield
+from app.services import followup, ivr, nlu, sarvam, schemes, shield, supabase_sync
 from app.services.sms import handle_inbound_sms
 
 router = APIRouter(
@@ -51,6 +51,8 @@ def _serialize_message(m: Message) -> dict:
 
 @router.get("/{phone}/state")
 def get_phone_state(phone: str, db: Session = Depends(get_db)):
+    if supabase_sync.sync_messages_for_phone(db, phone) > 0:
+        db.commit()
     ringing = db.scalar(
         select(Call)
         .where(Call.phone == phone, Call.status == "ringing")
@@ -78,6 +80,7 @@ def get_phone_state(phone: str, db: Session = Depends(get_db)):
 
 @router.get("/{phone}/messages")
 def list_messages(phone: str, db: Session = Depends(get_db)):
+    supabase_sync.sync_messages_for_phone(db, phone, force=True)
     now = datetime.now(timezone.utc)
     db.execute(
         update(Message)

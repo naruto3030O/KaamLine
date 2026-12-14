@@ -6,6 +6,7 @@ import httpx
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
+from app.core.auth import ApiError
 from app.core.config import settings
 from app.core.events import log_event
 from app.models import AgentEvent, Application, Call, Complaint, ConsentLog, Employer, FollowUp, FraudReport, Job, JobAlert, Message, Pincode, Worker
@@ -192,8 +193,8 @@ PROMPTS: dict[str, dict[str, str]] = {
         "en-IN": "Your secret word is {value}. Press 1 if correct, 2 to say again.",
     },
     "done": {
-        "hi-IN": "धन्यवाद {value} जी! पंजीकरण हो गया है, काम के SMS आएँगे। जरूरत हो तो 1800 1800 पर कॉल करें।",
-        "en-IN": "Thank you {value}! Registration is complete and job alerts will arrive by SMS. Call 1800 1800 anytime if needed.",
+        "hi-IN": "धन्यवाद {value} जी! पंजीकरण हो गया है, काम के SMS इसी नंबर पर आएँगे। जरूरत हो तो 1800 1800 पर कॉल करें।",
+        "en-IN": "Thank you {value}! Registration is complete and job alerts will arrive by SMS on this number. Call 1800 1800 anytime if needed.",
     },
     "ended_polite": {
         "hi-IN": "ठीक है। जरूरत होने पर 1800 1800 पर कॉल करें। धन्यवाद।",
@@ -212,12 +213,12 @@ PROMPTS: dict[str, dict[str, str]] = {
         "en-IN": "That secret word did not match. Please say your secret word again after the beep.",
     },
     "menu_verified": {
-        "hi-IN": "आपकी पहचान सत्यापित हो गई है, {value} जी। नए काम देखने के लिए 1 दबाएँ, शिकायत करने के लिए 2 दबाएँ, अपनी जानकारी बदलने के लिए 3 दबाएँ, जॉब कोड से आवेदन करने के लिए 4 दबाएँ, शिकायत का जवाब जानने के लिए 5 दबाएँ, या अपने आवेदनों का स्टेटस जानने के लिए 6 दबाएँ। दोबारा सुनने के लिए * दबाएँ।",
-        "en-IN": "Verified, {value}. Press 1 for new jobs near you, 2 to file a complaint, 3 to update your details, 4 to apply by job code, 5 to check a complaint reply, or 6 to check your applications. Press * any time to repeat.",
+        "hi-IN": "आपकी पहचान सत्यापित हो गई है, {value} जी। नए काम देखने के लिए 1 दबाएँ, शिकायत करने के लिए 2 दबाएँ, अपनी जानकारी बदलने के लिए 3 दबाएँ, जॉब कोड से आवेदन करने के लिए 4 दबाएँ, शिकायत का जवाब जानने के लिए 5 दबाएँ, अपने आवेदनों का स्टेटस जानने के लिए 6 दबाएँ, या सरकारी योजनाओं के लिए 7 दबाएँ। दोबारा सुनने के लिए * दबाएँ।",
+        "en-IN": "Verified, {value}. Press 1 for new jobs near you, 2 to file a complaint, 3 to update your details, 4 to apply by job code, 5 to check a complaint reply, 6 to check your applications, or 7 for government schemes. Press * any time to repeat.",
     },
     "menu": {
-        "hi-IN": "नमस्ते {value} जी। नए काम देखने के लिए 1 दबाएँ, शिकायत करने के लिए 2 दबाएँ, अपनी जानकारी बदलने के लिए 3 दबाएँ, जॉब कोड से आवेदन करने के लिए 4 दबाएँ, शिकायत का जवाब जानने के लिए 5 दबाएँ, या अपने पुराने आवेदनों का स्टेटस जानने के लिए 6 दबाएँ। दोबारा सुनने के लिए * दबाएँ।",
-        "en-IN": "Namaste {value}. Press 1 for new jobs near you, 2 to file a complaint, 3 to update your details, 4 to apply by job code, 5 to check a complaint reply, or 6 to check your applications. Press * any time to repeat.",
+        "hi-IN": "नमस्ते {value} जी। नए काम देखने के लिए 1 दबाएँ, शिकायत करने के लिए 2 दबाएँ, अपनी जानकारी बदलने के लिए 3 दबाएँ, जॉब कोड से आवेदन करने के लिए 4 दबाएँ, शिकायत का जवाब जानने के लिए 5 दबाएँ, अपने पुराने आवेदनों का स्टेटस जानने के लिए 6 दबाएँ, या सरकारी योजनाओं के लिए 7 दबाएँ। दोबारा सुनने के लिए * दबाएँ।",
+        "en-IN": "Namaste {value}. Press 1 for new jobs near you, 2 to file a complaint, 3 to update your details, 4 to apply by job code, 5 to check a complaint reply, 6 to check your applications, or 7 for government schemes. Press * any time to repeat.",
     },
     "menu_edit": {
         "hi-IN": "आप क्या बदलना चाहते हैं? पता बदलने के लिए 1 दबाएँ, पिन कोड के लिए 2, दूरी के लिए 3, काम बदलने के लिए 4, दिहाड़ी के लिए 5, या मुख्य मेनू के लिए 0 दबाएँ।",
@@ -228,8 +229,8 @@ PROMPTS: dict[str, dict[str, str]] = {
         "en-IN": "After the beep, tell me how many kilometres you can travel for work now.",
     },
     "menu_check_complaint": {
-        "hi-IN": "अपनी शिकायत का 4 अंकों का कोड दर्ज करें।",
-        "en-IN": "Enter your 4-digit complaint code.",
+        "hi-IN": "अपनी शिकायत का 4 अंकों का कोड कीपैड से दबाएँ। मुख्य मेनू के लिए 0 दबाएँ।",
+        "en-IN": "Enter your 4-digit complaint code on the keypad, or press 0 for the main menu.",
     },
     "menu_complaint_result": {
         "hi-IN": "{value}। मुख्य मेनू के लिए 0 दबाएँ।",
@@ -283,6 +284,10 @@ PROMPTS: dict[str, dict[str, str]] = {
         "hi-IN": "आप इस काम के लिए पहले ही आवेदन कर चुके हैं। मुख्य मेनू के लिए 0 दबाएँ।",
         "en-IN": "You have already applied for this job. Press 0 for the main menu.",
     },
+    "menu_already_hired": {
+        "hi-IN": "आप पहले से काम {value} पर नियुक्त हैं। यह काम खत्म होने के बाद ही आप दूसरे काम के लिए आवेदन कर सकती हैं। मुख्य मेनू के लिए 0 दबाएँ।",
+        "en-IN": "You are already hired for job {value}. You can apply for another job only after finishing that work. Press 0 for the main menu.",
+    },
     "menu_job_full": {
         "hi-IN": "माफ कीजिए, इस काम की सभी जगह भर चुकी हैं। मेनू के लिए 0 दबाएँ।",
         "en-IN": "Sorry, all openings for this job are already filled. Press 0 for the main menu.",
@@ -290,6 +295,18 @@ PROMPTS: dict[str, dict[str, str]] = {
     "menu_apps": {
         "hi-IN": "आपके आवेदन: {value}। मेनू के लिए 0 दबाएँ।",
         "en-IN": "Your applications: {value}. Press 0 for main menu.",
+    },
+    "menu_scheme_item": {
+        "hi-IN": "{value} पूरी जानकारी SMS पर भेज दी गई है। अगली योजना सुनने के लिए 1 दबाएँ, या मुख्य मेनू के लिए 0 दबाएँ।",
+        "en-IN": "{value} Full details have been sent to your SMS. Press 1 for the next scheme, or 0 for the main menu.",
+    },
+    "menu_no_schemes": {
+        "hi-IN": "अभी आपकी जानकारी के अनुसार और कोई सरकारी योजना उपलब्ध नहीं है। मुख्य मेनू के लिए 0 दबाएँ।",
+        "en-IN": "There are no more matching government schemes right now. Press 0 for the main menu.",
+    },
+    "menu_scheme_sms_sent": {
+        "hi-IN": "इस सरकारी योजना की जानकारी और पास के साइबर कैफ़े या CSC केंद्र से आवेदन का तरीका SMS पर भेज दिया गया है। मुख्य मेनू के लिए 0 दबाएँ।",
+        "en-IN": "Details of this government scheme and how to apply at a nearby Cyber Cafe or CSC have been sent by SMS. Press 0 for the main menu.",
     },
     "menu_check_code": {
         "hi-IN": "जांचने के लिए 4 अंकों का जॉब कोड दर्ज करें।",
@@ -319,6 +336,10 @@ PROMPTS: dict[str, dict[str, str]] = {
         "hi-IN": "कृपया बीप के बाद अपनी समस्या विस्तार से बताइए, या नंबर दबाएँ: कम पैसे मिलने के लिए 1 दबाएँ, पैसे न मिलने के लिए 2 दबाएँ, या असुरक्षित काम के लिए 3 दबाएँ।",
         "en-IN": "Please describe your problem after the beep, or press 1 if you were paid less, press 2 if you were not paid, or press 3 for unsafe work or another issue.",
     },
+    "menu_complaint_job": {
+        "hi-IN": "यह शिकायत किस काम के बारे में है? {value} सामान्य शिकायत के लिए 0 दबाएँ।",
+        "en-IN": "Which job is this complaint about? {value} Press 0 for a general complaint.",
+    },
     "menu_issue_saved": {
         "hi-IN": "{value}",
         "en-IN": "{value}",
@@ -344,8 +365,8 @@ PROMPTS: dict[str, dict[str, str]] = {
         "en-IN": "Final confirmation: press 1 to permanently delete your profile, 2 to cancel.",
     },
     "deleted_done": {
-        "hi-IN": "आपका व्यक्तिगत डेटा हटा दिया गया है। धन्यवाद।",
-        "en-IN": "Your personal data has been deleted. Goodbye.",
+        "hi-IN": "आपकी प्रोफ़ाइल और संदेश हटा दिए गए हैं। धन्यवाद।",
+        "en-IN": "Your profile and message history have been deleted or anonymized. Goodbye.",
     },
     "followup_wage": {
         "hi-IN": "{value}क्या आपको वादे के अनुसार पूरा वेतन मिला? हाँ के लिए 1 दबाएँ, कम पैसे मिले हों तो 2, पैसे न मिले हों तो 3, या किसी और समस्या के लिए 4 दबाएँ।",
@@ -413,9 +434,11 @@ STEP_EXPECT: dict[str, tuple[str, int, int]] = {
     "menu_check_complaint": ("dtmf", 4, 0),
     "menu_complaint_result": ("dtmf", 1, 0),
     "menu_jobs": ("dtmf", 1, 0),
+    "menu_schemes": ("dtmf", 1, 0),
     "menu_apps": ("dtmf", 1, 0),
     "menu_check_code": ("dtmf", 4, 0),
     "menu_code_result": ("dtmf", 1, 0),
+    "menu_complaint_job": ("dtmf", 1, 0),
     "menu_wage_issue": ("speech", 0, 10),
     "menu_report_scam": ("dtmf", 10, 0),
     "delete_confirm_1": ("dtmf", 1, 0),
@@ -757,7 +780,7 @@ def start_call(
         )
         db.add(call)
         db.flush()
-        log_event(db, "fraud_shield", "blocked_call", {"phone": from_phone, "block": block})
+        log_event(db, "fraud_shield", "blocked_call", {"call_id": call.id, "block": block})
         return call, "connect"
 
     worker = db.scalar(select(Worker).where(Worker.phone == from_phone))
@@ -806,10 +829,16 @@ def start_call(
             db,
             "signup",
             "missed_call_callback",
-            {"phone": from_phone, "call_id": call.id},
+            {"call_id": call.id},
             worker_id=worker.id if worker else None,
         )
         return call, "callback"
+
+    ctx = {"lang": worker.language, "worker_name": worker.name or ""}
+    if worker.status == "paused":
+        worker.status = "active"
+        ctx["resumed_notice"] = True
+        log_event(db, "matching", "worker_resumed_call", {"worker_id": worker.id}, worker_id=worker.id)
 
     initial_step = "menu"
     call = Call(
@@ -818,7 +847,7 @@ def start_call(
         purpose="menu",
         status="active",
         step=initial_step,
-        context={"lang": worker.language, "worker_name": worker.name or ""},
+        context=ctx,
     )
     db.add(call)
     db.flush()
@@ -826,6 +855,8 @@ def start_call(
 
 
 def answer_call(db: Session, call: Call) -> dict:
+    if call.status in ("completed", "dropped", "missed"):
+        return make_step(call, ended=True)
     call.status = "active"
     db.flush()
     ctx = call.context or {}
@@ -867,6 +898,16 @@ def answer_call(db: Session, call: Call) -> dict:
         if sw:
             val = f"आपका गुप्त शब्द: {sw}। " if lang == "hi-IN" else f"Your safety word is {sw}. "
     res = make_step(call, value=val)
+    if ctx.get("resumed_notice") and call.step == "menu":
+        lang = ctx.get("lang", "hi-IN")
+        resume_txt = "आपके काम के SMS फिर से चालू कर दिए गए हैं। " if lang == "hi-IN" else "Your job alerts are active again. "
+        ctx = dict(ctx)
+        ctx["resumed_notice"] = False
+        call.context = ctx
+        db.flush()
+        full_prompt = resume_txt + res["prompt_text"]
+        res["prompt_text"] = full_prompt
+        res["audio_url"] = sarvam.tts(_clean_for_tts(full_prompt, lang), lang)
     if ctx.get("resume_notice"):
         lang = ctx.get("lang", "hi-IN")
         wname = ctx.get("worker_name") or ("दोस्त" if lang == "hi-IN" else "Friend")
@@ -931,6 +972,8 @@ def handle_input(
     silence: bool = False,
 ) -> dict:
     """One worker turn. Star repeats the last question; silence repeats it, then warns, then ends the call."""
+    if call.status in ("completed", "dropped", "missed"):
+        return make_step(call, ended=True)
     ctx = dict(call.context or {})
     lang = ctx.get("lang", "hi-IN")
     last = ctx.get("last_prompt") if (ctx.get("last_prompt") or {}).get("step") == call.step else None
@@ -1018,7 +1061,7 @@ def _handle_turn(
         if kind != "step":
             return _guarded_reply(db, call, ctx, lang, spoken, kind, reply)
 
-    if call.step == "ai_chat" or (call.step == "language" and spoken and not d):
+    if call.step == "ai_chat":
         call.step = "ai_chat"
         user_msg = spoken or d
         if not user_msg:
@@ -1562,6 +1605,82 @@ def _handle_register_input(
     return _end_call(call, "ended_polite")
 
 
+def _alert_new_worker_matching_jobs(db: Session, w: Worker) -> int:
+    """Alert a newly active worker about up to 3 open matching jobs across local DB and Supabase."""
+    import os
+    from datetime import timedelta
+
+    total_sent = 0
+    try:
+        total_sent += matching.alert_worker(db, w.id)
+    except Exception:
+        pass
+
+    if "PYTEST_CURRENT_TEST" in os.environ or total_sent >= 3:
+        return total_sent
+
+    try:
+        supa_jobs = supabase_sync.fetch_published_jobs(w.categories or None, w.min_daily_wage or 0, limit=8)
+    except Exception:
+        supa_jobs = []
+    if not supa_jobs:
+        return total_sent
+
+    existing_bodies = db.scalars(
+        select(Message.body).where(Message.phone == w.phone, Message.template == "job_alert")
+    ).all()
+    today_ist = datetime.now(timezone(timedelta(hours=5, minutes=30))).date()
+    max_km = w.max_km or 10
+    candidates: list[tuple[float, int, dict]] = []
+    for sj in supa_jobs:
+        jcode = str(sj.get("job_code") or "")
+        if not jcode or int(sj.get("openings") or 0) <= 0:
+            continue
+        if any(jcode in (b or "") for b in existing_bodies):
+            continue
+        ab_raw = sj.get("apply_by")
+        if ab_raw:
+            try:
+                if datetime.fromisoformat(str(ab_raw)[:10]).date() < today_ist:
+                    continue
+            except ValueError:
+                pass
+        if matching.hired_conflict(db, w, sj) is not None:
+            continue
+        dist = _haversine_km(db, w.pincode, sj.get("pincode"))
+        if dist is None or float(dist) > max_km:
+            continue
+        candidates.append((float(dist), -int(sj.get("id") or 0), sj))
+
+    candidates.sort(key=lambda item: (item[0], item[1]))
+    lang = w.language or "hi-IN"
+    for dist_km, _, sj in candidates[: max(0, 3 - total_sent)]:
+        jcode = str(sj.get("job_code") or "")
+        sms.send_sms(
+            db,
+            w.phone,
+            "job_alert",
+            lang,
+            {
+                "job_code": jcode,
+                "title": str(sj.get("title") or "Job"),
+                "category": str(sj.get("category") or ""),
+                "wage": int(sj.get("daily_wage") or 0),
+                "pay_unit": str(sj.get("pay_unit") or "day"),
+                "monthly_salary": sj.get("monthly_salary"),
+                "hours": f"{float(sj.get('hours_per_day') or 8):g}",
+                "days": int(sj.get("days_per_week") or 6),
+                "village": str(sj.get("place") or w.address_text or w.pincode or "Near you"),
+                "km": f"{round(dist_km, 1):g}",
+                "job_length": str(sj.get("job_length") or "short"),
+                "training_given": bool(sj.get("training_given", False)),
+            },
+        )
+        total_sent += 1
+    db.flush()
+    return total_sent
+
+
 def _complete_registration(db: Session, call: Call, w: Worker, ctx: dict) -> dict:
     """Finalize worker registration, send welcome/job-alert SMS, and end call."""
     w.status = "active"
@@ -1582,6 +1701,8 @@ def _complete_registration(db: Session, call: Call, w: Worker, ctx: dict) -> dic
     )
     sms.send_sms(db, w.phone, "registered", w.language, {"name": w.name or "Friend"})
     supabase_sync.push_worker(w)
+    db.flush()
+    _alert_new_worker_matching_jobs(db, w)
     return _end_call(call, "done", value=w.name or "")
 
 
@@ -1704,6 +1825,64 @@ def _ensure_alert_before_apply(db: Session, worker: Worker, job: Job) -> None:
         db.flush()
 
 
+def _send_applied_sms_if_missing(
+    db: Session,
+    worker: Worker,
+    job_id: int,
+    job_code: str,
+    business: str,
+    lang: str,
+    job_params: dict | None = None,
+) -> None:
+    """Avoid sending a duplicate `applied` SMS when applications.apply() already sent one."""
+    existing = db.scalar(
+        select(Message.id)
+        .where(
+            Message.phone == worker.phone,
+            Message.template == "applied",
+            Message.job_id == job_id,
+        )
+        .limit(1)
+    )
+    if existing is None:
+        params = {"job_code": job_code, "business": business}
+        if job_params:
+            params.update(job_params)
+        sms.send_sms(
+            db,
+            worker.phone,
+            "applied",
+            lang,
+            params,
+            job_id=job_id,
+        )
+
+
+def _applied_job_params(job_or_dict, business: str, fallback_place: str = "") -> dict:
+    """Build rich job parameters for the `applied` SMS template from a Job ORM row or dict."""
+    if isinstance(job_or_dict, dict):
+        return {
+            "business": business,
+            "title": str(job_or_dict.get("title") or "").strip(),
+            "place": str(job_or_dict.get("place") or job_or_dict.get("village") or fallback_place or "").strip(),
+            "wage": int(job_or_dict.get("daily_wage") or 0),
+            "pay_unit": str(job_or_dict.get("pay_unit") or "day"),
+            "monthly_salary": job_or_dict.get("monthly_salary"),
+            "hours": float(job_or_dict.get("hours_per_day") or 8),
+            "days": int(job_or_dict.get("days_per_week") or 6),
+        }
+    return {
+        "business": business,
+        "title": str(getattr(job_or_dict, "title", "") or "").strip(),
+        "place": str(getattr(job_or_dict, "place", None) or getattr(job_or_dict, "village", None) or fallback_place or "").strip(),
+        "wage": int(getattr(job_or_dict, "daily_wage", 0) or 0),
+        "pay_unit": str(getattr(job_or_dict, "pay_unit", "day") or "day"),
+        "monthly_salary": getattr(job_or_dict, "monthly_salary", None),
+        "hours": float(getattr(job_or_dict, "hours_per_day", 8) or 8),
+        "days": int(getattr(job_or_dict, "days_per_week", 6) or 6),
+    }
+
+
 def _applied_job_keys(db: Session, worker_id: int) -> tuple[set[int], set[str]]:
     """Return `(applied_job_ids, applied_job_codes)` across local DB and Supabase events."""
     rows = db.execute(
@@ -1723,6 +1902,13 @@ def _applied_job_keys(db: Session, worker_id: int) -> tuple[set[int], set[str]]:
         code = str((ev.detail or {}).get("job_code") or "")
         if code:
             applied_codes.add(code)
+    w = db.get(Worker, worker_id)
+    if w is not None and w.phone:
+        for sr in supabase_sync.fetch_worker_applications(w.phone, limit=20):
+            jinfo = sr.get("jobs") or {}
+            scode = str(jinfo.get("job_code") or "")
+            if scode:
+                applied_codes.add(scode)
     return applied_ids, applied_codes
 
 
@@ -1807,6 +1993,7 @@ def _handle_menu_input(
                     jobs.append(sj)
                     if sc:
                         seen_codes.add(sc)
+            hired_list = matching.active_hired_jobs(db, worker)
             job_dicts = []
             max_km = worker.max_km or 10
             for j in jobs:
@@ -1814,6 +2001,8 @@ def _handle_menu_input(
                     jid = int(j.get("id") or j.get("job_id") or 0)
                     jcode = str(j.get("job_code") or "")
                     if (jid and jid in applied_ids) or (jcode and jcode in applied_codes):
+                        continue
+                    if matching.hired_conflict(db, worker, j, cached_hired=hired_list) is not None:
                         continue
                     dist = j.get("distance_km")
                     if dist is None:
@@ -1827,6 +2016,8 @@ def _handle_menu_input(
                 else:
                     if j.id in applied_ids or (j.job_code and j.job_code in applied_codes):
                         continue
+                    if matching.hired_conflict(db, worker, j, cached_hired=hired_list) is not None:
+                        continue
                     dist = _haversine_km(db, worker.pincode, j.pincode)
                     if dist is not None and dist > max_km:
                         continue
@@ -1836,6 +2027,7 @@ def _handle_menu_input(
                             "job_code": j.job_code,
                             "title": j.title,
                             "category": j.category,
+                            "place": getattr(j, "place", None) or matching.place_name(db, j),
                             "daily_wage": j.daily_wage,
                             "pay_unit": getattr(j, "pay_unit", "day"),
                             "monthly_salary": getattr(j, "monthly_salary", None),
@@ -1850,6 +2042,10 @@ def _handle_menu_input(
             if not job_dicts:
                 call.step = "menu_apps"
                 db.flush()
+                if hired_list:
+                    h0 = hired_list[0]
+                    h_label = f"{h0.get('job_code', '')} ({h0.get('title', 'Job')})".strip()
+                    return make_step(call, "menu_already_hired", value=h_label)
                 return make_step(call, "menu_no_jobs")
             reg_ev = db.scalar(
                 select(AgentEvent)
@@ -1883,7 +2079,22 @@ def _handle_menu_input(
                         "job_code": code,
                         "desc": desc,
                         "title": j.get("title", "Helper") if isinstance(j, dict) else j.title,
+                        "category": j.get("category", "") if isinstance(j, dict) else getattr(j, "category", ""),
+                        "place": (
+                            (j.get("place") or j.get("village") or "")
+                            if isinstance(j, dict)
+                            else (getattr(j, "place", None) or "")
+                        ),
+                        "distance_km": (
+                            j.get("distance_km") if isinstance(j, dict) else getattr(j, "distance_km", None)
+                        ),
                         "daily_wage": int((j.get("daily_wage") if isinstance(j, dict) else j.daily_wage) or 0),
+                        "pay_unit": str((j.get("pay_unit") if isinstance(j, dict) else getattr(j, "pay_unit", "day")) or "day"),
+                        "monthly_salary": j.get("monthly_salary") if isinstance(j, dict) else getattr(j, "monthly_salary", None),
+                        "job_length": str((j.get("job_length") if isinstance(j, dict) else getattr(j, "job_length", "short")) or "short"),
+                        "training_given": bool(j.get("training_given") if isinstance(j, dict) else getattr(j, "training_given", False)),
+                        "employer_id": j.get("employer_id") if isinstance(j, dict) else getattr(j, "employer_id", None),
+                        "trust_score": j.get("trust_score") if isinstance(j, dict) else None,
                         "hours_per_day": float((j.get("hours_per_day") if isinstance(j, dict) else getattr(j, "hours_per_day", 8)) or 8),
                         "days_per_week": int((j.get("days_per_week") if isinstance(j, dict) else getattr(j, "days_per_week", 6)) or 6),
                     }
@@ -1896,6 +2107,45 @@ def _handle_menu_input(
             return make_step(call, "menu_job_item", value=serialized[0]["desc"])
 
         if d == "2":
+            app_rows = db.execute(
+                select(Application, Job)
+                .join(Job, Job.id == Application.job_id)
+                .where(Application.worker_id == worker.id)
+                .order_by(Application.created_at.desc(), Application.id.desc())
+                .limit(3)
+            ).all()
+            ctx.pop("complaint_app_id", None)
+            ctx.pop("complaint_job_code", None)
+            comp_choices: list[dict] = [
+                {"app_id": a.id, "job_code": j.job_code, "title": j.title}
+                for a, j in app_rows
+            ]
+            seen_comp_codes = {c["job_code"] for c in comp_choices if c.get("job_code")}
+            for sr in supabase_sync.fetch_worker_applications(worker.phone, limit=3):
+                jinfo = sr.get("jobs") or {}
+                scode = str(jinfo.get("job_code") or "")
+                if scode and scode not in seen_comp_codes:
+                    seen_comp_codes.add(scode)
+                    comp_choices.append(
+                        {"app_id": None, "job_code": scode, "title": str(jinfo.get("title") or "Job")}
+                    )
+            comp_choices = comp_choices[:3]
+            if len(comp_choices) > 1:
+                ctx["complaint_apps"] = comp_choices
+                call.context = ctx
+                call.step = "menu_complaint_job"
+                db.flush()
+                items = [
+                    (str(i + 1), f"{c['title']} ({c['job_code']})")
+                    for i, c in enumerate(comp_choices)
+                ]
+                return make_step(call, "menu_complaint_job", value=_press_list(items, lang))
+            if len(comp_choices) == 1:
+                if comp_choices[0]["app_id"]:
+                    ctx["complaint_app_id"] = comp_choices[0]["app_id"]
+                if comp_choices[0].get("job_code"):
+                    ctx["complaint_job_code"] = comp_choices[0]["job_code"]
+                call.context = ctx
             call.step = "menu_wage_issue"
             db.flush()
             return make_step(call)
@@ -1962,7 +2212,58 @@ def _handle_menu_input(
             db.flush()
             return make_step(call, "menu_apps", value=summary)
 
+        if d == "7":
+            matched = schemes.evaluated_for_worker(db, worker, lang, limit=5)
+            if not matched:
+                call.step = "menu_apps"
+                db.flush()
+                return make_step(call, "menu_no_schemes")
+            serialized_schemes = []
+            for s in matched:
+                cond_txt = str(s.get("condition_note") or "").strip() or schemes._l(s.get("eligibility") or {}, lang).strip()
+                elig_note = schemes.condition_prefix(lang, cond_txt)
+                serialized_schemes.append(
+                    {
+                        "id": s["id"],
+                        "desc": schemes.voice_description(s, lang),
+                        "scheme": schemes._l(s.get("name") or {}, lang),
+                        "summary": schemes._l(s.get("summary") or {}, lang),
+                        "eligibility_note": elig_note,
+                        "where": schemes._l(s.get("where") or {}, lang),
+                    }
+                )
+            ctx["schemes"] = serialized_schemes
+            ctx["scheme_idx"] = 0
+            call.context = ctx
+            call.step = "menu_schemes"
+            schemes.send_scheme_detail_sms(db, worker, serialized_schemes[0], lang)
+            db.flush()
+            return make_step(call, "menu_scheme_item", value=serialized_schemes[0]["desc"])
+
         return make_step(call, "menu", value=worker_name)
+
+    if step == "menu_schemes":
+        items = ctx.get("schemes") or []
+        idx = int(ctx.get("scheme_idx", 0))
+        if d == "1":
+            if idx + 1 < len(items):
+                new_ctx = dict(ctx)
+                new_ctx["scheme_idx"] = idx + 1
+                call.context = new_ctx
+                schemes.send_scheme_detail_sms(db, worker, items[idx + 1], lang)
+                db.flush()
+                return make_step(call, "menu_scheme_item", value=items[idx + 1]["desc"])
+            call.step = "menu_apps"
+            db.flush()
+            return make_step(call, "menu_no_schemes")
+        if d == "2" and idx < len(items):
+            schemes.send_scheme_detail_sms(db, worker, items[idx], lang)
+            call.step = "menu_apps"
+            db.flush()
+            return make_step(call, "menu_scheme_sms_sent")
+        call.step = "menu"
+        db.flush()
+        return make_step(call, value=worker_name)
 
     if step == "menu_edit":
         edit_map = {
@@ -2073,6 +2374,11 @@ def _handle_menu_input(
                     call.step = "menu_apps"
                     db.flush()
                     return make_step(call, "menu_job_full")
+                conflict = matching.hired_conflict(db, worker, job)
+                if conflict is not None:
+                    call.step = "menu_apps"
+                    db.flush()
+                    return make_step(call, "menu_already_hired", value=f"{conflict['job_code']} ({conflict['title']})")
                 emp = db.get(Employer, job.employer_id)
                 _ensure_alert_before_apply(db, worker, job)
                 applications.apply(db, worker.id, jid, "call")
@@ -2086,13 +2392,15 @@ def _handle_menu_input(
                     job_id=jid,
                     worker_id=worker.id,
                 )
-                sms.send_sms(
+                bname = emp.business_name if emp else "Employer"
+                _send_applied_sms_if_missing(
                     db,
-                    worker.phone,
-                    "applied",
+                    worker,
+                    jid,
+                    job.job_code,
+                    bname,
                     lang,
-                    {"job_code": job.job_code, "business": emp.business_name if emp else "Employer"},
-                    job_id=jid,
+                    job_params=_applied_job_params(job, bname, matching.place_name(db, job)),
                 )
             else:
                 supa_job = supabase_sync.find_job_by_code(jcode) if jcode else None
@@ -2100,15 +2408,22 @@ def _handle_menu_input(
                     call.step = "menu_apps"
                     db.flush()
                     return make_step(call, "menu_job_full")
+                conflict = matching.hired_conflict(db, worker, supa_job or jobs[idx])
+                if conflict is not None:
+                    call.step = "menu_apps"
+                    db.flush()
+                    return make_step(call, "menu_already_hired", value=f"{conflict['job_code']} ({conflict['title']})")
                 supabase_sync.decrement_job_openings(jcode)
                 supabase_sync.push_application(worker, jcode, "call")
                 log_event(db, "consent", "call_apply_supabase", {"job_code": jcode}, worker_id=worker.id)
+                job_src = supa_job or jobs[idx]
+                bname = supabase_sync.get_employer_name(job_src.get("employer_id"))
                 sms.send_sms(
                     db,
                     worker.phone,
                     "applied",
                     lang,
-                    {"job_code": jcode, "business": "Kaam Line Employer"},
+                    {"job_code": jcode, **_applied_job_params(job_src, bname, worker.address_text or "")},
                 )
             call.step = "menu_apps"
             db.flush()
@@ -2126,23 +2441,59 @@ def _handle_menu_input(
         if d == "3" and idx < len(jobs):
             cur = jobs[idx]
             jid = int(cur.get("id") or 0)
-            local_job = db.get(Job, jid) if jid else None
-            sms.send_sms(
-                db,
-                worker.phone,
-                "job_alert",
-                lang,
-                {
-                    "job_code": cur.get("job_code", ""),
-                    "title": cur.get("title", "Helper"),
-                    "wage": int(cur.get("daily_wage") or 0),
-                    "hours": float(cur.get("hours_per_day") or 8),
-                    "days": int(cur.get("days_per_week") or 6),
-                    "village": worker.address_text or worker.pincode or "Near you",
-                    "km": 2,
-                },
-                job_id=local_job.id if local_job is not None else None,
-            )
+            jcode = str(cur.get("job_code") or "")
+            local_job = db.scalar(select(Job).where(Job.job_code == jcode)) if jcode else (db.get(Job, jid) if jid else None)
+            if local_job is not None:
+                emp = db.get(Employer, local_job.employer_id)
+                dist = _haversine_km(db, worker.pincode, local_job.pincode)
+                km_val = f"{round(float(dist), 1):g}" if dist is not None else f"{round(float(cur.get('distance_km') or 2), 1):g}"
+                sms.send_sms(
+                    db,
+                    worker.phone,
+                    "job_alert",
+                    lang,
+                    {
+                        "job_code": local_job.job_code,
+                        "title": local_job.title,
+                        "category": local_job.category,
+                        "wage": local_job.daily_wage,
+                        "pay_unit": getattr(local_job, "pay_unit", "day"),
+                        "monthly_salary": getattr(local_job, "monthly_salary", None),
+                        "pay": matching.pay_words(local_job, lang),
+                        "hours": f"{float(local_job.hours_per_day):g}",
+                        "days": int(local_job.days_per_week),
+                        "village": matching.place_name(db, local_job),
+                        "km": km_val,
+                        "trust": emp.trust_score if emp else 80,
+                        "trust_note": matching.trust_sentence(emp.trust_score if emp else 80, lang),
+                        "job_length": getattr(local_job, "job_length", "short"),
+                        "training_given": getattr(local_job, "training_given", False),
+                    },
+                    job_id=local_job.id,
+                )
+            else:
+                km_raw = cur.get("distance_km")
+                km_val = f"{round(float(km_raw), 1):g}" if km_raw is not None else "2"
+                sms.send_sms(
+                    db,
+                    worker.phone,
+                    "job_alert",
+                    lang,
+                    {
+                        "job_code": jcode,
+                        "title": cur.get("title", "Helper"),
+                        "category": cur.get("category", ""),
+                        "wage": int(cur.get("daily_wage") or 0),
+                        "pay_unit": cur.get("pay_unit", "day"),
+                        "monthly_salary": cur.get("monthly_salary"),
+                        "hours": f"{float(cur.get('hours_per_day') or 8):g}",
+                        "days": int(cur.get("days_per_week") or 6),
+                        "village": cur.get("place") or worker.address_text or worker.pincode or "Near you",
+                        "km": km_val,
+                        "job_length": cur.get("job_length", "short"),
+                        "training_given": bool(cur.get("training_given", False)),
+                    },
+                )
             call.step = "menu_apps"
             db.flush()
             return make_step(call, "menu_sms_sent")
@@ -2186,6 +2537,14 @@ def _handle_menu_input(
             alert_txt = "and was sent to your number" if alerted else "but was not sent to your number"
             msg = f"Job {code} ({job.title}, {pay_str}{extra_str}) is real, status {job.status}, {alert_txt}"
             checked = {"id": job.id, "job_code": code}
+        if checked:
+            conflict = matching.hired_conflict(db, worker, job if job is not None else sb_job)
+            if conflict is not None:
+                msg += (
+                    f". ध्यान दें: आप पहले से काम {conflict['job_code']} ({conflict['title']}) पर नियुक्त हैं"
+                    if lang == "hi-IN"
+                    else f". Note: you are already hired for job {conflict['job_code']} ({conflict['title']})"
+                )
         ctx["checked_job"] = checked
         call.context = ctx
         call.step = "menu_code_result"
@@ -2209,18 +2568,25 @@ def _handle_menu_input(
                     call.step = "menu_apps"
                     db.flush()
                     return make_step(call, "menu_job_full")
+                conflict = matching.hired_conflict(db, worker, job)
+                if conflict is not None:
+                    call.step = "menu_apps"
+                    db.flush()
+                    return make_step(call, "menu_already_hired", value=f"{conflict['job_code']} ({conflict['title']})")
                 emp = db.get(Employer, job.employer_id)
                 _ensure_alert_before_apply(db, worker, job)
                 applications.apply(db, worker.id, jid, "call")
                 db.flush()
                 supabase_sync.push_application(worker, job.job_code, "call")
-                sms.send_sms(
+                bname = emp.business_name if emp else "Employer"
+                _send_applied_sms_if_missing(
                     db,
-                    worker.phone,
-                    "applied",
+                    worker,
+                    jid,
+                    job.job_code,
+                    bname,
                     lang,
-                    {"job_code": job.job_code, "business": emp.business_name if emp else "Employer"},
-                    job_id=jid,
+                    job_params=_applied_job_params(job, bname, matching.place_name(db, job)),
                 )
             else:
                 supa_job = supabase_sync.find_job_by_code(jcode)
@@ -2232,15 +2598,21 @@ def _handle_menu_input(
                     call.step = "menu_apps"
                     db.flush()
                     return make_step(call, "menu_job_full")
+                conflict = matching.hired_conflict(db, worker, supa_job)
+                if conflict is not None:
+                    call.step = "menu_apps"
+                    db.flush()
+                    return make_step(call, "menu_already_hired", value=f"{conflict['job_code']} ({conflict['title']})")
                 supabase_sync.decrement_job_openings(jcode)
                 supabase_sync.push_application(worker, jcode, "call")
                 log_event(db, "consent", "call_apply_supabase", {"job_code": jcode}, worker_id=worker.id)
+                bname = supabase_sync.get_employer_name(supa_job.get("employer_id"))
                 sms.send_sms(
                     db,
                     worker.phone,
                     "applied",
                     lang,
-                    {"job_code": jcode, "business": "Kaam Line Employer"},
+                    {"job_code": jcode, **_applied_job_params(supa_job, bname, worker.address_text or "")},
                 )
             call.step = "menu_apps"
             db.flush()
@@ -2249,8 +2621,35 @@ def _handle_menu_input(
         db.flush()
         return make_step(call, value=worker_name)
 
+    if step == "menu_complaint_job":
+        choices = ctx.get("complaint_apps") or []
+        if d == "0":
+            ctx.pop("complaint_app_id", None)
+            ctx.pop("complaint_job_code", None)
+            call.context = ctx
+            call.step = "menu_wage_issue"
+            db.flush()
+            return make_step(call)
+        if d.isdigit() and 1 <= int(d) <= len(choices):
+            picked = choices[int(d) - 1]
+            if picked.get("app_id"):
+                ctx["complaint_app_id"] = int(picked["app_id"])
+            else:
+                ctx.pop("complaint_app_id", None)
+            if picked.get("job_code"):
+                ctx["complaint_job_code"] = str(picked["job_code"])
+            call.context = ctx
+            call.step = "menu_wage_issue"
+            db.flush()
+            return make_step(call)
+        items = [(str(i + 1), f"{c['title']} ({c['job_code']})") for i, c in enumerate(choices)]
+        return make_step(call, "menu_complaint_job", value=_press_list(items, lang))
+
     if step == "menu_wage_issue":
         import random
+
+        if not spoken and d not in {"1", "2", "3"}:
+            return make_step(call, "menu_wage_issue")
 
         if spoken and d not in {"1", "2", "3"}:
             classified = nlu.classify_complaint(spoken, lang)
@@ -2267,22 +2666,70 @@ def _handle_menu_input(
                 else "Your complaint has been recorded."
             )
         comp_code = str(random.randint(1000, 9999))
-        app_row = db.scalar(
-            select(Application)
-            .where(Application.worker_id == worker.id)
-            .order_by(Application.created_at.desc())
-            .limit(1)
+        selected_app_id = ctx.get("complaint_app_id")
+        selected_job_code = ctx.get("complaint_job_code")
+        app_row = (
+            db.scalar(
+                select(Application).where(
+                    Application.id == int(selected_app_id),
+                    Application.worker_id == worker.id,
+                )
+            )
+            if selected_app_id
+            else db.scalar(
+                select(Application)
+                .where(Application.worker_id == worker.id)
+                .order_by(Application.created_at.desc())
+                .limit(1)
+            )
         )
+        complaint_id: int | None = None
+        pre_hire = False
         if app_row is not None:
-            if any(k in spoken.lower() for k in ("paise", "money", "fee", "deposit", "पैसे", "रुपये मांग")):
-                complaints.file_complaint(db, app_row.id, "asked_money", summary)
+            asked_money = any(k in spoken.lower() for k in ("paise", "money", "fee", "deposit", "पैसे", "रुपये मांग"))
+            comp_kind = "asked_money" if asked_money else outcome
+            if app_row.status in complaints.WORKED_STATUSES:
+                try:
+                    if asked_money:
+                        c = complaints.file_complaint(db, app_row.id, "asked_money", summary)
+                        complaint_id = c.id if c else None
+                    else:
+                        complaints.record_outcome(db, app_row.id, "job_end", outcome, summary)
+                    if complaint_id is None:
+                        c_existing = db.scalar(
+                            select(Complaint.id)
+                            .where(Complaint.application_id == app_row.id, Complaint.kind == comp_kind)
+                            .order_by(Complaint.id.desc())
+                            .limit(1)
+                        )
+                        complaint_id = c_existing
+                except ApiError:
+                    pre_hire = True
             else:
-                complaints.record_outcome(db, app_row.id, "job_end", outcome, summary)
+                pre_hire = True
+                log_event(
+                    db,
+                    "fraud_shield",
+                    "prehire_complaint",
+                    {"complaint_code": comp_code, "application_id": app_row.id, "kind": comp_kind, "summary": summary},
+                    job_id=app_row.job_id,
+                    worker_id=worker.id,
+                )
         log_event(
             db,
             "followup",
             "ivr_wage_issue",
-            {"complaint_code": comp_code, "outcome": outcome, "summary": summary, "status": "open"},
+            {
+                "complaint_code": comp_code,
+                "complaint_id": complaint_id,
+                "application_id": app_row.id if app_row is not None else None,
+                "job_code": selected_job_code,
+                "pre_hire": pre_hire,
+                "outcome": outcome,
+                "summary": summary,
+                "status": "open",
+            },
+            job_id=app_row.job_id if app_row is not None else None,
             worker_id=worker.id,
         )
         sms_body = (
@@ -2301,13 +2748,10 @@ def _handle_menu_input(
         return make_step(call, "menu_issue_saved", value=full_reply, transcript=spoken or None)
 
     if step == "menu_check_complaint":
-        code = d[:4]
-        ev = db.scalar(
-            select(AgentEvent)
-            .where(AgentEvent.worker_id == worker.id, AgentEvent.action == "ivr_wage_issue")
-            .order_by(AgentEvent.id.desc())
-            .limit(20)
-        )
+        raw_code = "".join(ch for ch in (d or spoken or "") if ch.isdigit())
+        if len(raw_code) < 4:
+            return make_step(call, "menu_check_complaint")
+        code = raw_code[:4]
         matched_ev = None
         for row in db.scalars(
             select(AgentEvent)
@@ -2325,15 +2769,28 @@ def _handle_menu_input(
             )
         else:
             det = matched_ev.detail or {}
-            status_txt = str(det.get("status") or "open")
-            comp_row = db.scalar(
-                select(Complaint)
-                .join(Application, Application.id == Complaint.application_id)
-                .where(Application.worker_id == worker.id)
-                .order_by(Complaint.id.desc())
-                .limit(1)
+            comp_row = None
+            comp_id = det.get("complaint_id")
+            if comp_id:
+                comp_row = db.get(Complaint, int(comp_id))
+            elif det.get("application_id"):
+                comp_row = db.scalar(
+                    select(Complaint)
+                    .where(Complaint.application_id == int(det["application_id"]))
+                    .order_by(Complaint.id.desc())
+                    .limit(1)
+                )
+            supa_comp = supabase_sync.fetch_latest_complaint_reply(worker.phone) if comp_row is None else None
+            status_txt = (
+                comp_row.status
+                if comp_row is not None
+                else str((supa_comp or {}).get("status") or det.get("status") or "open")
             )
-            emp_reply = comp_row.employer_reply if comp_row and comp_row.employer_reply else None
+            emp_reply = (
+                comp_row.employer_reply
+                if comp_row and comp_row.employer_reply
+                else (supa_comp.get("employer_reply") if supa_comp else None)
+            )
             if emp_reply:
                 msg = (
                     f"शिकायत कोड {code} की स्थिति {status_txt} है। जवाब: {emp_reply}"
@@ -2370,11 +2827,26 @@ def _handle_menu_input(
             db.add(ConsentLog(worker_id=worker.id, purpose="delete_data", channel="call"))
             worker.name = None
             worker.address_text = None
+            worker.pincode = None
             worker.safety_word = None
             worker.categories = []
+            worker.max_km = 10
+            worker.min_daily_wage = 0
+            worker.is_adult = False
+            worker.iti_verified = False
             worker.status = "deleted"
+            for prev_call in db.scalars(select(Call).where(Call.phone == worker.phone)).all():
+                prev_ctx = dict(prev_call.context or {})
+                prev_call.context = {"lang": prev_ctx.get("lang", lang)}
+            for msg_row in db.scalars(select(Message).where(Message.phone == worker.phone)).all():
+                msg_row.body = "[deleted by user]"
+            for ev_row in db.scalars(select(AgentEvent).where(AgentEvent.worker_id == worker.id)).all():
+                if isinstance(ev_row.detail, dict) and "phone" in ev_row.detail:
+                    cleaned = dict(ev_row.detail)
+                    cleaned.pop("phone", None)
+                    ev_row.detail = cleaned
             supabase_sync.push_worker(worker)
-            log_event(db, "consent", "worker_deleted_data", {"phone": worker.phone}, worker_id=worker.id)
+            log_event(db, "consent", "worker_deleted_data", {"worker_id": worker.id}, worker_id=worker.id)
             return _end_call(call, "deleted_done")
         call.step = "menu"
         db.flush()
@@ -2400,19 +2872,15 @@ def _handle_followup_input(db: Session, call: Call, ctx: dict, d: str) -> dict:
     kind = ctx.get("kind", "job_end")
     if app_id is not None:
         app_id_int = int(app_id)
-        complaints.record_outcome(db, app_id_int, kind, outcome, "Reported on follow-up call")
-        fu = db.scalar(
-            select(FollowUp).where(FollowUp.application_id == app_id_int, FollowUp.kind == kind)
-        )
-        if fu is not None and fu.answered_at is None:
-            fu.outcome = outcome
-            fu.answered_at = datetime.now(timezone.utc)
-        if outcome != "all_good":
-            existing_c = db.scalar(
-                select(Complaint).where(Complaint.application_id == app_id_int, Complaint.kind == outcome)
+        try:
+            complaints.record_outcome(db, app_id_int, kind, outcome, "Reported on follow-up call")
+        except ApiError:
+            log_event(
+                db,
+                "followup",
+                "followup_outcome_unhired",
+                {"application_id": app_id_int, "kind": kind, "outcome": outcome},
             )
-            if existing_c is None:
-                db.add(Complaint(application_id=app_id_int, kind=outcome, note="Reported on follow-up call"))
         log_event(
             db,
             "followup",
@@ -2460,32 +2928,41 @@ def _handle_job_reminder_input(db: Session, call: Call, ctx: dict, lang: str, d:
         if job is not None:
             if job.status != "published" or (job.openings or 0) <= 0:
                 return _end_call(call, "menu_job_full")
+            conflict = matching.hired_conflict(db, worker, job)
+            if conflict is not None:
+                return _end_call(call, "menu_already_hired", value=f"{conflict['job_code']} ({conflict['title']})")
             emp = db.get(Employer, job.employer_id)
             _ensure_alert_before_apply(db, worker, job)
             applications.apply(db, worker.id, job.id, "call")
             db.flush()
             supabase_sync.push_application(worker, job.job_code, "call")
-            sms.send_sms(
+            bname = emp.business_name if emp else "Employer"
+            _send_applied_sms_if_missing(
                 db,
-                worker.phone,
-                "applied",
+                worker,
+                job.id,
+                job.job_code,
+                bname,
                 lang,
-                {"job_code": job.job_code, "business": emp.business_name if emp else "Employer"},
-                job_id=job.id,
+                job_params=_applied_job_params(job, bname, matching.place_name(db, job)),
             )
             return _end_call(call, "menu_applied_end")
         supa_job = supabase_sync.find_job_by_code(jcode)
         if supa_job is None or supa_job.get("status") != "published" or int(supa_job.get("openings") or 0) <= 0:
             return _end_call(call, "menu_job_full")
+        conflict = matching.hired_conflict(db, worker, supa_job)
+        if conflict is not None:
+            return _end_call(call, "menu_already_hired", value=f"{conflict['job_code']} ({conflict['title']})")
         supabase_sync.decrement_job_openings(jcode)
         supabase_sync.push_application(worker, jcode, "call")
         log_event(db, "consent", "call_apply_supabase", {"job_code": jcode}, worker_id=worker.id)
+        bname = supabase_sync.get_employer_name(supa_job.get("employer_id"))
         sms.send_sms(
             db,
             worker.phone,
             "applied",
             lang,
-            {"job_code": jcode, "business": "Kaam Line Employer"},
+            {"job_code": jcode, **_applied_job_params(supa_job, bname, worker.address_text or "")},
         )
         return _end_call(call, "menu_applied_end")
     if d == "2":
@@ -2553,11 +3030,14 @@ def trigger_job_reminders(db: Session, delay_seconds: int = 3600, phone: str | N
             j = db.get(Job, msg.job_id)
             if j is not None:
                 title, wage = j.title, j.daily_wage
+            sb = None
         else:
             sb = supabase_sync.find_job_by_code(code)
             if sb:
                 title = str(sb.get("title") or "Helper")
                 wage = int(sb.get("daily_wage") or 500)
+        if matching.hired_conflict(db, worker, alert_job or sb) is not None:
+            continue
         lang = worker.language or "hi-IN"
         name = worker.name or ("दोस्त" if lang == "hi-IN" else "Friend")
         if alert_job is not None:

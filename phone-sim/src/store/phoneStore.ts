@@ -388,14 +388,25 @@ export const usePhoneStore = create<PhoneStore>((set, get) => ({
 
     if (call.status === 'active' && !call.ended) clearSilenceTimer();
 
-    // Star while the call waits for speech: hear the question again
-    if (call.status === 'active' && call.expect === 'speech' && !call.ended && digit === '*' && call.callId !== null) {
-      stopPromptAudio();
-      set((s) => ({ call: { ...s.call, submitting: true } }));
-      sendCallInput(call.callId, { digit: '*' })
-        .then((step) => applyStep(step, set, get))
-        .catch(() => set((s) => ({ backendOnline: false, call: { ...s.call, submitting: false } })));
-      return;
+    // Star while the call waits for speech: hear the question again; hybrid speech+digit steps also accept digits
+    if (call.status === 'active' && call.expect === 'speech' && !call.ended) {
+      const hybridAllowed =
+        digit === '*' ||
+        (call.step === 'menu_wage_issue' && ['0', '1', '2', '3'].includes(digit)) ||
+        (call.step === 'work' && digit === '9');
+      if (hybridAllowed && call.callId !== null) {
+        stopPromptAudio();
+        set((s) => ({
+          call: { ...s.call, submitting: true },
+          transcript: digit === '*'
+            ? s.transcript
+            : [...s.transcript, { id: `${Date.now()}-dtmf`, who: 'worker', text: `Pressed ${digit}`, time: nowTime() }],
+        }));
+        sendCallInput(call.callId, { digit })
+          .then((step) => applyStep(step, set, get))
+          .catch(() => set((s) => ({ backendOnline: false, call: { ...s.call, submitting: false } })));
+        return;
+      }
     }
 
     // During active DTMF call step (barge-in: stop AI speech immediately)
@@ -743,6 +754,9 @@ export const usePhoneStore = create<PhoneStore>((set, get) => ({
         };
       }
       set(next);
+      if (state.unread_count > 0 && (get().smartApp === 'messages' || get().keypadScreen === 'inbox')) {
+        get().loadMessages();
+      }
       // Stand-in for the server's scheduler: an SMS left unanswered for the chosen time gets a reminder call.
       if (state.registered && call.status === 'idle' && Date.now() - lastReminderCheck > 10000) {
         lastReminderCheck = Date.now();

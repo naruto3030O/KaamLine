@@ -115,6 +115,95 @@ def jobs_clash(a: Job, b: Job) -> bool:
     return a0 <= b1 and b0 <= a1
 
 
+def _parse_date(val) -> date | None:
+    if isinstance(val, date):
+        return val
+    if isinstance(val, str) and val.strip():
+        try:
+            return date.fromisoformat(val.strip()[:10])
+        except ValueError:
+            return None
+    return None
+
+
+def _span_any(job_or_dict) -> tuple[date, date] | None:
+    if isinstance(job_or_dict, dict):
+        sd = _parse_date(job_or_dict.get("start_date"))
+        if sd is None:
+            return None
+        ed = _parse_date(job_or_dict.get("end_date"))
+        jl = str(job_or_dict.get("job_length") or "short")
+        return sd, (ed or (sd + timedelta(days=OPEN_ENDED_DAYS.get(jl, 7) - 1)))
+    if not getattr(job_or_dict, "start_date", None):
+        return None
+    return job_span(job_or_dict)
+
+
+def active_hired_jobs(db: Session, worker: Worker) -> list[dict]:
+    """Return all currently `hired` jobs for `worker` across local DB and Supabase."""
+    from app.services import supabase_sync
+
+    out: list[dict] = []
+    seen_codes: set[str] = set()
+    rows = db.scalars(
+        select(Job)
+        .join(Application, Application.job_id == Job.id)
+        .where(Application.worker_id == worker.id, Application.status == "hired")
+        .order_by(Application.id.desc())
+    ).all()
+    for h in rows:
+        code = str(h.job_code or "")
+        if code:
+            seen_codes.add(code)
+        out.append(
+            {
+                "id": h.id,
+                "job_code": code,
+                "title": h.title,
+                "start_date": h.start_date,
+                "end_date": h.end_date,
+                "job_length": getattr(h, "job_length", "short"),
+            }
+        )
+    for sj in supabase_sync.fetch_hired_jobs(worker.phone):
+        code = str(sj.get("job_code") or "")
+        if code and code in seen_codes:
+            continue
+        if code:
+            seen_codes.add(code)
+        out.append(sj)
+    return out
+
+
+def hired_conflict(
+    db: Session,
+    worker: Worker,
+    target_job=None,
+    *,
+    cached_hired: list[dict] | None = None,
+) -> dict | None:
+    """Return the active hired job dict if `worker` is already hired (overall or clashing with `target_job`)."""
+    hired_list = cached_hired if cached_hired is not None else active_hired_jobs(db, worker)
+    if not hired_list:
+        return None
+    if target_job is None:
+        h0 = hired_list[0]
+        return {"job_code": str(h0.get("job_code") or ""), "title": str(h0.get("title") or "Job")}
+    t_code = str(target_job.get("job_code") if isinstance(target_job, dict) else getattr(target_job, "job_code", "") or "")
+    t_span = _span_any(target_job)
+    for h in hired_list:
+        h_code = str(h.get("job_code") or "")
+        if t_code and h_code and t_code == h_code:
+            continue
+        h_span = _span_any(h)
+        if t_span is None or h_span is None:
+            return {"job_code": h_code, "title": str(h.get("title") or "Job")}
+        (a0, a1), (b0, b1) = h_span, t_span
+        if a0 <= b1 and b0 <= a1:
+            return {"job_code": h_code, "title": str(h.get("title") or "Job")}
+    return None
+
+
 def busy_on(db: Session, worker: Worker, job: Job) -> bool:
     """The worker is hired (and still working) on another job on some of the same days."""
     hired = db.scalars(select(Job).join(Application, Application.job_id == Job.id)

@@ -290,7 +290,9 @@ export function KeypadPhone() {
                 </div>
               ) : call.expect === 'speech' ? (
                 <div className="rounded bg-amber-500/15 px-2 py-1 text-center text-[10px] text-amber-200 ring-1 ring-amber-400/30">
-                  Speak / type in Demo Panel →
+                  {call.step === 'menu_wage_issue'
+                    ? 'Speak / type below OR press 1, 2, 3, 0'
+                    : 'Speak / type below ↓'}
                 </div>
               ) : null}
             </div>

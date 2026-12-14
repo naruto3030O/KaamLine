@@ -8,10 +8,10 @@ from app.core.auth import ApiError
 from app.core.config import settings
 from app.core.events import log_event
 from app.models import Application, Call, Employer, FollowUp, Job, Message, Worker
-from app.services import applications, complaints, supabase_sync
+from app.services import applications, complaints, matching, supabase_sync
 from app.services.templates import normalize_digits, render_template
 
-REPLYABLE_TEMPLATES = {"job_alert", "screening_invite", "followup_check", "screening_checkin", "job_groups"}
+REPLYABLE_TEMPLATES = {"job_alert", "screening_invite", "followup_check", "screening_checkin", "job_groups", "scheme_info"}
 
 _SMS_GROUP_ROLES = {
     "1": ("राजमिस्त्री, पेंटर, बढ़ई, वेल्डर, टाइल मिस्त्री", "Mason, Painter, Carpenter, Welder, Tile fitter"),
@@ -79,6 +79,16 @@ def _error_code(exc: Exception) -> str:
 def _apply_for_job(db: Session, worker: Worker, job: Job, lang: str) -> int:
     if job.status != "published" or (job.openings or 0) <= 0:
         return send_sms(db, worker.phone, "job_closed", lang, {"job_code": job.job_code}, job_id=job.id)
+    conflict = matching.hired_conflict(db, worker, job)
+    if conflict is not None:
+        return send_sms(
+            db,
+            worker.phone,
+            "already_hired",
+            lang,
+            {"hired_code": conflict["job_code"], "hired_title": conflict["title"]},
+            job_id=job.id,
+        )
     emp = db.get(Employer, job.employer_id)
     business = emp.business_name if emp else "Employer"
     try:
@@ -96,12 +106,34 @@ def _apply_for_job(db: Session, worker: Worker, job: Job, lang: str) -> int:
             job_id=job.id,
             worker_id=worker.id,
         )
+        existing_sms_id = db.scalar(
+            select(Message.id)
+            .where(
+                Message.phone == worker.phone,
+                Message.template == "applied",
+                Message.job_id == job.id,
+            )
+            .order_by(Message.id.desc())
+            .limit(1)
+        )
+        if existing_sms_id is not None:
+            return existing_sms_id
         return send_sms(
             db,
             worker.phone,
             "applied",
             lang,
-            {"job_code": job.job_code, "business": business},
+            {
+                "job_code": job.job_code,
+                "business": business,
+                "title": job.title,
+                "place": job.place or worker.address_text or worker.pincode or "",
+                "wage": job.daily_wage,
+                "pay_unit": getattr(job, "pay_unit", "day"),
+                "monthly_salary": getattr(job, "monthly_salary", None),
+                "hours": float(getattr(job, "hours_per_day", 8)),
+                "days": int(getattr(job, "days_per_week", 6)),
+            },
             job_id=job.id,
             application_id=app_id,
         )
@@ -111,6 +143,16 @@ def _apply_for_job(db: Session, worker: Worker, job: Job, lang: str) -> int:
             return send_sms(db, worker.phone, "job_closed", lang, {"job_code": job.job_code}, job_id=job.id)
         if "ALREADY_APPLIED" in code:
             return send_sms(db, worker.phone, "already_applied", lang, {"job_code": job.job_code}, job_id=job.id)
+        if "ALREADY_HIRED" in code:
+            conflict = matching.hired_conflict(db, worker, job) or {"job_code": "", "title": ""}
+            return send_sms(
+                db,
+                worker.phone,
+                "already_hired",
+                lang,
+                {"hired_code": conflict["job_code"], "hired_title": conflict["title"]},
+                job_id=job.id,
+            )
         return send_sms(db, worker.phone, "unknown_job", lang, {"job_code": job.job_code})
 
 
@@ -120,6 +162,15 @@ def _apply_supabase_job(db: Session, worker: Worker, job_code: str, lang: str) -
         return send_sms(db, worker.phone, "unknown_job", lang, {"job_code": job_code})
     if supa_job.get("status") != "published" or int(supa_job.get("openings") or 0) <= 0:
         return send_sms(db, worker.phone, "job_closed", lang, {"job_code": job_code})
+    conflict = matching.hired_conflict(db, worker, supa_job)
+    if conflict is not None:
+        return send_sms(
+            db,
+            worker.phone,
+            "already_hired",
+            lang,
+            {"hired_code": conflict["job_code"], "hired_title": conflict["title"]},
+        )
     supabase_sync.decrement_job_openings(job_code)
     supabase_sync.push_application(worker, job_code, "sms")
     log_event(
@@ -129,12 +180,23 @@ def _apply_supabase_job(db: Session, worker: Worker, job_code: str, lang: str) -
         {"job_code": job_code},
         worker_id=worker.id,
     )
+    business = supabase_sync.get_employer_name(supa_job.get("employer_id"))
     return send_sms(
         db,
         worker.phone,
         "applied",
         lang,
-        {"job_code": job_code, "business": "Kaam Line Employer"},
+        {
+            "job_code": job_code,
+            "business": business,
+            "title": supa_job.get("title") or "",
+            "place": supa_job.get("place") or supa_job.get("pincode") or "",
+            "wage": int(supa_job.get("daily_wage") or 0),
+            "pay_unit": supa_job.get("pay_unit") or "day",
+            "monthly_salary": supa_job.get("monthly_salary"),
+            "hours": float(supa_job.get("hours_per_day") or 8),
+            "days": int(supa_job.get("days_per_week") or 6),
+        },
     )
 
 
@@ -160,7 +222,7 @@ def handle_inbound_sms(db: Session, phone: str, raw_body: str) -> tuple[Message,
     if norm == "9":
         if worker is not None:
             worker.status = "paused"
-            log_event(db, "matching", "worker_paused_sms", {"phone": phone}, worker_id=worker.id)
+            log_event(db, "matching", "worker_paused_sms", {"worker_id": worker.id}, worker_id=worker.id)
         reply_id = send_sms(db, phone, "paused", lang, {})
     elif norm == "0":
         from app.services import shield
@@ -178,7 +240,7 @@ def handle_inbound_sms(db: Session, phone: str, raw_body: str) -> tuple[Message,
                 db,
                 "fraud_shield",
                 "sms_fraud_trigger",
-                {"phone": phone},
+                {"worker_id": worker.id if worker else None},
                 worker_id=worker.id if worker else None,
             )
         reply_id = send_sms(db, phone, "fraud_ack", lang, {})
@@ -227,6 +289,7 @@ def handle_inbound_sms(db: Session, phone: str, raw_body: str) -> tuple[Message,
         else:
             reply_id = send_sms(db, phone, "help", lang, {})
     elif norm in {"1", "2"}:
+        supabase_sync.sync_messages_for_phone(db, phone)
         latest = _latest_replyable(db, phone)
         if latest is not None and latest.template == "job_groups":
             roles_hi, roles_en = _SMS_GROUP_ROLES[norm]
@@ -238,6 +301,22 @@ def handle_inbound_sms(db: Session, phone: str, raw_body: str) -> tuple[Message,
             reply_id = send_sms(db, phone, "raw", lang, {"body": body})
         elif latest is None or worker is None:
             reply_id = send_sms(db, phone, "help", lang, {})
+        elif latest.template == "scheme_info":
+            if norm == "1":
+                from app.services import schemes
+
+                next_scheme = schemes.send_scheme_sms(db, worker)
+                if next_scheme is not None:
+                    reply_id = db.scalar(
+                        select(Message.id)
+                        .where(Message.phone == phone, Message.direction == "out", Message.template == "scheme_info")
+                        .order_by(Message.id.desc())
+                        .limit(1)
+                    )
+                else:
+                    reply_id = send_sms(db, phone, "no_more_schemes", lang, {})
+            else:
+                reply_id = send_sms(db, phone, "help", lang, {})
         elif latest.template == "job_alert":
             job = db.get(Job, latest.job_id) if latest.job_id is not None else None
             if job is not None:
@@ -249,7 +328,7 @@ def handle_inbound_sms(db: Session, phone: str, raw_body: str) -> tuple[Message,
             else:
                 import re
 
-                m = re.search(r"\b(\d{4})\b", latest.body or "")
+                m = re.search(r"\b(\d{4,6})-0[12]\b", latest.body or "") or re.search(r"\b(\d{4,6})\b", latest.body or "")
                 code = m.group(1) if m else ""
                 if norm == "1" and code:
                     local_by_code = db.scalar(select(Job).where(Job.job_code == code))
@@ -258,51 +337,129 @@ def handle_inbound_sms(db: Session, phone: str, raw_body: str) -> tuple[Message,
                     else:
                         reply_id = _apply_supabase_job(db, worker, code, lang)
                 elif norm == "2" and code:
-                    reply_id = send_sms(db, phone, "declined", lang, {"job_code": code})
+                    local_by_code = db.scalar(select(Job).where(Job.job_code == code))
+                    if local_by_code is not None:
+                        applications.decline(db, worker.id, local_by_code.id)
+                    reply_id = send_sms(
+                        db, phone, "declined", lang, {"job_code": code},
+                        job_id=local_by_code.id if local_by_code is not None else None,
+                    )
                 else:
                     reply_id = send_sms(db, phone, "help", lang, {})
-        elif latest.template == "screening_invite" and latest.application_id is not None:
-            app_row = db.get(Application, latest.application_id)
-            job = db.get(Job, app_row.job_id) if app_row else None
-            emp = db.get(Employer, job.employer_id) if job else None
-            bname = emp.business_name if emp else "Employer"
+        elif latest.template == "screening_invite":
+            if latest.application_id is not None:
+                app_row = db.get(Application, latest.application_id)
+                job = db.get(Job, app_row.job_id) if app_row else None
+                emp = db.get(Employer, job.employer_id) if job else None
+                bname = emp.business_name if emp else "Employer"
+                if norm == "1":
+                    conflict = matching.hired_conflict(db, worker, job)
+                    if conflict is not None:
+                        reply_id = send_sms(
+                            db,
+                            phone,
+                            "already_hired",
+                            lang,
+                            {"hired_code": conflict["job_code"], "hired_title": conflict["title"]},
+                            application_id=latest.application_id,
+                        )
+                    else:
+                        applications.confirm_screening(db, latest.application_id)
+                        place_part = f" ({job.village})" if getattr(job, "village", None) else ""
+                        emp_phone_part = (
+                            f", Contact: {emp.phone}"
+                            if emp is not None and emp.verification == "verified" and emp.phone
+                            else ""
+                        )
+                        reply_id = send_sms(
+                            db,
+                            phone,
+                            "screening_confirmed",
+                            lang,
+                            {"business": bname, "place_part": place_part, "emp_phone_part": emp_phone_part},
+                            application_id=latest.application_id,
+                        )
+                        due = (app_row.screening_at + timedelta(hours=2)) if (app_row and app_row.screening_at) else (datetime.now(timezone.utc) + timedelta(hours=2))
+                        log_event(
+                            db,
+                            "followup",
+                            "screening_checkin_scheduled",
+                            {"application_id": latest.application_id, "due_at": due.isoformat()},
+                            job_id=job.id if job else None,
+                            worker_id=worker.id,
+                        )
+                else:
+                    if job is not None:
+                        applications.decline(db, worker.id, job.id)
+                    reply_id = send_sms(
+                        db, phone, "screening_declined", lang, {"business": bname},
+                        application_id=latest.application_id,
+                    )
+            else:
+                if norm == "1":
+                    conflict = matching.hired_conflict(db, worker)
+                    if conflict is not None:
+                        reply_id = send_sms(
+                            db,
+                            phone,
+                            "already_hired",
+                            lang,
+                            {"hired_code": conflict["job_code"], "hired_title": conflict["title"]},
+                        )
+                    else:
+                        info = supabase_sync.respond_screening_in_supabase(phone, accept=True)
+                        bname = (info or {}).get("business") or "Kaam Line Employer"
+                        place_part = f" ({info['place']})" if info and info.get("place") else ""
+                        reply_id = send_sms(
+                            db, phone, "screening_confirmed", lang,
+                            {"business": bname, "place_part": place_part, "emp_phone_part": ""},
+                        )
+                else:
+                    info = supabase_sync.respond_screening_in_supabase(phone, accept=False)
+                    bname = (info or {}).get("business") or "Kaam Line Employer"
+                    reply_id = send_sms(db, phone, "screening_declined", lang, {"business": bname})
+        elif latest.template == "screening_checkin" and latest.application_id is not None:
             if norm == "1":
-                applications.confirm_screening(db, latest.application_id)
-                place_part = f" ({job.village})" if getattr(job, "village", None) else ""
-                emp_phone_part = (
-                    f", Contact: {emp.phone}"
-                    if emp is not None and emp.verification == "verified" and emp.phone
-                    else ""
-                )
-                reply_id = send_sms(
-                    db,
-                    phone,
-                    "screening_confirmed",
-                    lang,
-                    {"business": bname, "place_part": place_part, "emp_phone_part": emp_phone_part},
-                    application_id=latest.application_id,
-                )
-                due = (app_row.screening_at + timedelta(hours=2)) if (app_row and app_row.screening_at) else (datetime.now(timezone.utc) + timedelta(hours=2))
                 log_event(
                     db,
                     "followup",
-                    "screening_checkin_scheduled",
-                    {"application_id": latest.application_id, "due_at": due.isoformat()},
-                    job_id=job.id if job else None,
+                    "screening_checkin_ok",
+                    {"application_id": latest.application_id},
+                    job_id=latest.job_id,
                     worker_id=worker.id,
                 )
-            else:
-                if job is not None:
-                    applications.decline(db, worker.id, job.id)
-                reply_id = send_sms(
-                    db, phone, "screening_declined", lang, {"business": bname},
-                    application_id=latest.application_id,
-                )
-        elif latest.template == "screening_checkin" and latest.application_id is not None:
-            if norm == "1":
                 reply_id = send_sms(db, phone, "followup_good", lang, {}, application_id=latest.application_id)
             else:
-                complaints.record_outcome(db, latest.application_id, "screening_checkin", "unsafe_or_issue", "Screening check-in SMS reply 2")
+                app_row = db.get(Application, latest.application_id)
+                log_event(
+                    db,
+                    "followup",
+                    "screening_issue_reported",
+                    {"application_id": latest.application_id, "job_id": latest.job_id},
+                    job_id=latest.job_id,
+                    worker_id=worker.id,
+                )
+                if app_row is not None and app_row.status in complaints.WORKED_STATUSES:
+                    complaints.record_outcome(db, latest.application_id, "job_end", "unsafe", "Screening check-in SMS reply 2")
+                else:
+                    already_ringing = db.scalar(
+                        select(Call.id).where(Call.phone == phone, Call.status == "ringing").limit(1)
+                    )
+                    if already_ringing is None:
+                        db.add(
+                            Call(
+                                phone=phone,
+                                direction="out",
+                                purpose="menu",
+                                status="ringing",
+                                step="menu_wage_issue",
+                                context={
+                                    "lang": lang,
+                                    "worker_name": worker.name or "",
+                                    "complaint_app_id": latest.application_id,
+                                },
+                            )
+                        )
                 reply_id = send_sms(db, phone, "followup_calling", lang, {}, application_id=latest.application_id)
         elif latest.template == "followup_check" and latest.application_id is not None:
             fu = db.scalar(

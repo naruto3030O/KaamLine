@@ -32,12 +32,13 @@ VALID_CATEGORIES = {
 }
 
 
-def _openai_chat(url: str, api_key: str, model: str, prompt: str, *, json_mode: bool, timeout: float) -> str:
+def _openai_chat(url: str, api_key: str, model: str, prompt: str, *, json_mode: bool, timeout: float, max_tokens: int | None = None) -> str:
+    tokens = max_tokens if max_tokens is not None else (2048 if json_mode else 450)
     payload: dict[str, Any] = {
         "model": model,
         "messages": [{"role": "user", "content": prompt}],
         "temperature": 0.1,
-        "max_tokens": 450,
+        "max_tokens": tokens,
     }
     if json_mode:
         payload["response_format"] = {"type": "json_object"}
@@ -54,17 +55,17 @@ def _openai_chat(url: str, api_key: str, model: str, prompt: str, *, json_mode: 
     return str(choices[0].get("message", {}).get("content", "")).strip()
 
 
-def _llm_generate(prompt: str, *, json_mode: bool = False, timeout: float = 4.5) -> str:
+def _llm_generate(prompt: str, *, json_mode: bool = False, timeout: float = 4.5, max_tokens: int | None = None) -> str:
     """Call Groq when GROQ_API_KEY is set, NVIDIA NIM if NVIDIA_API_KEY is set, else local Ollama."""
     groq_key = os.getenv("GROQ_API_KEY", "").strip()
     if groq_key:
         model = os.getenv("GROQ_LLM_MODEL", DEFAULT_GROQ_MODEL).strip() or DEFAULT_GROQ_MODEL
-        return _openai_chat(GROQ_CHAT_URL, groq_key, model, prompt, json_mode=json_mode, timeout=timeout)
+        return _openai_chat(GROQ_CHAT_URL, groq_key, model, prompt, json_mode=json_mode, timeout=timeout, max_tokens=max_tokens)
 
     nvidia_key = os.getenv("NVIDIA_API_KEY", "").strip()
     if nvidia_key:
         model = os.getenv("NVIDIA_LLM_MODEL", DEFAULT_NVIDIA_MODEL).strip() or DEFAULT_NVIDIA_MODEL
-        return _openai_chat(NVIDIA_CHAT_URL, nvidia_key, model, prompt, json_mode=json_mode, timeout=timeout)
+        return _openai_chat(NVIDIA_CHAT_URL, nvidia_key, model, prompt, json_mode=json_mode, timeout=timeout, max_tokens=max_tokens)
 
     url = os.getenv("LOCAL_LLM_URL", "http://localhost:11434/api/generate")
     model = os.getenv("LOCAL_LLM_MODEL", "qwen2.5:3b")
@@ -508,3 +509,81 @@ def extract_daily_hours(text: str, lang: str = "hi-IN") -> int | None:
     except Exception as exc:
         log.warning("NLU daily hours extraction fallback: %s", exc)
     return None
+
+
+def evaluate_schemes_for_worker(
+    candidate_schemes: list[dict[str, Any]],
+    worker_profile: dict[str, Any],
+    lang: str = "hi-IN",
+) -> list[dict[str, Any]]:
+    """Evaluate scheme suitability and surface only non-obvious eligibility conditions via LLM."""
+    if not candidate_schemes:
+        return []
+
+    compact = []
+    for s in candidate_schemes[:6]:
+        name_map = s.get("name") or {}
+        sum_map = s.get("summary") or {}
+        elig_map = s.get("eligibility") or {}
+        where_map = s.get("where") or {}
+        compact.append(
+            {
+                "id": s.get("id"),
+                "name": name_map.get(lang) or name_map.get("hi-IN") or name_map.get("en-IN") or "",
+                "summary": sum_map.get(lang) or sum_map.get("hi-IN") or sum_map.get("en-IN") or "",
+                "eligibility": elig_map.get(lang) or elig_map.get("hi-IN") or elig_map.get("en-IN") or "",
+                "where": where_map.get(lang) or where_map.get("hi-IN") or where_map.get("en-IN") or "",
+            }
+        )
+
+    prompt = (
+        f"You are a Kaam Line welfare advisor speaking in {lang} (respectful 'आप', native script for Hindi/regional words, Latin script for English terms). "
+        f"Worker profile: {json.dumps(worker_profile, ensure_ascii=False)}. "
+        f"Candidate government schemes: {json.dumps(compact, ensure_ascii=False)}.\n"
+        "For each scheme:\n"
+        "1. Decide fit: 'likely' (profile already meets core criteria), 'check_condition' (depends on unknown special condition like land ownership, BPL card, women-only, 10th pass, age bracket, rural vs urban, etc.), or 'unlikely' (clearly contradicts profile).\n"
+        "2. Write 'condition_note': ONLY mention non-obvious / special eligibility criteria that CANNOT be inferred from the worker's profile (for example: 'only if farmland is in your family name — landless farm workers do not qualify', or 'only for age 18-40').\n"
+        "3. STRICTLY DO NOT mention basic universal documents/items people normally have (NEVER mention Aadhaar card, bank account, mobile number, passport photo, OTP).\n"
+        "4. Write 'pitch': ONE very short spoken sentence (under 20 words, NO URLs, NO Cyber Cafe address) giving ONLY the scheme name and 2-3 key points (main benefit + key special condition if any). Full details go in SMS.\n"
+        'Return STRICT JSON: {"schemes": [{"id": "...", "fit": "likely"|"check_condition"|"unlikely", "condition_note": "...", "pitch": "..."}]}'
+    )
+
+    by_id = {str(s.get("id")): dict(s) for s in candidate_schemes}
+    try:
+        raw = _llm_generate(prompt, json_mode=True, timeout=10.0)
+        data = json.loads(raw)
+        rows = data.get("schemes") if isinstance(data, dict) else None
+        if isinstance(rows, list) and rows:
+            out: list[dict[str, Any]] = []
+            seen: set[str] = set()
+            for r in rows:
+                if not isinstance(r, dict):
+                    continue
+                sid = str(r.get("id") or "")
+                fit = str(r.get("fit") or "check_condition")
+                if sid not in by_id or sid in seen or fit == "unlikely":
+                    continue
+                seen.add(sid)
+                item = by_id[sid]
+                cond = str(r.get("condition_note") or "").replace("*", "").replace("#", "").strip()
+                pitch = str(r.get("pitch") or "").replace("*", "").replace("#", "").strip()
+                item["fit"] = fit
+                item["condition_note"] = cond
+                if pitch:
+                    item["ai_pitch"] = pitch
+                out.append(item)
+            if out:
+                return out
+    except Exception as exc:
+        log.warning("NLU scheme eligibility evaluation fallback: %s", exc)
+
+    # Deterministic fallback using dataset's structured non-obvious eligibility text
+    fallback_out: list[dict[str, Any]] = []
+    for s in candidate_schemes[:6]:
+        item = dict(s)
+        elig_map = s.get("eligibility") or {}
+        cond = str(elig_map.get(lang) or elig_map.get("hi-IN") or elig_map.get("en-IN") or "").strip()
+        item["fit"] = "check_condition" if cond else "likely"
+        item["condition_note"] = cond
+        fallback_out.append(item)
+    return fallback_out

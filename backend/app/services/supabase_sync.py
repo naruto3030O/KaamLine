@@ -1,13 +1,17 @@
 """Supabase REST API integration for reading published jobs and pushing worker profiles."""
 import logging
 import os
+import time
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 import httpx
 from dotenv import load_dotenv
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
-from app.models import Worker
+from app.models import Message, Worker
 
 load_dotenv(Path(__file__).resolve().parents[3] / ".env", override=False)
 
@@ -240,7 +244,7 @@ def fetch_worker_applications(phone: str, limit: int = 5) -> list[dict[str, Any]
             headers=_headers(key),
             params={
                 "worker_id": f"eq.{wid}",
-                "select": "status,jobs(job_code,title)",
+                "select": "id,job_id,status,jobs(job_code,title,employer_id)",
                 "order": "id.desc",
                 "limit": str(limit),
             },
@@ -251,4 +255,229 @@ def fetch_worker_applications(phone: str, limit: int = 5) -> list[dict[str, Any]
         return rows if isinstance(rows, list) else []
     except Exception as exc:
         log.warning("Supabase fetch_worker_applications failed: %s", exc)
+        return []
+
+
+_EMP_NAME_CACHE: dict[int, str] = {}
+_MSG_SYNC_LAST: dict[str, float] = {}
+
+
+def get_employer_name(employer_id: int | None) -> str:
+    """Resolve employer business_name from Supabase `/rest/v1/employers` with short in-memory cache."""
+    if not employer_id:
+        return "Kaam Line Employer"
+    eid = int(employer_id)
+    if eid in _EMP_NAME_CACHE:
+        return _EMP_NAME_CACHE[eid]
+    url, key = _config()
+    if not url or not key or "PYTEST_CURRENT_TEST" in os.environ:
+        return "Kaam Line Employer"
+    try:
+        resp = httpx.get(
+            f"{url}/rest/v1/employers",
+            headers=_headers(key),
+            params={"id": f"eq.{eid}", "select": "business_name", "limit": "1"},
+            timeout=2.5,
+        )
+        resp.raise_for_status()
+        rows = resp.json()
+        if isinstance(rows, list) and rows and rows[0].get("business_name"):
+            name = str(rows[0]["business_name"]).strip()
+            _EMP_NAME_CACHE[eid] = name
+            return name
+    except Exception as exc:
+        log.warning("Supabase get_employer_name failed: %s", exc)
+    return "Kaam Line Employer"
+
+
+def sync_messages_for_phone(db: Session, phone: str, *, force: bool = False) -> int:
+    """Pull outbound SMS for `phone` from Supabase `/rest/v1/messages` so employer-site updates arrive in phone-sim."""
+    if "PYTEST_CURRENT_TEST" in os.environ and not force:
+        return 0
+    url, key = _config()
+    if not url or not key or not phone:
+        return 0
+    now_mono = time.monotonic()
+    last = _MSG_SYNC_LAST.get(phone, 0.0)
+    if not force and (now_mono - last) < 2.5:
+        return 0
+    _MSG_SYNC_LAST[phone] = now_mono
+
+    try:
+        resp = httpx.get(
+            f"{url}/rest/v1/messages",
+            headers=_headers(key),
+            params={
+                "phone": f"eq.{phone}",
+                "direction": "eq.out",
+                "select": "id,sender,body,language,template,read_at,created_at",
+                "order": "id.desc",
+                "limit": "25",
+            },
+            timeout=2.0,
+        )
+        resp.raise_for_status()
+        rows = resp.json()
+        if not isinstance(rows, list) or not rows:
+            return 0
+    except Exception as exc:
+        log.warning("Supabase sync_messages_for_phone failed: %s", exc)
+        return 0
+
+    existing_rows = db.execute(
+        select(Message.template, Message.body).where(Message.phone == phone, Message.direction == "out")
+    ).all()
+    seen_pairs = {(str(t or ""), str(b or "").strip()) for t, b in existing_rows}
+
+    inserted = 0
+    for row in reversed(rows):
+        body = str(row.get("body") or "").strip()
+        if not body:
+            continue
+        tpl = row.get("template")
+        key_pair = (str(tpl or ""), body)
+        if key_pair in seen_pairs:
+            continue
+        seen_pairs.add(key_pair)
+        created_at = datetime.now(timezone.utc)
+        raw_ts = row.get("created_at")
+        if raw_ts:
+            try:
+                created_at = datetime.fromisoformat(str(raw_ts).replace("Z", "+00:00"))
+            except ValueError:
+                pass
+        db.add(
+            Message(
+                phone=phone,
+                direction="out",
+                sender=str(row.get("sender") or "VM-KAAMLN-S"),
+                body=body,
+                language=str(row.get("language") or "hi-IN"),
+                template=str(tpl) if tpl else None,
+                read_at=None,
+                created_at=created_at,
+            )
+        )
+        inserted += 1
+    if inserted:
+        db.flush()
+    return inserted
+
+
+def respond_screening_in_supabase(phone: str, accept: bool) -> dict[str, Any] | None:
+    """Handle `1`/`2` reply to a Supabase-synced screening invite."""
+    url, key = _config()
+    if not url or not key or not phone or "PYTEST_CURRENT_TEST" in os.environ:
+        return None
+    try:
+        wid = _find_worker_id(url, key, phone)
+        if not wid:
+            return None
+        resp = httpx.get(
+            f"{url}/rest/v1/applications",
+            headers=_headers(key),
+            params={
+                "worker_id": f"eq.{wid}",
+                "status": "eq.screening",
+                "select": "id,job_id,jobs(employer_id,place,pincode)",
+                "order": "id.desc",
+                "limit": "1",
+            },
+            timeout=3.0,
+        )
+        resp.raise_for_status()
+        apps = resp.json()
+        if not isinstance(apps, list) or not apps:
+            return None
+        app = apps[0]
+        jinfo = app.get("jobs") or {}
+        bname = get_employer_name(jinfo.get("employer_id"))
+        if accept:
+            httpx.post(
+                f"{url}/rest/v1/consent_log",
+                headers=_headers(key, prefer="return=minimal"),
+                json={
+                    "worker_id": wid,
+                    "job_id": app.get("job_id"),
+                    "purpose": "screening_confirmed",
+                    "channel": "sms",
+                },
+                timeout=3.0,
+            )
+        else:
+            httpx.patch(
+                f"{url}/rest/v1/applications",
+                headers=_headers(key, prefer="return=minimal"),
+                params={"id": f"eq.{app['id']}"},
+                json={"status": "withdrawn"},
+                timeout=3.0,
+            )
+        return {"business": bname, "place": jinfo.get("place") or ""}
+    except Exception as exc:
+        log.warning("Supabase respond_screening_in_supabase failed: %s", exc)
+        return None
+
+
+def fetch_latest_complaint_reply(phone: str) -> dict[str, Any] | None:
+    """Check Supabase `complaints` for an employer reply to any of this worker's applications."""
+    url, key = _config()
+    if not url or not key or not phone or "PYTEST_CURRENT_TEST" in os.environ:
+        return None
+    try:
+        wid = _find_worker_id(url, key, phone)
+        if not wid:
+            return None
+        resp = httpx.get(
+            f"{url}/rest/v1/complaints",
+            headers=_headers(key),
+            params={
+                "select": "id,status,employer_reply,kind,applications!inner(worker_id)",
+                "applications.worker_id": f"eq.{wid}",
+                "order": "id.desc",
+                "limit": "1",
+            },
+            timeout=3.0,
+        )
+        resp.raise_for_status()
+        rows = resp.json()
+        if isinstance(rows, list) and rows:
+            return rows[0]
+    except Exception as exc:
+        log.warning("Supabase fetch_latest_complaint_reply failed: %s", exc)
+    return None
+
+
+def fetch_hired_jobs(phone: str) -> list[dict[str, Any]]:
+    """Fetch active `hired` applications + their job dates/title/code from Supabase for `phone`."""
+    url, key = _config()
+    if not url or not key or not phone or "PYTEST_CURRENT_TEST" in os.environ:
+        return []
+    try:
+        wid = _find_worker_id(url, key, phone)
+        if not wid:
+            return []
+        resp = httpx.get(
+            f"{url}/rest/v1/applications",
+            headers=_headers(key),
+            params={
+                "worker_id": f"eq.{wid}",
+                "status": "eq.hired",
+                "select": "id,job_id,jobs(id,job_code,title,start_date,end_date,job_length)",
+                "order": "id.desc",
+                "limit": "5",
+            },
+            timeout=2.5,
+        )
+        resp.raise_for_status()
+        rows = resp.json()
+        if not isinstance(rows, list):
+            return []
+        out = []
+        for r in rows:
+            j = r.get("jobs") or {}
+            if j:
+                out.append(j)
+        return out
+    except Exception as exc:
+        log.warning("Supabase fetch_hired_jobs failed: %s", exc)
         return []

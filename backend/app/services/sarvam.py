@@ -45,7 +45,7 @@ def _resolve_tts_voice(lang: str, speaker: str) -> tuple[str, str]:
 def tts_cache_key(text: str, lang: str, speaker: str = DEFAULT_SPEAKER, model: str | None = None) -> str:
     """Deterministic SHA-256 cache key for (text, language, voice, model)."""
     m = model or settings.SARVAM_TTS_MODEL
-    payload = f"{text}|{lang}|{speaker}|{m}".encode("utf-8")
+    payload = f"{text}|{lang}|{speaker}|{m}|stable_v2".encode("utf-8")
     return hashlib.sha256(payload).hexdigest()[:24]
 
 
@@ -93,35 +93,40 @@ def tts(text: str, lang: str, speaker: str = DEFAULT_SPEAKER) -> str | None:
     if settings.SPEECH_MODE != "sarvam" or not settings.SARVAM_API_KEY:
         return None
 
-    try:
-        tts_payload: dict = {
-            "text": text[:2500],
-            "model": effective_model,
-            "target_language_code": lang,
-            "speaker": effective_speaker,
-            "speech_sample_rate": 16000,
-            "output_audio_codec": "wav",
-            "temperature": 0.8,
-            "pace": 0.97,
-        }
-        if "v4" in effective_model:
-            tts_payload["pitch"] = 0.05
-        resp = httpx.post(
-            f"{SARVAM_BASE}/text-to-speech",
-            headers={"api-subscription-key": settings.SARVAM_API_KEY},
-            json=tts_payload,
-            timeout=15.0,
-        )
-        resp.raise_for_status()
-        audios = resp.json().get("audios") or []
-        if not audios:
-            return None
-        audio_bytes = base64.b64decode(audios[0])
-        out_path.write_bytes(audio_bytes)
-        return f"/api/phone/audio/{key}"
-    except Exception as exc:
-        log.warning("Sarvam TTS fallback to browser voice: %s", exc)
-        return None
+    attempts = [(effective_model, effective_speaker)]
+    if effective_model != "bulbul:v3" or effective_speaker != DEFAULT_SPEAKER:
+        attempts.append(("bulbul:v3", DEFAULT_SPEAKER))
+
+    for attempt_model, attempt_speaker in attempts:
+        try:
+            tts_payload: dict = {
+                "text": text[:2500],
+                "model": attempt_model,
+                "target_language_code": lang,
+                "speaker": attempt_speaker,
+                "speech_sample_rate": 16000,
+                "output_audio_codec": "wav",
+                "temperature": 0.25,
+                "pace": 0.98,
+            }
+            if "v4" in attempt_model:
+                tts_payload["pitch"] = 0.0
+            resp = httpx.post(
+                f"{SARVAM_BASE}/text-to-speech",
+                headers={"api-subscription-key": settings.SARVAM_API_KEY},
+                json=tts_payload,
+                timeout=15.0,
+            )
+            resp.raise_for_status()
+            audios = resp.json().get("audios") or []
+            if not audios:
+                continue
+            audio_bytes = base64.b64decode(audios[0])
+            out_path.write_bytes(audio_bytes)
+            return f"/api/phone/audio/{key}"
+        except Exception as exc:
+            log.warning("Sarvam TTS attempt (%s/%s) failed: %s", attempt_model, attempt_speaker, exc)
+    return None
 
 
 def tts_joined(parts: list[tuple[str, str]]) -> str | None:
@@ -177,11 +182,10 @@ def stream_tts_chunks(text: str, lang: str, speaker: str = DEFAULT_SPEAKER):
         "speaker": effective_speaker,
         "speech_sample_rate": 16000,
         "output_audio_codec": "mp3",
-        "temperature": 0.8,
-        "pace": 0.97,
+        "temperature": 0.25,
+        "pace": 0.98,
     }
     if "v4" in effective_model:
-        tts_payload["pitch"] = 0.05
         tts_payload["pitch"] = 0.0
     with httpx.stream(
         "POST",

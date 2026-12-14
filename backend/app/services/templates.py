@@ -80,14 +80,58 @@ TEMPLATES: dict[str, dict[str, str]] = {
     },
     # Added by A (2026-12-13): a government scheme that fits the worker (app/services/schemes.py).
     "scheme_info": {
-        "en-IN": ("Kaam Line, a government scheme for you: {scheme}. {summary} To apply: {where}. "
-                  "It is free; never pay an agent for it."),
-        "hi-IN": ("काम लाइन, आपके लिए सरकारी योजना: {scheme}। {summary} आवेदन: {where}। "
-                  "यह मुफ़्त है, इसके लिए किसी एजेंट को पैसे न दें।"),
+        "en-IN": (
+            "Kaam Line, a government scheme for you: {scheme}. {summary}{eligibility_note} "
+            "Apply via {where}. Free info; never pay an agent. Reply 1 for next scheme."
+        ),
+        "hi-IN": (
+            "काम लाइन, आपके लिए सरकारी योजना: {scheme}। {summary}{eligibility_note} "
+            "आवेदन: {where}। यह मुफ़्त है, किसी एजेंट को पैसे न दें। अगली योजना के लिए 1 भेजें।"
+        ),
+        "bn-IN": (
+            "কাম লাইন, আপনার জন্য সরকারি প্রকল্প: {scheme}। {summary}{eligibility_note} "
+            "আবেদন: {where}। এটি বিনামূল্যে, এজেন্টকে টাকা দেবেন না। পরের প্রকল্পের জন্য 1 পাঠান।"
+        ),
+        "ta-IN": (
+            "காம் லைன், உங்களுக்கான அரசுத் திட்டம்: {scheme}. {summary}{eligibility_note} "
+            "விண்ணப்பம்: {where}. இலவசம்; யாருக்கும் பணம் கொடுக்காதீர்கள். அடுத்த திட்டத்திற்கு 1 அனுப்பவும்."
+        ),
+        "te-IN": (
+            "కామ్ లైన్, మీ కోసం ప్రభుత్వ పథకం: {scheme}. {summary}{eligibility_note} "
+            "దరఖాస్తు: {where}. ఉచితం; ఎవరికీ డబ్బు ఇవ్వకండి. తదుపరి పథకానికి 1 పంపండి."
+        ),
+        "kn-IN": (
+            "ಕಾಮ್ ಲೈನ್, ನಿಮಗಾಗಿ ಸರ್ಕಾರಿ ಯೋಜನೆ: {scheme}. {summary}{eligibility_note} "
+            "ಅರ್ಜಿ: {where}. ಉಚಿತ ಮಾಹಿತಿ; ಏಜೆಂಟರಿಗೆ ಹಣ ನೀಡಬೇಡಿ. ಮುಂದಿನ ಯೋಜನೆಗೆ 1 ಕಳುಹಿಸಿ."
+        ),
+        "ml-IN": (
+            "കാം ലൈൻ, നിങ്ങൾക്കുള്ള സർക്കാർ പദ്ധതി: {scheme}. {summary}{eligibility_note} "
+            "അപേക്ഷ: {where}. സൗജന്യമാണ്; ഏജന്റുമാർക്ക് പണം നൽകരുത്. അടുത്ത പദ്ധതിക്ക് 1 അയയ്ക്കുക."
+        ),
+        "mr-IN": (
+            "काम लाइन, तुमच्यासाठी सरकारी योजना: {scheme}. {summary}{eligibility_note} "
+            "अर्ज: {where}. मोफत माहिती; एजंटला पैसे देऊ नका. पुढील योजनेसाठी 1 पाठवा."
+        ),
+        "gu-IN": (
+            "કામ લાઇન, તમારા માટે સરકારી યોજના: {scheme}. {summary}{eligibility_note} "
+            "અરજી: {where}. મફત છે; એજન્ટને પૈસા ન આપો. આગળની યોજના માટે 1 મોકલો."
+        ),
+        "pa-IN": (
+            "ਕਾਮ ਲਾਈਨ, ਤੁਹਾਡੇ ਲਈ ਸਰਕਾਰੀ ਯੋਜਨਾ: {scheme}। {summary}{eligibility_note} "
+            "ਅਰਜ਼ੀ: {where}। ਇਹ ਮੁਫ਼ਤ ਹੈ, ਏਜੰਟ ਨੂੰ ਪੈਸੇ ਨਾ ਦਿਓ। ਅਗਲੀ ਯੋਜਨਾ ਲਈ 1 ਭੇਜੋ।"
+        ),
+        "od-IN": (
+            "କାମ ଲାଇନ, ଆପଣଙ୍କ ପାଇଁ ସରକାରୀ ଯୋଜନା: {scheme}। {summary}{eligibility_note} "
+            "ଆବେଦନ: {where}। ଏହା ମାଗଣା; ଏଜେଣ୍ଟଙ୍କୁ ଟଙ୍କା ଦିଅନ୍ତୁ ନାହିଁ। ପରବର୍ତ୍ତୀ ଯୋଜନା ପାଇଁ 1 ପଠାନ୍ତୁ।"
+        ),
+    },
+    "no_more_schemes": {
+        "en-IN": "Kaam Line: All matching government schemes for your profile have been sent. Call 1800 1800 and press 7 anytime to hear them again.",
+        "hi-IN": "काम लाइन: आपकी जानकारी के अनुसार सभी उपयुक्त सरकारी योजनाएँ भेजी जा चुकी हैं। दोबारा सुनने के लिए 1800 1800 पर कॉल करके 7 दबाएँ।",
     },
     "applied": {
-        "en-IN": "Applied for job {job_code} ({business}). Your details are shared. They will SMS/call for screening.",
-        "hi-IN": "काम {job_code} ({business}) में आवेदन हो गया। आपका विवरण भेजा गया है। आगे की जानकारी यहीं मिलेगी।",
+        "en-IN": "Applied for job {job_code} ({business}){job_details}. Your details are shared. They will SMS/call for screening.",
+        "hi-IN": "काम {job_code} ({business}){job_details} में आवेदन हो गया। आपका विवरण भेजा गया है। आगे की जानकारी यहीं मिलेगी।",
     },
     "screening_invite": {
         "en-IN": (
@@ -156,6 +200,10 @@ TEMPLATES: dict[str, dict[str, str]] = {
     "already_applied": {
         "en-IN": "You have already applied for job {job_code}.",
         "hi-IN": "आपने काम {job_code} के लिए पहले ही आवेदन किया है।",
+    },
+    "already_hired": {
+        "en-IN": "You are already hired for job {hired_code} ({hired_title}). You can apply for another job only after finishing that work.",
+        "hi-IN": "आप पहले से काम {hired_code} ({hired_title}) पर नियुक्त हैं। यह काम खत्म होने के बाद ही आप नए काम के लिए आवेदन कर सकते हैं।",
     },
     "unknown_job": {
         "en-IN": "Job code {job_code} not found. Check the 4-digit code and try again.",
@@ -235,4 +283,24 @@ def render_template(template: str, lang: str, params: dict) -> str:
         elif jl == "seasonal":
             pay_parts.append("मौसमी काम" if lang == "hi-IN" else "seasonal")
         enriched["payment_info"] = (", " + ", ".join(pay_parts)) if pay_parts else ""
+    if "job_details" not in enriched:
+        detail_parts = []
+        title_s = str(enriched.get("title") or "").strip()
+        place_s = str(enriched.get("place") or enriched.get("village") or "").strip()
+        if title_s:
+            detail_parts.append(title_s)
+        if place_s:
+            detail_parts.append(place_s)
+        has_pay = bool(params.get("pay")) or int(enriched.get("wage") or 0) > 0 or (
+            enriched.get("pay_unit") == "month" and enriched.get("monthly_salary")
+        )
+        if has_pay:
+            detail_parts.append(str(enriched["pay"]))
+        if enriched.get("hours") and enriched.get("days"):
+            h_s = f"{float(enriched['hours']):g}"
+            detail_parts.append(
+                f"रोज़ {h_s}घं/{enriched['days']} दिन" if lang == "hi-IN" else f"{h_s}h/day, {enriched['days']}d/wk"
+            )
+        enriched["job_details"] = (" — " + ", ".join(detail_parts)) if detail_parts else ""
+    enriched.setdefault("eligibility_note", "")
     return fmt.format_map(_SafeDict(enriched))

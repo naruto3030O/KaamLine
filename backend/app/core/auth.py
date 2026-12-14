@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta, timezone
+import hmac
 
 import bcrypt
 import jwt
@@ -52,5 +53,8 @@ def current_admin(emp: Employer = Depends(current_employer)) -> Employer:
 
 
 def require_sim_key(x_sim_key: str = Header(default="")) -> None:
-    if x_sim_key != settings.SIMULATOR_KEY:
+    expected = (settings.SIMULATOR_KEY or "").strip()
+    if not expected or (not settings.DEMO_MODE and expected == "dev-sim-key"):
+        raise ApiError("BAD_SIM_KEY", "Simulator authentication is not configured for production.", 401)
+    if not hmac.compare_digest(x_sim_key, expected):
         raise ApiError("BAD_SIM_KEY", "Missing or wrong X-Sim-Key", 401)

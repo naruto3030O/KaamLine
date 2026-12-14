@@ -50,6 +50,12 @@ def apply(db: Session, worker_id: int, job_id: int, channel: str) -> Application
         raise _err("NOT_ALERTED", "This job was not sent to this worker.")
     if db.scalar(select(Application.id).where(Application.job_id == job_id, Application.worker_id == worker_id)):
         raise _err("ALREADY_APPLIED", "Already applied to this job.")
+    conflict = matching.hired_conflict(db, worker, job)
+    if conflict is not None:
+        raise _err(
+            "ALREADY_HIRED",
+            f"You are already hired for job {conflict['job_code']} ({conflict['title']}). Finish that work before applying to another job.",
+        )
     try:
         db.add(ConsentLog(worker_id=worker_id, job_id=job_id, purpose="share_with_employer", channel=channel))
         db.flush()                                              # consent first
@@ -65,8 +71,26 @@ def apply(db: Session, worker_id: int, job_id: int, channel: str) -> Application
         db.rollback()
         raise
     employer = db.get(Employer, job.employer_id)
-    _notify(db, worker.phone, "applied", worker.language, {"job_code": job.job_code, "business": employer.business_name},
-            job_id, application.id)
+    _notify(
+        db,
+        worker.phone,
+        "applied",
+        worker.language,
+        {
+            "job_code": job.job_code,
+            "business": employer.business_name,
+            "title": job.title,
+            "place": matching.place_name(db, job),
+            "wage": job.daily_wage,
+            "pay_unit": getattr(job, "pay_unit", "day"),
+            "monthly_salary": getattr(job, "monthly_salary", None),
+            "pay": matching.pay_words(job, worker.language),
+            "hours": f"{float(job.hours_per_day):g}",
+            "days": job.days_per_week,
+        },
+        job_id,
+        application.id,
+    )
     db.commit()
     return application
 
