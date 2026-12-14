@@ -412,6 +412,9 @@ Workers see trust in words, not numbers: `job_alert` params carry `trust_note` (
 then ends the call (input form field `silence=true`). A role picked on the call is read back for 1/2 confirmation
 (`work_role_confirm`).
 **Listing check:** pay above the usual no longer adds points or sends a job to review; only pay far below it does.
+**Call languages (2026-12-14):** the first menu offers four languages, each in its own language and voice:
+1 Hindi, 2 English, 3 Punjabi (pa-IN), 4 Kannada (kn-IN). No "*" for more; Odia is no longer offered on calls.
+`*` now repeats the menu like any other question. `sarvam.tts_joined` joins the four voices into one clip.
 **Classic IVR guard:** at the spoken steps name, address, work, distance, daily_hours and menu_edit_*, a Kaam Line
 question is answered and the step repeated; off-topic gets a fixed redirect, then a warning, then the call ends
 (agent_events fraud_shield/call_ended_off_topic). The 2nd such ended call blocks the number for 7 days, the 3rd for
