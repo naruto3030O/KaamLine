@@ -70,8 +70,8 @@ PROMPTS: dict[str, dict[str, str]] = {
         "en-IN": "For Punjabi press 1, Odia press 2, press 0 to go back.",
     },
     "consent": {
-        "hi-IN": "काम लाइन कभी भी आपसे पैसे, OTP, या बैंक विवरण की मांग नहीं करता है। पंजीकरण के लिए 1 दबाएँ।",
-        "en-IN": "Kaam Line never asks you for money, OTP, or bank details. To register for jobs press 1.",
+        "hi-IN": "काम लाइन कभी भी आपसे पैसे, OTP, या बैंक विवरण की मांग नहीं करता है। किसी भी सवाल को दोबारा सुनने के लिए * दबाएँ। पंजीकरण के लिए 1 दबाएँ।",
+        "en-IN": "Kaam Line never asks you for money, OTP, or bank details. Press * any time to repeat a question. To register for jobs press 1.",
     },
     "age": {
         "hi-IN": "यदि आपकी उम्र 18 वर्ष या अधिक है तो 1 दबाएँ।",
@@ -210,12 +210,12 @@ PROMPTS: dict[str, dict[str, str]] = {
         "en-IN": "That secret word did not match. Please say your secret word again after the beep.",
     },
     "menu_verified": {
-        "hi-IN": "आपकी पहचान सत्यापित हो गई है, {value} जी। नए काम देखने के लिए 1 दबाएँ, शिकायत करने के लिए 2 दबाएँ, अपनी जानकारी बदलने के लिए 3 दबाएँ, जॉब कोड से आवेदन करने के लिए 4 दबाएँ, शिकायत का जवाब जानने के लिए 5 दबाएँ, या अपने आवेदनों का स्टेटस जानने के लिए 6 दबाएँ।",
-        "en-IN": "Verified, {value}. Press 1 for new jobs near you, 2 to file a complaint, 3 to update your details, 4 to apply by job code, 5 to check a complaint reply, or 6 to check your applications.",
+        "hi-IN": "आपकी पहचान सत्यापित हो गई है, {value} जी। नए काम देखने के लिए 1 दबाएँ, शिकायत करने के लिए 2 दबाएँ, अपनी जानकारी बदलने के लिए 3 दबाएँ, जॉब कोड से आवेदन करने के लिए 4 दबाएँ, शिकायत का जवाब जानने के लिए 5 दबाएँ, या अपने आवेदनों का स्टेटस जानने के लिए 6 दबाएँ। दोबारा सुनने के लिए * दबाएँ।",
+        "en-IN": "Verified, {value}. Press 1 for new jobs near you, 2 to file a complaint, 3 to update your details, 4 to apply by job code, 5 to check a complaint reply, or 6 to check your applications. Press * any time to repeat.",
     },
     "menu": {
-        "hi-IN": "नमस्ते {value} जी। नए काम देखने के लिए 1 दबाएँ, शिकायत करने के लिए 2 दबाएँ, अपनी जानकारी बदलने के लिए 3 दबाएँ, जॉब कोड से आवेदन करने के लिए 4 दबाएँ, शिकायत का जवाब जानने के लिए 5 दबाएँ, या अपने पुराने आवेदनों का स्टेटस जानने के लिए 6 दबाएँ।",
-        "en-IN": "Namaste {value}. Press 1 for new jobs near you, 2 to file a complaint, 3 to update your details, 4 to apply by job code, 5 to check a complaint reply, or 6 to check your applications.",
+        "hi-IN": "नमस्ते {value} जी। नए काम देखने के लिए 1 दबाएँ, शिकायत करने के लिए 2 दबाएँ, अपनी जानकारी बदलने के लिए 3 दबाएँ, जॉब कोड से आवेदन करने के लिए 4 दबाएँ, शिकायत का जवाब जानने के लिए 5 दबाएँ, या अपने पुराने आवेदनों का स्टेटस जानने के लिए 6 दबाएँ। दोबारा सुनने के लिए * दबाएँ।",
+        "en-IN": "Namaste {value}. Press 1 for new jobs near you, 2 to file a complaint, 3 to update your details, 4 to apply by job code, 5 to check a complaint reply, or 6 to check your applications. Press * any time to repeat.",
     },
     "menu_edit": {
         "hi-IN": "आप क्या बदलना चाहते हैं? पता बदलने के लिए 1 दबाएँ, पिन कोड के लिए 2, दूरी के लिए 3, काम बदलने के लिए 4, दिहाड़ी के लिए 5, या मुख्य मेनू के लिए 0 दबाएँ।",
@@ -874,6 +874,8 @@ def answer_call(db: Session, call: Call) -> dict:
         full_prompt = prefix + res["prompt_text"]
         res["prompt_text"] = full_prompt
         res["audio_url"] = sarvam.tts(_clean_for_tts(full_prompt, lang), lang)
+    remember_prompt(call, res)
+    db.flush()
     return res
 
 

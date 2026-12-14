@@ -401,8 +401,7 @@ export const usePhoneStore = create<PhoneStore>((set, get) => ({
     // During active DTMF call step (barge-in: stop AI speech immediately)
     if (call.status === 'active' && call.expect === 'dtmf' && !call.ended) {
       stopPromptAudio();
-      if (digit === '*' && call.dtmfBuffer === '' && call.step !== 'language'
-        && call.step !== 'pincode' && call.step !== 'menu_edit_pincode') {
+      if (digit === '*' && call.dtmfBuffer === '' && call.step !== 'language') {
         set((s) => ({ call: { ...s.call, dtmfBuffer: '*' } }));
         get().submitDtmfBuffer();
         return;

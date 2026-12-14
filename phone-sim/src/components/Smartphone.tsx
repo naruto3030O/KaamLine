@@ -224,13 +224,24 @@ export function Smartphone() {
 
                 <div className="flex items-center justify-center gap-4">
                   {call.status === 'active' && !call.ended && (
-                    <button
-                      type="button"
-                      onClick={() => setShowInCallKeypad((v) => !v)}
-                      className="rounded-full bg-slate-800 px-3 py-2 text-xs font-medium text-slate-200 hover:bg-slate-700"
-                    >
-                      Keypad
-                    </button>
+                    <>
+                      {call.step !== 'language' && (
+                        <button
+                          type="button"
+                          onClick={() => pressDigit('*')}
+                          className="rounded-full bg-slate-800 px-3 py-2 text-xs font-medium text-slate-200 hover:bg-slate-700"
+                        >
+                          Repeat (*)
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setShowInCallKeypad((v) => !v)}
+                        className="rounded-full bg-slate-800 px-3 py-2 text-xs font-medium text-slate-200 hover:bg-slate-700"
+                      >
+                        Keypad
+                      </button>
+                    </>
                   )}
                   <button
                     type="button"
