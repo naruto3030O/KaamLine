@@ -47,7 +47,8 @@ def test_employer_happy_path(page):
 
     # 3. Post a job in three steps
     page.get_by_role("link", name="Post a job").first.click()
-    page.get_by_label("Type of work").select_option("construction")
+    page.get_by_label("Type of work").click()
+    page.get_by_role("option", name="Construction").click()
     page.get_by_label("Job title").fill("Mason helper")
     page.get_by_label("What will the worker do?").fill("Help our masons build a house near the temple.")
     page.get_by_label("Workers needed").fill("3")
