@@ -12,17 +12,19 @@ from app.models import AgentEvent, Application, Call, Complaint, ConsentLog, Emp
 from app.services import ai_agent, applications, complaints, ivr_guard, listing_check, matching, nlu, pincode_places, sarvam, schemes, shield, sms, supabase_sync
 from app.services.templates import normalize_digits
 
+# Four languages, each offered in its own language (2026-12-14, A by agreement): no "*" for more.
 LANG_MAP = {
     "1": "hi-IN",
     "2": "en-IN",
-    "3": "bn-IN",
-    "4": "ta-IN",
-    "5": "te-IN",
-    "6": "kn-IN",
-    "7": "ml-IN",
-    "8": "mr-IN",
-    "9": "gu-IN",
+    "3": "pa-IN",
+    "4": "kn-IN",
 }
+LANGUAGE_MENU = [
+    ("अपनी भाषा चुनें। हिंदी के लिए 1 दबाएँ।", "hi-IN"),
+    ("For English, press 2.", "en-IN"),
+    ("ਪੰਜਾਬੀ ਲਈ 3 ਦਬਾਓ।", "pa-IN"),
+    ("ಕನ್ನಡಕ್ಕಾಗಿ 4 ಒತ್ತಿ.", "kn-IN"),
+]
 
 LANG_MORE_MAP = {
     "1": "pa-IN",
@@ -62,8 +64,8 @@ WEEKLY_DAYS_MAP = {
 
 PROMPTS: dict[str, dict[str, str]] = {
     "language": {
-        "hi-IN": "अपनी भाषा चुनें। हिंदी के लिए 1 दबाएँ, English के लिए 2 दबाएँ। अन्य भाषाओं के लिए * दबाएँ।",
-        "en-IN": "Choose your language. For Hindi press 1, for English press 2, for more languages press *.",
+        "hi-IN": " ".join(t for t, _ in LANGUAGE_MENU),
+        "en-IN": " ".join(t for t, _ in LANGUAGE_MENU),
     },
     "language_more": {
         "hi-IN": "ਪੰਜਾਬੀ ਲਈ 1, ଓଡ଼ିଆ ପାଇଁ 2, वापस जाने के लिए 0 दबाएँ।",
@@ -474,12 +476,14 @@ def make_step(
         )
         prompt_text = warn + prompt_text
     spoken_text = _clean_for_tts(prompt_text, lang)
+    audio_url = (sarvam.tts_joined([(_clean_for_tts(t, l), l) for t, l in LANGUAGE_MENU])
+                 if key == "language" and prompt_text == _prompt("language", lang) else None)
     return {
         "call_id": call.id,
         "step": call.step,
         "language": lang,
         "prompt_text": prompt_text,
-        "audio_url": sarvam.tts(spoken_text, lang),
+        "audio_url": audio_url or sarvam.tts(spoken_text, lang),
         "expect": expect,
         "max_digits": max_digits,
         "max_seconds": max_seconds,
@@ -931,7 +935,7 @@ def handle_input(
     lang = ctx.get("lang", "hi-IN")
     last = ctx.get("last_prompt") if (ctx.get("last_prompt") or {}).get("step") == call.step else None
     d = (digit or "").strip()
-    if last and (silence or (d == "*" and call.step != "language" and not (text or "").strip())):
+    if last and (silence or (d == "*" and not (text or "").strip())):
         if d == "*":
             return {**last, "call_id": call.id, "transcript": None, "ended": False}
         n = int(ctx.get("silence", 0)) + 1
@@ -1100,11 +1104,9 @@ def _handle_register_input(
     step = call.step
 
     if step == "language":
-        if d == "*":
-            call.step = "language_more"
-            db.flush()
-            return make_step(call)
-        chosen = LANG_MAP.get(d, "hi-IN")
+        chosen = LANG_MAP.get(d)
+        if chosen is None:
+            return make_step(call)  # any other key: the four choices again
         ctx["lang"] = chosen
         w = _get_or_create_registering_worker(db, call.phone)
         w.language = chosen

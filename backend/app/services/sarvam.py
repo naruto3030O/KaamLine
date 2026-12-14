@@ -124,6 +124,47 @@ def tts(text: str, lang: str, speaker: str = DEFAULT_SPEAKER) -> str | None:
         return None
 
 
+def tts_joined(parts: list[tuple[str, str]]) -> str | None:
+    """One clip from several sentences, each spoken by its own language's voice (the language menu:
+    Hindi in Hindi, English in English, Punjabi in Punjabi, Kannada in Kannada). Added by A, by agreement.
+
+    Every part is made (and cached) by `tts`, then the WAVs are joined. If any part has no audio, returns None
+    and the phone falls back to the browser voice."""
+    import wave
+
+    paths = []
+    for text, lang in parts:
+        url = tts(text, lang)
+        p = get_cached_audio_path(url.rsplit("/", 1)[-1]) if url else None
+        if p is None:
+            return None
+        paths.append(p)
+    key = hashlib.sha256("||".join(p.stem for p in paths).encode()).hexdigest()[:24]
+    out_path = CACHE_DIR / f"{key}.wav"
+    if out_path.is_file():
+        return f"/api/phone/audio/{key}"
+    try:
+        frames, params = [], None
+        for p in paths:
+            with wave.open(str(p), "rb") as w:
+                cur = (w.getnchannels(), w.getsampwidth(), w.getframerate())
+                if params is None:
+                    params = cur
+                elif cur != params:
+                    return None
+                frames.append(w.readframes(w.getnframes()))
+                frames.append(b"\x00" * int(params[2] * 0.35) * params[1] * params[0])  # short pause
+        with wave.open(str(out_path), "wb") as out:
+            out.setnchannels(params[0])
+            out.setsampwidth(params[1])
+            out.setframerate(params[2])
+            out.writeframes(b"".join(frames))
+        return f"/api/phone/audio/{key}"
+    except Exception as exc:
+        log.warning("Could not join TTS clips: %s", exc)
+        return None
+
+
 def stream_tts_chunks(text: str, lang: str, speaker: str = DEFAULT_SPEAKER):
     """Stream MP3 audio chunks from Sarvam HTTP streaming endpoint for low-latency playback."""
     if not text.strip() or settings.SPEECH_MODE != "sarvam" or not settings.SARVAM_API_KEY:

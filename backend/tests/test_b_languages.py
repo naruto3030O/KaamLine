@@ -54,22 +54,20 @@ def test_all_11_languages_registered_template():
         assert "9" in msg
 
 
-def test_ivr_language_star_menu_punjabi(client):
+def test_ivr_language_menu_has_four_choices_in_their_own_language(client):
+    """2026-12-14: no "*" for more; 1 Hindi, 2 English, 3 Punjabi, 4 Kannada, each said in its own language."""
     c, SessionTesting = client
-    phone = "+919876540801"
     headers = {"X-Sim-Key": settings.SIMULATOR_KEY}
-
-    cid = c.post("/api/phone/calls", json={"from": phone, "to": settings.KAAMLINE_NUMBER}, headers=headers).json()["call_id"]
-    c.post(f"/api/phone/calls/{cid}/answer", headers=headers)
-
-    # Press * -> language_more -> 1 (pa-IN)
-    s_more = c.post(f"/api/phone/calls/{cid}/input", data={"digit": "*"}, headers=headers).json()
-    assert s_more["step"] == "language_more"
-
-    s_consent = c.post(f"/api/phone/calls/{cid}/input", data={"digit": "1"}, headers=headers).json()
-    assert s_consent["step"] == "consent"
-
-    with SessionTesting() as db:
-        w = db.scalar(select(Worker).where(Worker.phone == phone))
-        assert w is not None
-        assert w.language == "pa-IN"
+    for phone, key, lang in (("+919876540801", "3", "pa-IN"), ("+919876540802", "4", "kn-IN")):
+        cid = c.post("/api/phone/calls", json={"from": phone, "to": settings.KAAMLINE_NUMBER}, headers=headers).json()["call_id"]
+        first = c.post(f"/api/phone/calls/{cid}/answer", headers=headers).json()
+        assert first["step"] == "language"
+        for text in ("हिंदी के लिए 1", "For English, press 2", "ਪੰਜਾਬੀ ਲਈ 3", "ಕನ್ನಡಕ್ಕಾಗಿ 4"):
+            assert text in first["prompt_text"]
+        assert "*" not in first["prompt_text"]
+        again = c.post(f"/api/phone/calls/{cid}/input", data={"digit": "7"}, headers=headers).json()
+        assert again["step"] == "language"  # a key that is not on the menu repeats it
+        s_consent = c.post(f"/api/phone/calls/{cid}/input", data={"digit": key}, headers=headers).json()
+        assert s_consent["step"] == "consent"
+        with SessionTesting() as db:
+            assert db.scalar(select(Worker).where(Worker.phone == phone)).language == lang
