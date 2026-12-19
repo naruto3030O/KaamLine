@@ -54,8 +54,10 @@ def test_employer_happy_path(page):
     page.get_by_label("Workers needed").fill("3")
     page.get_by_role("button", name="Next").click()
     page.get_by_label("Daily wage (₹)").fill("500")
-    page.get_by_label("Start date").fill(tomorrow)
-    page.get_by_label("Last day to apply").fill(today)
+    page.get_by_label("Start date").click()                   # our themed calendar
+    page.locator(f'[data-date="{tomorrow}"]').click()
+    page.get_by_label("Last day to apply").click()
+    page.locator(f'[data-date="{today}"]').click()
     page.get_by_text("UPI", exact=True).click()                       # how the worker will be paid
     page.get_by_role("button", name="Next").click()
     page.get_by_label("Where is the work?").fill("999001")

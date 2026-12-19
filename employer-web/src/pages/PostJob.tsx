@@ -10,6 +10,7 @@ import { PinPicker } from '@/components/pin-picker'
 import { SmsBubble } from '@/components/sms-bubble'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { DateInput } from '@/components/ui/date-input'
 import { Select } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { api } from '@/lib/api'
@@ -193,16 +194,16 @@ export default function PostJob() {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <Field id="start_date" label={t('startDate')} error={errors.start_date?.message}>
-              <Input id="start_date" type="date" min={today()} aria-invalid={!!errors.start_date} {...register('start_date')} />
+              <DateInput id="start_date" type="date" min={today()} aria-invalid={!!errors.start_date} {...register('start_date')} />
             </Field>
             {jobLength !== 'long_term' && (
               <Field id="end_date" label={t('endDate')} optional error={errors.end_date?.message}>
-                <Input id="end_date" type="date" aria-invalid={!!errors.end_date} {...register('end_date')} />
+                <DateInput id="end_date" type="date" aria-invalid={!!errors.end_date} {...register('end_date')} />
               </Field>
             )}
           </div>
           <Field id="apply_by" label={t('applyBy')} hint={t('applyByHint')} error={errors.apply_by?.message}>
-            <Input id="apply_by" type="date" min={today()} max={startValue ? dayBefore(startValue) : undefined}
+            <DateInput id="apply_by" type="date" min={today()} max={startValue ? dayBefore(startValue) : undefined}
               aria-invalid={!!errors.apply_by} {...register('apply_by')} />
           </Field>
           <Choice legend={t('paymentMethodQ')} hint={t('paymentMethodHint')} error={errors.payment_method?.message} name="payment_method" register={register}

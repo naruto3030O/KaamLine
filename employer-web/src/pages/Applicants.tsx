@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { EmptyState, ErrorState } from '@/components/states'
 import { Input } from '@/components/ui/input'
+import { DateInput } from '@/components/ui/date-input'
 import { Select } from '@/components/ui/select'
 import { api } from '@/lib/api'
 import { APP_STATUS, fetchApplicants, formatIST, type Applicant, type AppStatus } from '@/lib/applicants'
@@ -61,7 +62,7 @@ function ApplicantCard({ a }: { a: Applicant }) {
 
       {panel === 'invite' && (
         <form noValidate className="mt-4 space-y-3 rounded-2xl border border-dashed border-accent/40 p-4" onSubmit={(e) => { e.preventDefault(); invite.mutate() }}>
-          <Field id={`when-${a.id}`} label={t('whenIndia')}><Input id={`when-${a.id}`} type="datetime-local" min={minWhen} required value={when} onChange={(e) => setWhen(e.target.value)} /></Field>
+          <Field id={`when-${a.id}`} label={t('whenIndia')}><DateInput id={`when-${a.id}`} type="datetime-local" min={minWhen} required value={when} onChange={(e) => setWhen(e.target.value)} /></Field>
           <Field id={`place-${a.id}`} label={t('place')} hint={t('placeHint')}><Input id={`place-${a.id}`} required minLength={3} maxLength={200} value={place} onChange={(e) => setPlace(e.target.value)} /></Field>
           <p className="text-sm text-muted">{t('inviteNote')}</p>
           <div className="flex gap-2"><Button type="submit" disabled={busy}>{invite.isPending ? t('sending') : t('sendInvite')}</Button><Button type="button" variant="outline" onClick={() => setPanel(null)}>{t('cancel')}</Button></div>
