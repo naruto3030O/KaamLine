@@ -46,6 +46,18 @@ export function KeypadPhone() {
   const { messages, messagesLoading, unreadCount, simPhone } = useMessages();
 
   const [pressedKey, setPressedKey] = useState<string | null>(null);
+  // In an open message, Up/Down scroll the text (a long scheme SMS), as on a real phone.
+  const msgBodyRef = useRef<HTMLDivElement | null>(null);
+  const nav = (dir: 'up' | 'down' | 'select') => {
+    if (keypadScreen === 'message' && dir !== 'select' && msgBodyRef.current) {
+      msgBodyRef.current.scrollBy({ top: dir === 'up' ? -56 : 56, behavior: 'smooth' });
+      return;
+    }
+    navigateKeypad(dir);
+  };
+  const navRef = useRef(nav);
+  navRef.current = nav;
+
   // The inbox fills the screen and scrolls like a real phone; the selected message stays in view.
   const inboxListRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
@@ -106,11 +118,11 @@ export function KeypadPhone() {
       } else if (e.key === 'ArrowUp') {
         e.preventDefault();
         flash('UP');
-        navigateKeypad('up');
+        navRef.current('up');
       } else if (e.key === 'ArrowDown') {
         e.preventDefault();
         flash('DOWN');
-        navigateKeypad('down');
+        navRef.current('down');
       }
     };
 
@@ -285,12 +297,12 @@ export function KeypadPhone() {
           )}
 
           {keypadScreen === 'in_call' && (
-            <div className="flex h-full flex-col justify-between gap-1.5 overflow-hidden">
+            <div className="flex min-h-0 flex-1 flex-col justify-between gap-1.5 overflow-hidden">
               <div className="flex items-center justify-between text-[10px] text-emerald-300">
                 <span className="font-semibold">{call.remoteNumber === KAAMLINE_NUMBER ? 'Kaam Line' : call.remoteNumber}</span>
                 <span className="font-mono text-[9px] text-slate-400">{call.step}</span>
               </div>
-              <div className="flex-1 overflow-y-auto rounded-md bg-slate-950/75 p-2 text-[11px] leading-snug text-slate-100">
+              <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden rounded-md bg-slate-950/75 p-2 text-[11px] leading-snug text-slate-100 [overflow-wrap:anywhere] [scrollbar-color:#38bdf8_transparent] [scrollbar-width:thin]">
                 {call.promptText}
               </div>
               {call.ended ? (
@@ -359,7 +371,7 @@ export function KeypadPhone() {
           )}
 
           {keypadScreen === 'message' && messages[inboxIndex] && (
-            <div className="flex h-full flex-col justify-between gap-1 overflow-hidden">
+            <div className="flex min-h-0 flex-1 flex-col justify-between gap-1 overflow-hidden">
               <div className="flex items-center justify-between text-[10px] text-sky-300">
                 <span className="font-semibold">
                   {messages[inboxIndex].direction === 'out'
@@ -368,7 +380,7 @@ export function KeypadPhone() {
                 </span>
                 <span>{formatMsgIst(messages[inboxIndex].created_at)}</span>
               </div>
-              <div className="flex-1 overflow-y-auto rounded-md bg-slate-950/70 p-2 text-[11px] leading-snug text-slate-100">
+              <div ref={msgBodyRef} className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden rounded-md bg-slate-950/70 p-2 text-[11px] leading-snug text-slate-100 [overflow-wrap:anywhere] [scrollbar-color:#38bdf8_transparent] [scrollbar-width:thin]">
                 {messages[inboxIndex].body}
               </div>
             </div>
@@ -431,7 +443,7 @@ export function KeypadPhone() {
           <div className="key-3d-nav relative flex h-[68px] w-[68px] flex-col items-center justify-between rounded-full p-1">
             <button
               type="button"
-              onClick={() => navigateKeypad('up')}
+              onClick={() => nav('up')}
               aria-label="Navigate up"
               className={`flex h-5 w-8 items-center justify-center rounded-t-full text-slate-300 hover:text-white ${
                 pressedKey === 'UP' ? 'text-sky-300' : ''
@@ -447,7 +459,7 @@ export function KeypadPhone() {
             />
             <button
               type="button"
-              onClick={() => navigateKeypad('down')}
+              onClick={() => nav('down')}
               aria-label="Navigate down"
               className={`flex h-5 w-8 items-center justify-center rounded-b-full text-slate-300 hover:text-white ${
                 pressedKey === 'DOWN' ? 'text-sky-300' : ''
