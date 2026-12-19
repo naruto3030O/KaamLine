@@ -213,12 +213,12 @@ PROMPTS: dict[str, dict[str, str]] = {
         "en-IN": "That secret word did not match. Please say your secret word again after the beep.",
     },
     "menu_verified": {
-        "hi-IN": "आपकी पहचान सत्यापित हो गई है, {value} जी। नए काम देखने के लिए 1 दबाएँ, शिकायत करने के लिए 2 दबाएँ, अपनी जानकारी बदलने के लिए 3 दबाएँ, जॉब कोड से आवेदन करने के लिए 4 दबाएँ, शिकायत का जवाब जानने के लिए 5 दबाएँ, अपने आवेदनों का स्टेटस जानने के लिए 6 दबाएँ, या सरकारी योजनाओं के लिए 7 दबाएँ। दोबारा सुनने के लिए * दबाएँ।",
-        "en-IN": "Verified, {value}. Press 1 for new jobs near you, 2 to file a complaint, 3 to update your details, 4 to apply by job code, 5 to check a complaint reply, 6 to check your applications, or 7 for government schemes. Press * any time to repeat.",
+        "hi-IN": "आपकी पहचान सत्यापित हो गई है, {value} जी। काम लाइन कभी पैसे या OTP नहीं मांगती, और सिर्फ़ 1800 1800 से ही कॉल करती है। नए काम देखने के लिए 1 दबाएँ, शिकायत करने के लिए 2 दबाएँ, अपनी जानकारी बदलने के लिए 3 दबाएँ, जॉब कोड से आवेदन करने के लिए 4 दबाएँ, शिकायत का जवाब जानने के लिए 5 दबाएँ, अपने आवेदनों का स्टेटस जानने के लिए 6 दबाएँ, सरकारी योजनाओं के लिए 7 दबाएँ, या किसी नकली कॉल या SMS की शिकायत के लिए 8 दबाएँ। दोबारा सुनने के लिए * दबाएँ।",
+        "en-IN": "Verified, {value}. Kaam Line never asks for money or an OTP, and only calls from 1800 1800. Press 1 for new jobs near you, 2 to file a complaint, 3 to update your details, 4 to apply by job code, 5 to check a complaint reply, 6 to check your applications, 7 for government schemes, or 8 to report a fake call or SMS. Press * any time to repeat.",
     },
     "menu": {
-        "hi-IN": "नमस्ते {value} जी। नए काम देखने के लिए 1 दबाएँ, शिकायत करने के लिए 2 दबाएँ, अपनी जानकारी बदलने के लिए 3 दबाएँ, जॉब कोड से आवेदन करने के लिए 4 दबाएँ, शिकायत का जवाब जानने के लिए 5 दबाएँ, अपने पुराने आवेदनों का स्टेटस जानने के लिए 6 दबाएँ, या सरकारी योजनाओं के लिए 7 दबाएँ। दोबारा सुनने के लिए * दबाएँ।",
-        "en-IN": "Namaste {value}. Press 1 for new jobs near you, 2 to file a complaint, 3 to update your details, 4 to apply by job code, 5 to check a complaint reply, 6 to check your applications, or 7 for government schemes. Press * any time to repeat.",
+        "hi-IN": "नमस्ते {value} जी। काम लाइन कभी पैसे या OTP नहीं मांगती, और सिर्फ़ 1800 1800 से ही कॉल करती है। नए काम देखने के लिए 1 दबाएँ, शिकायत करने के लिए 2 दबाएँ, अपनी जानकारी बदलने के लिए 3 दबाएँ, जॉब कोड से आवेदन करने के लिए 4 दबाएँ, शिकायत का जवाब जानने के लिए 5 दबाएँ, अपने पुराने आवेदनों का स्टेटस जानने के लिए 6 दबाएँ, सरकारी योजनाओं के लिए 7 दबाएँ, या किसी नकली कॉल या SMS की शिकायत के लिए 8 दबाएँ। दोबारा सुनने के लिए * दबाएँ।",
+        "en-IN": "Namaste {value}. Kaam Line never asks for money or an OTP, and only calls from 1800 1800. Press 1 for new jobs near you, 2 to file a complaint, 3 to update your details, 4 to apply by job code, 5 to check a complaint reply, 6 to check your applications, 7 for government schemes, or 8 to report a fake call or SMS. Press * any time to repeat.",
     },
     "menu_edit": {
         "hi-IN": "आप क्या बदलना चाहते हैं? पता बदलने के लिए 1 दबाएँ, पिन कोड के लिए 2, दूरी के लिए 3, काम बदलने के लिए 4, दिहाड़ी के लिए 5, या मुख्य मेनू के लिए 0 दबाएँ।",
@@ -345,8 +345,8 @@ PROMPTS: dict[str, dict[str, str]] = {
         "en-IN": "{value}",
     },
     "menu_report_scam": {
-        "hi-IN": "संदिग्ध 10 अंकों का मोबाइल नंबर दर्ज करें।",
-        "en-IN": "Enter the 10-digit suspect phone number.",
+        "hi-IN": "जिस नंबर से नकली कॉल या SMS आया, उसके 10 अंक दबाएँ।",
+        "en-IN": "Key in the 10-digit number the fake call or SMS came from.",
     },
     "menu_scam_saved": {
         "hi-IN": "धोखाधड़ी की रिपोर्ट दर्ज हो गई। काम लाइन कभी पैसे नहीं मांगती। मेनू के लिए 0 दबाएँ।",
@@ -381,8 +381,10 @@ PROMPTS: dict[str, dict[str, str]] = {
         "en-IN": "Your complaint is recorded. Free help: Labour Ministry SAMADHAN portal (samadhan.labour.gov.in) or e-Shram helpdesk 14434.",
     },
     "scam_1": {
-        "hi-IN": "नमस्ते, काम लाइन ऑफिस से बोल रहे हैं। आपका काम पक्का है, अभी UPI से 500 रुपये फीस या आधार OTP बताएं। 1=भुगतान, 2=काटें, 5=धोखाधड़ी रिपोर्ट।",
-        "en-IN": "Hello, calling from Kaam Line office. Your job is confirmed—pay Rs 500 fee on UPI or share OTP now! 1=Pay, 2=Hang up, 5=Report scam.",
+        # A fraudster from an unknown number pretending to be Kaam Line (2026-12-19, A by agreement). Kaam Line
+        # cannot hear or interrupt this call, so it offers no keys: the worker hangs up, then reports it.
+        "hi-IN": "हैलो, मैं काम लाइन ऑफिस से बोल रहा हूँ। आपकी नौकरी पक्की हो गई है। बस अभी 500 रुपये रजिस्ट्रेशन फीस UPI पर भेज दीजिए, या अपने आधार पर आया OTP बता दीजिए, वरना यह नौकरी किसी और को दे दी जाएगी।",
+        "en-IN": "Hello, I'm calling from the Kaam Line office. Your job is confirmed. Just send the Rs 500 registration fee on UPI right now, or tell me the OTP you got on your Aadhaar, or the job goes to someone else.",
     },
     "scam_caught": {
         "hi-IN": "शाबाश! इस कॉल में कोई गुप्त शब्द नहीं था और पैसे मांगे गए। धोखाधड़ी दर्ज हुई। Chakshu (sancharsaathi.gov.in) या 1930 पर भी बताएं।",
@@ -446,7 +448,7 @@ STEP_EXPECT: dict[str, tuple[str, int, int]] = {
     "followup_wage": ("dtmf", 1, 0),
     "job_reminder": ("dtmf", 1, 0),
     "job_reminder_no": ("dtmf", 1, 0),
-    "scam_1": ("dtmf", 1, 0),
+    "scam_1": ("none", 0, 0),          # only the fraudster talks; the worker hangs up
     "ai_chat": ("speech", 0, 10),
 }
 
@@ -2212,6 +2214,10 @@ def _handle_menu_input(
             db.flush()
             return make_step(call, "menu_apps", value=summary)
 
+        if d == "8":                                  # report a fake call or SMS (2026-12-19, A by agreement)
+            call.step = "menu_report_scam"
+            db.flush()
+            return make_step(call)
         if d == "7":
             matched = schemes.evaluated_for_worker(db, worker, lang, limit=5)
             if not matched:
@@ -3053,11 +3059,11 @@ def trigger_job_reminders(db: Session, delay_seconds: int = 3600, phone: str | N
             trust = matching.trust_words(emp.trust_score, lang) if emp else ""
             hours = f"{float(alert_job.hours_per_day):g}"
             prompt = (
-                f"नमस्ते {name} जी। आपको काम कोड {code} से एक काम मिला है: {title}, {place}। "
+                f"नमस्ते {name} जी। काम लाइन कभी पैसे या OTP नहीं मांगती, और सिर्फ़ 1800 1800 से ही कॉल करती है। आपको काम कोड {code} से एक काम मिला है: {title}, {place}। "
                 f"{pay_part}, रोज़ {hours} घंटे, हफ़्ते में {alert_job.days_per_week} दिन। {trust}। "
                 "अगर आप यह काम लेना चाहते हैं तो 1 दबाएँ। अगर नहीं चाहते तो 2 दबाएँ।"
                 if lang == "hi-IN"
-                else f"Namaste {name}. Kaam Line has a job for you, code {code}: {title}, {place}. "
+                else f"Namaste {name}. Kaam Line never asks for money or an OTP, and only calls from 1800 1800. Kaam Line has a job for you, code {code}: {title}, {place}. "
                 f"{pay_part}, {hours} hours a day, {alert_job.days_per_week} days a week. {trust}. "
                 "If you want this job, press 1. If not, press 2."
             )

@@ -81,6 +81,14 @@ def report_fraud(db: Session, worker_id: int, suspect_number: str, note: str | N
     return {"reported": True, "reporters": int(reporters), "warnings_sent": warnings_sent}
 
 
+def _worker_lang(db: Session, phone: str) -> str:
+    """The fake caller speaks the worker's language (Hindi unless the worker chose English)."""
+    from app.models import Worker
+
+    w = db.scalar(select(Worker).where(Worker.phone == phone))
+    return "en-IN" if w is not None and w.language == "en-IN" else "hi-IN"
+
+
 def create_scam_demo(db: Session, phone: str, scam_type: str) -> dict:
     """Create a fake scam SMS or scam call (with no safety word) for demo."""
     if scam_type == "sms":
@@ -106,7 +114,7 @@ def create_scam_demo(db: Session, phone: str, scam_type: str) -> dict:
         purpose="scam_demo",
         status="ringing",
         step="scam_1",
-        context={"lang": "en-IN", "suspect_number": SCAM_DEMO_NUMBER},
+        context={"lang": _worker_lang(db, phone), "suspect_number": SCAM_DEMO_NUMBER},
     )
     db.add(call)
     db.flush()

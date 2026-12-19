@@ -46,7 +46,7 @@ export function Controls() {
         <h2 id="scenes-title" className="kl-label mb-1">Show a scene</h2>
         <ul className="divide-y divide-[var(--kl-line)]">
           <Scene icon={<ShieldAlert className="h-4 w-4" aria-hidden />} title="A scam SMS arrives" note="Kaam Line warns the worker" onClick={() => triggerScam('sms')} />
-          <Scene icon={<PhoneIncoming className="h-4 w-4" aria-hidden />} title="A scam call rings" note="How the worker is protected" onClick={() => triggerScam('call')} />
+          <Scene icon={<PhoneIncoming className="h-4 w-4" aria-hidden />} title="A scam call rings" note="Someone pretends to be Kaam Line" onClick={() => triggerScam('call')} />
           <Scene icon={<Landmark className="h-4 w-4" aria-hidden />} title="Government scheme SMS" note="Chosen for the worker's type of work" onClick={sendScheme} />
           <Scene icon={<Clock className="h-4 w-4" aria-hidden />} title="Follow-up calls" note="“Were you paid properly?”" onClick={triggerFollowupsDemo} />
           <li className="flex items-center gap-3 py-3">

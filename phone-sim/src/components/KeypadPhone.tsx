@@ -276,7 +276,7 @@ export function KeypadPhone() {
               <div className="text-[10px] font-semibold tracking-wider text-sky-300 uppercase">
                 Incoming Call
               </div>
-              <div className="mt-1 text-sm font-bold text-white">Kaam Line</div>
+              <div className="mt-1 text-sm font-bold text-white">{call.remoteNumber === KAAMLINE_NUMBER ? 'Kaam Line' : 'Unknown number'}</div>
               <div className="font-mono text-xs text-slate-300">{call.remoteNumber}</div>
               <div className="mt-2 text-[10px] text-emerald-300">
                 Press Green key to answer
@@ -287,7 +287,7 @@ export function KeypadPhone() {
           {keypadScreen === 'in_call' && (
             <div className="flex h-full flex-col justify-between gap-1.5 overflow-hidden">
               <div className="flex items-center justify-between text-[10px] text-emerald-300">
-                <span className="font-semibold">Kaam Line</span>
+                <span className="font-semibold">{call.remoteNumber === KAAMLINE_NUMBER ? 'Kaam Line' : call.remoteNumber}</span>
                 <span className="font-mono text-[9px] text-slate-400">{call.step}</span>
               </div>
               <div className="flex-1 overflow-y-auto rounded-md bg-slate-950/75 p-2 text-[11px] leading-snug text-slate-100">

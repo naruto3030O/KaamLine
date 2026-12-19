@@ -79,7 +79,7 @@ export interface CallState {
 
 export interface TranscriptEntry {
   id: string;
-  who: 'system' | 'agent' | 'worker';
+  who: 'system' | 'agent' | 'worker' | 'caller';   // caller: someone else, e.g. the fake caller in the scam scene
   text: string;
   englishText?: string;
   time: string;
@@ -308,10 +308,11 @@ function applyStep(
         time: nowTime(),
       });
     }
+    const fakeCaller = step.step.startsWith('scam');
     entries.push({
       id: agentId,
-      who: 'agent',
-      text: `[${step.step}] ${safePrompt}`,
+      who: fakeCaller ? 'caller' : 'agent',
+      text: fakeCaller ? safePrompt : `[${step.step}] ${safePrompt}`,
       time: nowTime(),
     });
     return {
@@ -462,7 +463,8 @@ export const usePhoneStore = create<PhoneStore>((set, get) => ({
         (call.step === 'work' && nextBuf === '*') ||
         (call.step.startsWith('menu_') && nextBuf === '0') ||
         ((call.step === 'pincode' || call.step === 'menu_edit_pincode') && nextBuf.length >= 6) ||
-        ((call.step === 'menu_check_code' || call.step === 'menu_check_complaint') && nextBuf.length >= 4);
+        ((call.step === 'menu_check_code' || call.step === 'menu_check_complaint') && nextBuf.length >= 4) ||
+        (call.step === 'menu_report_scam' && nextBuf.length >= 10);
       if (shouldAutoSubmit) {
         get().submitDtmfBuffer();
       }
@@ -722,6 +724,11 @@ export const usePhoneStore = create<PhoneStore>((set, get) => ({
         transcript: [
           ...s.transcript,
           { id: `${Date.now()}-end`, who: 'system', text: 'Call ended.', time: nowTime() },
+          ...(call.remoteNumber && call.remoteNumber !== KAAMLINE_NUMBER
+            ? [{ id: `${Date.now()}-fake`, who: 'system' as const, time: nowTime(),
+                text: `That was not Kaam Line. Kaam Line only calls from ${KAAMLINE_NUMBER} and never asks for money or an OTP. `
+                  + `To report ${call.remoteNumber}, call ${KAAMLINE_NUMBER} and press 8 (report a fake call or SMS).` }]
+            : []),
         ],
       }));
       if (cid !== null && !call.ended) {
@@ -911,7 +918,9 @@ export const usePhoneStore = create<PhoneStore>((set, get) => ({
       const res = await triggerScamDemo(simPhone, type);
       get().addTranscript(
         'system',
-        `Scam ${type.toUpperCase()} sent from ${res.suspect_number} (spot the missing safety word!)`
+        type === 'call'
+          ? `A call from an unknown number, ${res.suspect_number}, pretending to be Kaam Line.`
+          : `An SMS from an unknown number, ${res.suspect_number}, pretending to be Kaam Line.`
       );
       await get().pollState();
       if (type === 'sms' && (get().keypadScreen === 'inbox' || get().smartApp === 'messages')) {

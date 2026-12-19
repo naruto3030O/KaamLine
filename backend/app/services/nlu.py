@@ -162,11 +162,15 @@ def translate_with_llm(text: str, source_lang: str, target_lang: str) -> str:
     if not text.strip() or source_lang == target_lang:
         return text
     prompt = (
-        f"Translate from {source_lang} to {target_lang}. Return ONLY the translated text, "
-        f"nothing else: {text!r}"
+        f"Translate from {source_lang} to {target_lang}. Return ONLY the full translated text, nothing else. "
+        "Translate every sentence; do not shorten or summarise. Keep the service name \"Kaam Line\" "
+        "(काम लाइन) as \"Kaam Line\", and keep scheme names, numbers, codes and web links exactly as written: "
+        f"{text!r}"
     )
     try:
-        out = _llm_generate(prompt, json_mode=False)
+        # A long SMS (a government scheme, for example) needs room: the model also spends tokens thinking,
+        # and the old 450-token budget cut translations off mid-sentence.
+        out = _llm_generate(prompt, json_mode=False, timeout=20.0, max_tokens=4096)
         return out or text
     except Exception as exc:
         log.warning("NLU translate fallback: %s", exc)

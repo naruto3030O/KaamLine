@@ -81,7 +81,7 @@ function Bubble({ entry, text }: { entry: TranscriptEntry; text: string }) {
         : 'rounded-bl-md border border-[var(--kl-line)] bg-white text-[var(--kl-ink)]'}`}>
         {text}
       </div>
-      <span className="mt-0.5 px-1 text-[10px] text-[var(--kl-muted)]">{worker ? 'Worker' : 'Kaam Line'} · {entry.time}</span>
+      <span className="mt-0.5 px-1 text-[10px] text-[var(--kl-muted)]">{worker ? 'Worker' : entry.who === 'caller' ? 'Unknown caller (not Kaam Line)' : 'Kaam Line'} · {entry.time}</span>
     </div>
   );
 }
