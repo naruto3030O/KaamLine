@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Phone, PhoneOff, Mail, ChevronUp, ChevronDown, Signal } from 'lucide-react';
 import wallpaper from '../assets/wallpaper/keypad.webp';
 import { KAAMLINE_NUMBER, useCall, useMessages, usePhoneStore } from '../store/phoneStore';
@@ -46,6 +46,19 @@ export function KeypadPhone() {
   const { messages, messagesLoading, unreadCount, simPhone } = useMessages();
 
   const [pressedKey, setPressedKey] = useState<string | null>(null);
+  // The inbox fills the screen and scrolls like a real phone; the selected message stays in view.
+  const inboxListRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (keypadScreen !== 'inbox') return;
+    const list = inboxListRef.current;
+    const el = list?.querySelector<HTMLElement>('[data-active]');
+    if (!list || !el) return;
+    // Scroll only the list (not the whole screen), just enough to show the selected message.
+    if (el.offsetTop < list.scrollTop) list.scrollTop = el.offsetTop;
+    else if (el.offsetTop + el.offsetHeight > list.scrollTop + list.clientHeight) {
+      list.scrollTop = el.offsetTop + el.offsetHeight - list.clientHeight;
+    }
+  }, [keypadScreen, inboxIndex, messages.length]);
   const [clock, setClock] = useState(() => formatIstTime());
   const [dateStr, setDateStr] = useState(() => formatIstDate());
 
@@ -177,7 +190,7 @@ export function KeypadPhone() {
         </div>
 
         {/* Screen body */}
-        <div className={`flex flex-1 flex-col py-2 ${keypadScreen === 'home' ? 'justify-between' : 'justify-center'}`}>
+        <div className={`flex min-h-0 flex-1 flex-col py-2 ${keypadScreen === 'home' ? 'justify-between' : 'justify-center'}`}>
           {keypadScreen === 'home' && (
             <div className="flex flex-1 flex-col items-center justify-between text-center">
               <div>
@@ -299,7 +312,7 @@ export function KeypadPhone() {
           )}
 
           {keypadScreen === 'inbox' && (
-            <div className="flex h-full flex-col">
+            <div className="flex min-h-0 flex-1 flex-col">
               <div className="mb-1 flex items-center justify-between text-[10px] font-semibold tracking-wider text-sky-300 uppercase">
                 <span>Messages</span>
                 <span>{messages.length}</span>
@@ -314,13 +327,14 @@ export function KeypadPhone() {
                   <span>No SMS yet</span>
                 </div>
               ) : (
-                <div className="flex flex-1 flex-col gap-1 overflow-hidden">
-                  {messages.slice(Math.max(0, inboxIndex - 2), Math.max(3, inboxIndex + 1)).map((m, idx) => {
-                    const actualIdx = Math.max(0, inboxIndex - 2) + idx;
-                    const active = actualIdx === inboxIndex;
+                <div ref={inboxListRef}
+                  className="relative flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto pr-1 [scrollbar-color:#38bdf8_transparent] [scrollbar-width:thin]">
+                  {messages.map((m, actualIdx) => ({ m, actualIdx })).reverse().map(({ m, actualIdx }) => {
+                    const active = actualIdx === Math.min(inboxIndex, messages.length - 1);
                     return (
                       <div
                         key={m.id}
+                        data-active={active || undefined}
                         className={`rounded-md px-2 py-1 text-[11px] leading-tight ${
                           active ? 'bg-sky-500 text-slate-950' : 'bg-slate-800/70 text-slate-200'
                         }`}

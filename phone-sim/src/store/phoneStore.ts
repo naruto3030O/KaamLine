@@ -514,7 +514,7 @@ export const usePhoneStore = create<PhoneStore>((set, get) => ({
       } else if (dir === 'select') {
         if (menuIndex === 0) set({ keypadScreen: 'dialer' });
         else {
-          set({ keypadScreen: 'inbox' });
+          set({ keypadScreen: 'inbox', inboxIndex: Number.MAX_SAFE_INTEGER }); // newest first, like a real phone
           get().loadMessages();
         }
       }
@@ -522,8 +522,10 @@ export const usePhoneStore = create<PhoneStore>((set, get) => ({
     }
 
     if (keypadScreen === 'inbox' && messages.length > 0) {
-      if (dir === 'up') set({ inboxIndex: Math.max(0, inboxIndex - 1) });
-      else if (dir === 'down') set({ inboxIndex: Math.min(messages.length - 1, inboxIndex + 1) });
+      // The keypad inbox lists the newest message at the top, so Up moves to a newer one and Down to an older one.
+      const cur = Math.min(inboxIndex, messages.length - 1);
+      if (dir === 'up') set({ inboxIndex: Math.min(messages.length - 1, cur + 1) });
+      else if (dir === 'down') set({ inboxIndex: Math.max(0, cur - 1) });
       else if (dir === 'select') set({ keypadScreen: 'message' });
     }
   },
@@ -541,7 +543,7 @@ export const usePhoneStore = create<PhoneStore>((set, get) => ({
     } else if (keypadScreen === 'menu') {
       if (menuIndex === 0) set({ keypadScreen: 'dialer' });
       else {
-        set({ keypadScreen: 'inbox' });
+        set({ keypadScreen: 'inbox', inboxIndex: Number.MAX_SAFE_INTEGER }); // newest first, like a real phone
         get().loadMessages();
       }
     } else if (keypadScreen === 'dialer') {
