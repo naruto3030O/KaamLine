@@ -57,3 +57,20 @@ def test_reply_code_01_counts_as_a_reply_so_no_reminder(client):  # noqa: F811
     assert r["triggered"] == 0
     with Session() as db:
         assert db.scalar(select(Message).where(Message.phone == "+919100000703", Message.direction == "in")) is not None
+
+
+def test_an_unrelated_reply_does_not_cancel_the_reminder(client):  # noqa: F811
+    """A reply to something else (a scam SMS, a scheme SMS) must not count as answering the job."""
+    c, Session = client
+    _alert(Session, "+919100000704", "7104")
+    c.post("/api/phone/+919100000704/messages", json={"body": "0"}, headers=H)          # e.g. reporting a scam SMS
+    r = c.post("/api/phone/demo/run-reminders", json={"phone": "+919100000704", "delay_seconds": 0}, headers=H).json()
+    assert r["triggered"] == 1
+
+
+def test_declining_the_job_by_sms_stops_the_reminder(client):  # noqa: F811
+    c, Session = client
+    _alert(Session, "+919100000705", "7105")
+    c.post("/api/phone/+919100000705/messages", json={"body": "7105-02"}, headers=H)
+    r = c.post("/api/phone/demo/run-reminders", json={"phone": "+919100000705", "delay_seconds": 0}, headers=H).json()
+    assert r["triggered"] == 0

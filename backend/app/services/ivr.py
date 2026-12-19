@@ -3006,20 +3006,26 @@ def trigger_job_reminders(db: Session, delay_seconds: int = 3600, phone: str | N
         )
         if existing_ring is not None:
             continue
-        # Skip if worker already replied after this alert
-        replied = db.scalar(
-            select(Message).where(
-                Message.phone == worker.phone,
-                Message.direction == "in",
-                Message.created_at >= msg.created_at,
-            )
-        )
-        if replied is not None:
-            continue
         alert_job = db.get(Job, msg.job_id) if msg.job_id else None
         m = re.search(r"(\d{4,6})-01", msg.body or "") or re.search(r"\b(\d{4,6})\b", msg.body or "")
         code = alert_job.job_code if alert_job is not None else (m.group(1) if m else "")
         if not code:
+            continue
+        # Skip only if the worker answered THIS job (A, 2026-12-19). Before, any SMS the worker sent after the
+        # alert (a reply to a scam SMS, a scheme SMS, anything) silently cancelled the job's reminder call.
+        if alert_job is not None:
+            ja = db.scalar(select(JobAlert).where(JobAlert.job_id == alert_job.id, JobAlert.worker_id == worker.id))
+            if ja is not None and ja.response is not None:          # declined (2) or otherwise answered
+                continue
+        answered = db.scalar(
+            select(Message.id).where(
+                Message.phone == worker.phone,
+                Message.direction == "in",
+                Message.created_at >= msg.created_at,
+                Message.body.contains(code),                       # e.g. "2727-01" / "2727-02" / "1 2727"
+            ).limit(1)
+        )
+        if answered is not None:
             continue
         applied_ids, applied_codes = _applied_job_keys(db, worker.id)
         if (msg.job_id and msg.job_id in applied_ids) or (code in applied_codes):
