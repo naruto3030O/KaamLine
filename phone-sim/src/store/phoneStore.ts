@@ -165,13 +165,14 @@ function queueEnglishTranslation(
   entryId: string,
   rawText: string,
   lang: string,
-  set: (fn: (s: PhoneStore) => Partial<PhoneStore>) => void
+  set: (fn: (s: PhoneStore) => Partial<PhoneStore>) => void,
+  prefix = ''
 ) {
   const clean = rawText.trim();
   if (!clean) return;
   if (lang.startsWith('en') || /^[\x00-\x7F]+$/.test(clean)) {
     set((s) => ({
-      transcript: s.transcript.map((e) => (e.id === entryId ? { ...e, englishText: clean } : e)),
+      transcript: s.transcript.map((e) => (e.id === entryId ? { ...e, englishText: prefix + clean } : e)),
     }));
     return;
   }
@@ -179,10 +180,35 @@ function queueEnglishTranslation(
     .then((res) => {
       if (!res?.english) return;
       set((s) => ({
-        transcript: s.transcript.map((e) => (e.id === entryId ? { ...e, englishText: res.english } : e)),
+        transcript: s.transcript.map((e) => (e.id === entryId ? { ...e, englishText: prefix + res.english } : e)),
       }));
     })
     .catch(() => {});
+}
+
+/** The language an SMS is written in, from its script (SMS carry no language tag). */
+function smsLang(text: string): string {
+  if (/[\u0A00-\u0A7F]/.test(text)) return 'pa-IN';
+  if (/[\u0C80-\u0CFF]/.test(text)) return 'kn-IN';
+  if (/[\u0900-\u097F]/.test(text)) return 'hi-IN';
+  return 'en-IN';
+}
+
+// SMS shown in the transcript (with an English version), so each one appears once. Only SMS that arrive
+// while this page is open are added, so an old inbox does not flood the transcript.
+const transcribedSms = new Set<number>();
+const pageOpenedAt = Date.now();
+
+function smsEntry(
+  set: (fn: (s: PhoneStore) => Partial<PhoneStore>) => void,
+  who: TranscriptEntry['who'],
+  label: string,
+  body: string,
+  key: string
+) {
+  const id = `${Date.now()}-sms-${key}`;
+  set((s) => ({ transcript: [...s.transcript, { id, who, text: `${label}"${body}"`, time: nowTime() }] }));
+  queueEnglishTranslation(id, body, smsLang(body), set, label);
 }
 
 // No answer after the question: the call asks again, then warns, then ends (as a real phone line would).
@@ -777,6 +803,13 @@ export const usePhoneStore = create<PhoneStore>((set, get) => ({
     set({ messagesLoading: true });
     try {
       const msgs = await fetchMessages(simPhone);
+      for (const m of msgs) {
+        if (m.direction !== 'out' || transcribedSms.has(m.id)) continue;
+        transcribedSms.add(m.id);
+        if (m.created_at && new Date(m.created_at).getTime() >= pageOpenedAt - 5000) {
+          smsEntry(set, 'agent', `SMS from ${m.sender || 'Kaam Line'}: `, m.body, String(m.id));
+        }
+      }
       set((s) => ({
         messages: msgs,
         unreadCount: 0,
@@ -795,26 +828,17 @@ export const usePhoneStore = create<PhoneStore>((set, get) => ({
     const { simPhone } = get();
     try {
       const res = await sendInboundSms(simPhone, trimmed);
+      smsEntry(set, 'worker', 'SMS sent: ', trimmed, `in-${res.message.id}`);
+      if (res.reply) {
+        transcribedSms.add(res.reply.id);
+        smsEntry(set, 'agent', 'Auto-reply: ', res.reply.body, `out-${res.reply.id}`);
+      }
       set((s) => {
-        const nextMsgs = [...s.messages, res.message];
-        const nextTranscript = [
-          ...s.transcript,
-          { id: `${Date.now()}-in`, who: 'worker' as const, text: `SMS sent: "${trimmed}"`, time: nowTime() },
-        ];
-        if (res.reply) {
-          nextMsgs.push(res.reply);
-          nextTranscript.push({
-            id: `${Date.now()}-out`,
-            who: 'agent' as const,
-            text: `Auto-reply: "${res.reply.body}"`,
-            time: nowTime(),
-          });
-        }
+        const nextMsgs = [...s.messages, res.message, ...(res.reply ? [res.reply] : [])];
         return {
           messages: nextMsgs,
           inboxIndex: nextMsgs.length - 1,
           keypadScreen: s.mode === 'keypad' ? 'message' : s.keypadScreen,
-          transcript: nextTranscript,
           backendOnline: true,
         };
       });
