@@ -46,11 +46,17 @@ def test_menu_reminds_that_kaam_line_never_asks_for_money():
     assert "never asks for money" in _prompt("menu", "en-IN", value="Asha")
 
 
-def test_translation_has_room_for_a_long_sms(monkeypatch):
-    seen = {}
+def test_translation_budget_fits_the_text_and_is_cached(monkeypatch):
+    calls = []
     def fake(prompt, **kw):
-        seen.update(kw)
-        return "Kaam Line, a government scheme for you."
+        calls.append(kw)
+        return "Work line, a government scheme for you."
     monkeypatch.setattr(nlu, "_llm_generate", fake)
-    assert nlu.translate_with_llm("काम लाइन, आपके लिए सरकारी योजना", "hi-IN", "en-IN").startswith("Kaam Line")
-    assert seen["max_tokens"] >= 4000 and seen["timeout"] >= 15
+    nlu._TRANSLATIONS.clear()
+    short = "काम लाइन, आपके लिए सरकारी योजना"
+    assert nlu.translate_with_llm(short, "hi-IN", "en-IN") == "Kaam Line, a government scheme for you."   # name kept
+    assert calls[-1]["max_tokens"] < 1000 and calls[-1]["timeout"] >= 15             # small budget for a short line
+    nlu.translate_with_llm(short, "hi-IN", "en-IN")
+    assert len(calls) == 1                                                             # same line again: from the cache
+    nlu.translate_with_llm("योजना " * 400, "hi-IN", "en-IN")
+    assert calls[-1]["max_tokens"] == 4096                                            # long SMS: full room

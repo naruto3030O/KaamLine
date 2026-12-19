@@ -157,24 +157,80 @@ def answer_worker_question(question: str, lang: str = "hi-IN", current_step: str
         return None
 
 
+_TRANSLATIONS: dict[tuple[str, str, str], str] = {}   # the IVR repeats the same sentences; translate each once
+
+
+def _keep_name(out: str) -> str:
+    """Translators often turn the name 'काम लाइन' into 'Work line'; keep the service's name."""
+    import re as _re
+
+    return _re.sub(r"\b(?:work|kaam|kam)\s*line\b", "Kaam Line", out, flags=_re.IGNORECASE)
+
+
+def _sarvam_translate(text: str, source_lang: str, target_lang: str) -> str:
+    """Sarvam's translation API (built for Indian languages, no tight per-minute limit). Long text goes in parts."""
+    from app.core.config import settings
+
+    if settings.SPEECH_MODE != "sarvam" or not settings.SARVAM_API_KEY:
+        return ""
+    parts, cur = [], ""
+    for piece in text.replace("। ", "।\n").replace(". ", ".\n").split("\n"):
+        if cur and len(cur) + len(piece) + 1 > 900:
+            parts.append(cur)
+            cur = piece
+        else:
+            cur = f"{cur} {piece}".strip()
+    if cur:
+        parts.append(cur)
+    out = []
+    for part in parts:
+        resp = httpx.post(
+            "https://api.sarvam.ai/translate",
+            headers={"api-subscription-key": settings.SARVAM_API_KEY},
+            json={"input": part[:1000], "source_language_code": source_lang, "target_language_code": target_lang,
+                  "model": "mayura:v1"},
+            timeout=15.0,
+        )
+        resp.raise_for_status()
+        out.append(str(resp.json().get("translated_text") or "").strip())
+    return " ".join(o for o in out if o)
+
+
 def translate_with_llm(text: str, source_lang: str, target_lang: str) -> str:
-    """Translate short text using NVIDIA NIM or local LLM; returns original text on error."""
+    """Translate text for the simulator's English panel; returns the original text if every route fails.
+
+    Order: cache, Sarvam's translation API, then the LLM. (2026-12-19, A by agreement: the LLM alone hit Groq's
+    per-minute token limit during a call, so many lines came back untranslated.)"""
     if not text.strip() or source_lang == target_lang:
         return text
-    prompt = (
-        f"Translate from {source_lang} to {target_lang}. Return ONLY the full translated text, nothing else. "
-        "Translate every sentence; do not shorten or summarise. Keep the service name \"Kaam Line\" "
-        "(काम लाइन) as \"Kaam Line\", and keep scheme names, numbers, codes and web links exactly as written: "
-        f"{text!r}"
-    )
+    key = (text, source_lang, target_lang)
+    if key in _TRANSLATIONS:
+        return _TRANSLATIONS[key]
+    out = ""
     try:
-        # A long SMS (a government scheme, for example) needs room: the model also spends tokens thinking,
-        # and the old 450-token budget cut translations off mid-sentence.
-        out = _llm_generate(prompt, json_mode=False, timeout=20.0, max_tokens=4096)
-        return out or text
+        out = _sarvam_translate(text, source_lang, target_lang)
     except Exception as exc:
-        log.warning("NLU translate fallback: %s", exc)
+        log.warning("Sarvam translate failed, trying the LLM: %s", exc)
+    if not out:
+        prompt = (
+            f"Translate from {source_lang} to {target_lang}. Return ONLY the full translated text, nothing else. "
+            "Translate every sentence; do not shorten or summarise. Keep the service name \"Kaam Line\" "
+            "(काम लाइन) as \"Kaam Line\", and keep scheme names, numbers, codes and web links exactly as written: "
+            f"{text!r}"
+        )
+        try:
+            # Room for long SMS, but sized to the text: Groq counts the requested budget against a per-minute limit.
+            out = _llm_generate(prompt, json_mode=False, timeout=20.0, max_tokens=min(4096, 600 + 3 * len(text)))
+        except Exception as exc:
+            log.warning("NLU translate fallback: %s", exc)
+            return text
+    if not out:
         return text
+    out = _keep_name(out)
+    if len(_TRANSLATIONS) > 2000:
+        _TRANSLATIONS.clear()
+    _TRANSLATIONS[key] = out
+    return out
 
 
 def extract_field_value(text: str, field: str, lang: str = "hi-IN") -> str:
