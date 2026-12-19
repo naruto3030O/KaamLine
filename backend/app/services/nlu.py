@@ -42,6 +42,10 @@ def _openai_chat(url: str, api_key: str, model: str, prompt: str, *, json_mode: 
     }
     if json_mode:
         payload["response_format"] = {"type": "json_object"}
+    if "gpt-oss" in model:
+        # A reasoning model: keep its thinking short so answers come back within the call's few seconds and use
+        # fewer tokens of the per-minute limit (2026-12-19, A by agreement).
+        payload["reasoning_effort"] = "low"
     resp = httpx.post(
         url,
         headers={"Authorization": f"Bearer {api_key}"},
@@ -250,11 +254,37 @@ def extract_field_value(text: str, field: str, lang: str = "hi-IN") -> str:
         f"Keep the original script ({lang})."
     )
     try:
-        out = _llm_generate(prompt, json_mode=False, timeout=4.0)
-        return out.strip().strip('"\'।.') or cleaned
+        out = _llm_generate(prompt, json_mode=False, timeout=8.0)
+        return out.strip().strip('"\'।.') or rule_clean_field(cleaned, field)
     except Exception as exc:
         log.warning("NLU field extraction fallback: %s", exc)
-        return cleaned
+        return rule_clean_field(cleaned, field)
+
+
+# Words that wrap a name or a place in speech ("मेरा गाँव साकेत में है", "I live in Saket"), dropped by the rule
+# fallback when the LLM is slow or unavailable (2026-12-19, A by agreement). Place names themselves are kept.
+_FILLER_WORDS = {
+    "मैं", "मै", "मेरा", "मेरी", "मेरे", "हम", "हमारा", "हमारी", "गाँव", "गांव", "गाव", "इलाका", "इलाके", "इलाक़ा",
+    "शहर", "जिला", "ज़िला", "नाम", "है", "हैं", "हूँ", "हूं", "हु", "में", "मे", "रहता", "रहती", "रहते", "रहने",
+    "वाला", "वाली", "वाले", "का", "की", "के", "से", "पर", "जी", "तो", "और",
+    "main", "mai", "mera", "meri", "mere", "gaon", "gaanv", "naam", "hai", "hoon", "hun", "hu", "mein", "me", "rehta",
+    "rehti", "rehne", "wala", "wali", "ka", "ki", "ke", "se",
+    "i", "am", "my", "name", "is", "live", "living", "in", "from", "village", "area", "the", "at", "stay",
+}
+
+
+def rule_clean_field(text: str, field: str) -> str:
+    """Best-effort value without the LLM: the last thing said (people often repeat and correct themselves),
+    without the filler words around it. Falls back to the original text if nothing is left."""
+    import re as _re
+
+    sentences = [s.strip() for s in _re.split(r"[।.!?\n]+", text) if s.strip()]
+    if not sentences:
+        return text.strip()
+    words = [w.strip(",;:'\"") for w in sentences[-1].split()]
+    kept = [w for w in words if w and w.lower() not in _FILLER_WORDS]
+    value = " ".join(kept).strip()
+    return value or text.strip()
 
 
 def format_job_pitch(job: dict[str, Any], lang: str = "hi-IN") -> str:
